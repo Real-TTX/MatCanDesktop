@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The library of designs and the service behind the editor, for Windows and macOS. No UI. The editor, its rules and the templates are MatCan's own
+    (external/MatCan, a submodule): the pages come out of its wwwroot, the checks out of its assemblies, so a design looks the same on both sides.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(DesktopTargetFramework)</TargetFramework>
+    <RootNamespace>MatCanDesktop.Core</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <MatCanServer>$(MSBuildThisFileDirectory)..\..\external\MatCan\src\MatCan\</MatCanServer>
+    <SupportedOSPlatformVersion Condition="'$(OS)' == 'Windows_NT'">10.0.17763.0</SupportedOSPlatformVersion>
+    <!-- MatCan's server is a program of its own and not built for one platform; only its classes are used here -->
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- T("Deutsch", "English") in every file: the texts a person reads -->
+    <Using Include="MatCanDesktop.Core.Infrastructure.CoreLanguage" Static="true" />
+    <Using Include="Microsoft.Extensions.Logging" />
+    <InternalsVisibleTo Include="MatCanDesktop.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <ProjectReference Include="$(MatCanServer)MatCan.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="$(MatCanServer)Pages\Designs\Designer.cshtml" LogicalName="Designer.cshtml" />
+    <EmbeddedResource Include="$(MatCanServer)Pages\Outputs\_RunBody.cshtml" LogicalName="_RunBody.cshtml" />
+    <EmbeddedResource Include="Editor\desktop.js" LogicalName="desktop.js" />
+    <EmbeddedResource Include="Editor\desktop.css" LogicalName="desktop.css" />
+    <!-- What the templates look like (tests/e2e/previews.mjs) -->
+    <EmbeddedResource Include="Storage\previews.zip" LogicalName="previews.zip" />
+  </ItemGroup>
+
+  <!-- The web files of MatCan (editor, fonts, pictures) as one archive in the program -->
+  <Target Name="PackWebFiles" BeforeTargets="AssignTargetPaths" DependsOnTargets="FindWebFiles;WriteWebFiles">
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)wwwroot.zip" LogicalName="wwwroot.zip" WithCulture="false" Type="Non-Resx" />
+    </ItemGroup>
+  </Target>
+  <Target Name="FindWebFiles">
+    <ItemGroup>
+      <WebFile Include="$(MatCanServer)wwwroot\**\*" />
+    </ItemGroup>
+    <Error Condition="'@(WebFile)' == ''" Text="external/MatCan is empty: git submodule update --init" />
+  </Target>
+  <Target Name="WriteWebFiles" Inputs="@(WebFile);$(MSBuildThisFileFullPath)" Outputs="$(IntermediateOutputPath)wwwroot.zip">
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <ZipDirectory SourceDirectory="$(MatCanServer)wwwroot" DestinationFile="$(IntermediateOutputPath)wwwroot.zip" Overwrite="true" />
+  </Target>
+
+</Project>

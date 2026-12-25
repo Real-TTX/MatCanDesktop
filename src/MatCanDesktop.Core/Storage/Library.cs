@@ -1,0 +1,95 @@
+using MatCan.Core.Documents;
+using MatCan.Logic;
+using MatCanDesktop.Core.Infrastructure;
+
+namespace MatCanDesktop.Core.Storage;
+
+/// <summary>Everything one folder holds, and what MatCan ships beside it.</summary>
+public sealed class Library
+{
+    public Library(string root, AppPaths paths, WebContent web, TemplateStore templates, TimeProvider time)
+    {
+        Folder = new LibraryFolder(root);
+        Designs = new DesignStore(Folder, new JsonFile<DesignNumbers>(Path.Combine(paths.DataFolder, "designs.json")), time);
+        Pictures = new PictureStore(Folder, web, new JsonFile<PictureIndex>(Path.Combine(paths.DataFolder, "pictures.json")));
+        Fonts = new FontStore(Folder, web);
+        Brand = new BrandStore(Folder, Pictures, Fonts);
+        Templates = templates;
+    }
+
+    public LibraryFolder Folder { get; }
+    public DesignStore Designs { get; }
+    public PictureStore Pictures { get; }
+    public FontStore Fonts { get; }
+    public BrandStore Brand { get; }
+    public TemplateStore Templates { get; }
+
+    /// <summary>A new design from a format ("business-card") or a size of one's own.</summary>
+    public long Create(string? preset, double? width, double? height, string? unit, string? name = null)
+    {
+        var format = FormatPresets.Find(preset);
+        DesignDocument document;
+        if (format is not null) document = FormatPresets.NewDocument(format);
+        else
+        {
+            CheckSize(width, height, unit);
+            document = DocumentValidator.Create(width!.Value, height!.Value, unit == "px" ? "px" : "mm");
+        }
+        return Designs.Create(name ?? (format is null ? "Unbenannt" : "Unbenannt – " + format.TileName), document);
+    }
+
+    public long UseTemplate(long template)
+    {
+        var row = Templates.Find(template) ?? throw new NotFoundException();
+        return Designs.Add(row.Name, Templates.DocumentOf(template)!);
+    }
+
+    public (int Revision, DocumentResult Result) Resize(long id, double width, double height, string? unit, bool scale)
+    {
+        CheckSize(width, height, unit);
+        var design = Designs.Read(id) ?? throw new NotFoundException();
+        var document = DocumentValidator.Parse(design.DocumentJson) ?? throw new BizException("Das Design ist beschädigt.");
+        return Designs.Save(id, design.Revision, DocumentValidator.ToJson(DocumentResize.Resize(document, width, height, unit == "px" ? "px" : "mm", scale)), isAutosave: false);
+    }
+
+    private static void CheckSize(double? width, double? height, string? unit)
+    {
+        var kind = unit == "px" ? "px" : "mm";
+        var (min, max) = DesignLogic.SizeLimits(kind);
+        bool Fits(double? length) => length is { } value && double.IsFinite(value) && value >= min && value <= max;
+        if (!Fits(width)) throw new BizException($"Die Breite liegt zwischen {min} und {max} {kind}.");
+        if (!Fits(height)) throw new BizException($"Die Höhe liegt zwischen {min} und {max} {kind}.");
+    }
+
+    /// <summary>One file with everything in it: the design, its pictures and the fonts MatCan does not ship. Every MatCan reads it.</summary>
+    public (string FileName, byte[] Content) Export(long id)
+    {
+        var design = Designs.Read(id) ?? throw new NotFoundException();
+        var document = DocumentValidator.Parse(design.DocumentJson) ?? throw new BizException("Das Design ist beschädigt.");
+        var pictures = AssetRefs.KeysOf(document).Select(key => Pictures.Find(key)).OfType<AssetRow>()
+            .Select(picture => (Row: picture, Bytes: Pictures.Read(picture.Key))).Where(picture => picture.Bytes is not null)
+            .Select(picture => new PackageAsset(picture.Row.Key, picture.Row.Name, picture.Row.Category, picture.Row.ContentType, picture.Bytes!)).ToList();
+        var fonts = Fonts.OwnOf(Placeholders.FontFamilies(document)).Select(font => new PackageFont(font.Row.Family, font.Row.Weight, font.Row.Style, font.Row.Format, font.Bytes)).ToList();
+        return (DesignPackageFormat.FileName(design.Name), DesignPackageFormat.Write(new DesignPackage(design.Name, null, null, design.DocumentJson, pictures, fonts)));
+    }
+
+    /// <summary>Takes a design file in: one that was exported here or by a MatCan server. Its pictures and fonts go into the folder.</summary>
+    public long Import(byte[] file)
+    {
+        var read = DesignPackageFormat.Read(file);
+        if (!read.Ok || read.Package is not { } package) throw new BizException(read.Error ?? "Das ist keine gültige Design-Datei.");
+        foreach (var font in package.Fonts)
+            if (Fonts.Add($"{font.Family}-{font.Weight.Split(' ')[^1]}{(font.Style == "italic" ? "-Italic" : "")}.{font.Format}", font.Bytes).Error is { } problem) throw new BizException($"Die Schrift „{font.Family}“: {problem}");
+        var keys = new Dictionary<string, string>();
+        foreach (var picture in package.Assets)
+        {
+            // What MatCan ships is already here.
+            if (Pictures.Find(picture.Key) is { IsBuiltIn: true } shipped && shipped.ContentHash == AssetLogic.Sha256Hex(picture.Bytes)) continue;
+            var added = Pictures.Add(picture.Key, picture.Bytes, picture.Category);
+            if (added.Asset is null) throw new BizException($"Das Bild „{picture.Name}“: {added.Error}");
+            if (added.Asset.Key != picture.Key) keys[picture.Key] = added.Asset.Key;
+        }
+        var document = DocumentValidator.Parse(package.DocumentJson) ?? throw new BizException("Das Dokument in der Datei ist ungültig.");
+        return Designs.Add(package.Name, DocumentValidator.ToJson(DocumentValidator.Normalize(DesignPackageFormat.RewriteAssetKeys(document, keys))));
+    }
+}
