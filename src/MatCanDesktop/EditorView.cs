@@ -1,0 +1,36 @@
+using Avalonia.Controls;
+using MatCanDesktop.Browser;
+using MatDesktop;
+
+namespace MatCanDesktop;
+
+/// <summary>The editor of MatCan in the browser of the system. It is made with the first design and stays.</summary>
+internal sealed class EditorView(string dataFolder) : Panel
+{
+    private IBrowser? _browser;
+
+    public async Task OpenAsync(Uri address)
+    {
+        Children.RemoveAll(Children.OfType<MatEmptyState>().ToList());
+        if (_browser is null)
+        {
+            IBrowser? browser = null;
+            try
+            {
+                browser = Browsers.Make();
+                Children.Add(browser.Control);
+                await browser.StartAsync(new BrowserOptions(dataFolder, address, App.Channel == "local"));
+                _browser = browser;
+            }
+            catch (BrowserMissingException)
+            {
+                if (browser is not null) Children.Remove(browser.Control);
+                Children.Add(new MatEmptyState("globe", T("Ein Baustein von Windows fehlt", "A part of Windows is missing"), T("Der Editor braucht „Microsoft Edge WebView2“. Installiere es und öffne das Design noch einmal.", "The editor needs “Microsoft Edge WebView2”. Install it and open the design again."),
+                    Ui.Button("download", T("WebView2 holen", "Get WebView2"), () => Ui.OpenExternal("https://go.microsoft.com/fwlink/p/?LinkId=2124703"), isPrimary: true)));
+                return;
+            }
+        }
+        _browser.Navigate(address);
+        _browser.TakeFocus();
+    }
+}

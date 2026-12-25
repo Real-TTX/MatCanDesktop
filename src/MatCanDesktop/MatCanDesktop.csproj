@@ -1,0 +1,74 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The window. The assembly is not called MatCan, because the server is; the packed program is MatCan.exe and MatCan.app. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(DesktopTargetFramework)</TargetFramework>
+    <AssemblyName>MatCanDesktop</AssemblyName>
+    <AssemblyTitle>MatCan</AssemblyTitle>
+    <RootNamespace>MatCanDesktop</RootNamespace>
+    <ApplicationIcon>Assets\matcan.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaVersion>11.3.22</AvaloniaVersion>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <SupportedOSPlatformVersion Condition="$(DesktopTargetFramework.Contains('windows'))">10.0.17763.0</SupportedOSPlatformVersion>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!-- Windows: one file, which is also its setup. -->
+  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('win-'))">
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DefineConstants>$(DefineConstants);SINGLE_FILE</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+    <DebugType>none</DebugType>
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+    <Using Include="MatDesktop.MatLanguage" Static="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Controls.ColorPicker" Version="$(AvaloniaVersion)" />
+    <!-- Avalonia shows no SVG; logos usually are. The version that goes with Avalonia's Skia. -->
+    <PackageReference Include="Svg.Skia" Version="3.2.1" />
+  </ItemGroup>
+
+  <!-- The browser of the editor on Windows. Only the core and the native loader: the package's build files would add its WPF and WinForms parts. macOS needs no package. -->
+  <ItemGroup Condition="$(DesktopTargetFramework.Contains('windows'))">
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" ExcludeAssets="compile;build;buildTransitive" GeneratePathProperty="true" />
+    <Reference Include="Microsoft.Web.WebView2.Core">
+      <HintPath>$(PkgMicrosoft_Web_WebView2)/lib_manual/netcoreapp3.0/Microsoft.Web.WebView2.Core.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MatCanDesktop.Core\MatCanDesktop.Core.csproj" />
+    <InternalsVisibleTo Include="MatCanDesktop.Tests" />
+    <InternalsVisibleTo Include="RealWindow" />
+    <AvaloniaResource Include="Assets\*.png;Assets\*.ico" />
+  </ItemGroup>
+
+  <!-- The core uses the logic of the server and so brings the whole server along: its files, its database and its mail (and Windows its WinRT classes). Nothing here ever calls them, and they would make the setup half as large again. -->
+  <Target Name="LeaveTheServerOut" AfterTargets="ComputeResolvedFilesToPublishList" BeforeTargets="_HandleFileConflictsForPublish">
+    <ItemGroup>
+      <_Published Include="@(ResolvedFileToPublish)">
+        <Place>$([System.String]::Copy('%(RelativePath)').Replace('\', '/'))</Place>
+      </_Published>
+      <_OfTheServer Include="@(_Published)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Place)', '^(Demo/|Pages/|appsettings|web\.config$|MatCan(\.exe|\.staticwebassets.*|\.deps\.json|\.runtimeconfig\.json)?$|(BouncyCastle|DocumentFormat|MailKit|MimeKit|Microsoft\.EntityFrameworkCore|Microsoft\.Windows\.SDK\.NET|Npgsql|QRCoder|UglyToad|WinRT\.Runtime)\.)')) Or '%(Extension)' == '.pdb'" />
+      <ResolvedFileToPublish Remove="@(_OfTheServer)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

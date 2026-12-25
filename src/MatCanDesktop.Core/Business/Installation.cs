@@ -99,7 +99,8 @@ public sealed class Installation(InstallPlaces places, string version, Func<bool
         {
             using (process)
             {
-                if (isAsked && process.WaitForExit(TimeSpan.FromSeconds(15))) continue;
+                // One that does not answer may just be ending: an update starts when the window closes.
+                if (process.WaitForExit(TimeSpan.FromSeconds(isAsked ? 20 : 5))) continue;
                 try { process.Kill(); process.WaitForExit(TimeSpan.FromSeconds(10)); }
                 catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception) { }
             }

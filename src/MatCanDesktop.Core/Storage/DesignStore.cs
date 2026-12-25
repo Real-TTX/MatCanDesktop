@@ -14,7 +14,10 @@ public sealed record DesignEntry(long Id, string Name, string Folder, string Fil
 /// <param name="IsBlank">Made by a click on a format and not touched yet: there is no file of it.</param>
 public sealed record DesignContent(long Id, string Name, int Revision, string DocumentJson, bool IsBlank = false);
 
-public sealed record DesignVersion(string File, DateTimeOffset Date);
+public sealed record DesignVersion(string File, DateTimeOffset Date, string? Thumbnail);
+
+/// <param name="File">For <see cref="DesignStore.Restore"/>.</param>
+public sealed record TrashedDesign(string Name, string File, DateTimeOffset Deleted);
 
 /// <summary>The numbers the editor knows designs by. They belong to this computer; the files know nothing of them.</summary>
 public sealed record DesignNumbers
@@ -189,6 +192,11 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
         return place;
     }
 
+    /// <summary>What is in the trash, the last one first.</summary>
+    public IReadOnlyList<TrashedDesign> Trashed() => !Directory.Exists(folder.Trash) ? [] :
+        [.. Directory.EnumerateDirectories(folder.Trash).SelectMany(day => Directory.EnumerateFiles(day, "*" + LibraryFolder.Ending, SearchOption.AllDirectories).Select(file => new TrashedDesign(NameOf(file), file, Directory.GetLastWriteTime(day))))
+            .OrderByDescending(design => design.Deleted)];
+
     public void Restore(string trashed)
     {
         lock (_gate)
@@ -213,22 +221,25 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
 
     // ---------------------------------------------------------------------------------------- previews and earlier versions
 
-    public void SaveThumbnail(long id, byte[] png)
+    /// <param name="picture">A PNG of the editor or the WebP of a template; what shows it looks at the content.</param>
+    public void SaveThumbnail(long id, byte[] picture)
     {
         if (FileOf(id) is not { } file || !File.Exists(file)) return;
-        folder.Write(ThumbnailOf(file), png);
+        folder.Write(ThumbnailOf(file), picture);
         Changed?.Invoke();
     }
 
     /// <summary>The earlier versions of a design, the newest first.</summary>
     public IReadOnlyList<DesignVersion> VersionsOf(long id) => FileOf(id) is { } file && VersionFolderOf(file) is var place && Directory.Exists(place)
-        ? [.. Directory.EnumerateFiles(place, "*" + LibraryFolder.Ending).OrderDescending(StringComparer.Ordinal).Select(version => new DesignVersion(version, DateOf(version)))] : [];
+        ? [.. Directory.EnumerateFiles(place, "*" + LibraryFolder.Ending).OrderDescending(StringComparer.Ordinal).Select(version => new DesignVersion(version, DateOf(version), File.Exists(PictureOf(version)) ? PictureOf(version) : null))] : [];
 
     /// <summary>The design as it was. What it is now becomes an earlier version itself.</summary>
     public void GoBackTo(long id, DesignVersion version)
     {
         var current = Read(id) ?? throw new NotFoundException();
         Save(id, current.Revision, ReadFile(id, version.File).DocumentJson, isAutosave: false);
+        // Nobody draws it anew before the editor opens it.
+        if (version.Thumbnail is not null) SaveThumbnail(id, File.ReadAllBytes(version.Thumbnail));
     }
 
     private void KeepVersion(string file, bool isAutosave)
@@ -238,9 +249,18 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
         var kept = Directory.Exists(place) ? Directory.EnumerateFiles(place, "*" + LibraryFolder.Ending).OrderDescending(StringComparer.Ordinal).ToList() : [];
         if (isAutosave && kept.Count > 0 && now - DateOf(kept[0]) < VersionWindow) return;
         Directory.CreateDirectory(place);
-        File.Copy(file, Path.Combine(place, now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + LibraryFolder.Ending), overwrite: true);
-        foreach (var old in kept.Skip(KeptVersions - 1)) File.Delete(old);
+        var version = Path.Combine(place, now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + LibraryFolder.Ending);
+        File.Copy(file, version, overwrite: true);
+        if (ThumbnailOf(file) is var picture && File.Exists(picture)) File.Copy(picture, PictureOf(version), overwrite: true);
+        foreach (var old in kept.Skip(KeptVersions - 1))
+        {
+            File.Delete(old);
+            File.Delete(PictureOf(old));
+        }
     }
+
+    /// <summary>How an earlier version looked: beside it.</summary>
+    private static string PictureOf(string version) => version[..^LibraryFolder.Ending.Length] + ".png";
 
     private static DateTimeOffset DateOf(string version) => DateTime.TryParseExact(Path.GetFileName(version)[..^LibraryFolder.Ending.Length], "yyyyMMdd-HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var date)
         ? new DateTimeOffset(date) : File.GetLastWriteTime(version);

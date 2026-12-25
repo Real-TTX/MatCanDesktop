@@ -76,13 +76,13 @@ public sealed class Updates(AppPaths paths, HttpClient http, string channel, int
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
     }
 
-    /// <summary>The new version takes the place of this one and starts again. On Windows it ends this one itself; on a Mac it waits for the end of it.</summary>
-    public void Start(string package)
+    /// <summary>The new version takes the place of this one. On Windows it ends this one itself; on a Mac it waits for the end of it.</summary>
+    public void Start(string package, bool startsAgain)
     {
         logger.LogInformation("Updating with {Package}", package);
         if (OperatingSystem.IsWindows())
-            Process.Start(new ProcessStartInfo(package, [Installation.Update]) { UseShellExecute = false, WorkingDirectory = Folder })?.Dispose();
-        else StartDetached(ReplaceBundle(package, BundleOf(Environment.ProcessPath!) ?? throw new InvalidOperationException("MatCan does not run as an app."), Environment.ProcessId));
+            Process.Start(new ProcessStartInfo(package, startsAgain ? [Installation.Update, Installation.Start] : [Installation.Update]) { UseShellExecute = false, WorkingDirectory = Folder })?.Dispose();
+        else StartDetached(ReplaceBundle(package, BundleOf(Environment.ProcessPath!) ?? throw new InvalidOperationException("MatCan does not run as an app."), Environment.ProcessId, startsAgain));
     }
 
     /// <summary>"/Applications/MatCan.app" of the program inside of it.</summary>
@@ -100,7 +100,7 @@ public sealed class Updates(AppPaths paths, HttpClient http, string channel, int
 
     /// <summary>Writes the script that puts the new app in the place of the old one: the old one stays until then, and comes back when that does not work.</summary>
     /// <returns>The script and its arguments.</returns>
-    internal string[] ReplaceBundle(string package, string bundle, int waitFor)
+    internal string[] ReplaceBundle(string package, string bundle, int waitFor, bool startsAgain)
     {
         var script = Path.Combine(Folder, "update.sh");
         File.WriteAllText(script, """
@@ -112,9 +112,9 @@ public sealed class Updates(AppPaths paths, HttpClient http, string channel, int
               if /usr/bin/ditto "$new/MatCan.app" "$bundle"; then rm -rf "$bundle.old"; else rm -rf "$bundle"; mv "$bundle.old" "$bundle"; fi
             fi
             rm -rf "$new" "$package"
-            exec /usr/bin/open "$bundle"
+            [ "$4" = 1 ] && exec /usr/bin/open "$bundle"
             """.ReplaceLineEndings("\n") + "\n");
-        return [script, package, bundle, waitFor.ToString(System.Globalization.CultureInfo.InvariantCulture)];
+        return [script, package, bundle, waitFor.ToString(System.Globalization.CultureInfo.InvariantCulture), startsAgain ? "1" : "0"];
     }
 
     private static bool IsSafe(UpdatePackage package) => package.File == Path.GetFileName(package.File) && package.Sha256.Length == 64

@@ -20,7 +20,7 @@ public sealed class MatCanApp : IAsyncDisposable
         _logs = LoggerFactory.Create(logging => logging.AddProvider(new FileLog(paths.LogFolder)));
         _http = new HttpClient(handler ?? new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5), ConnectTimeout = TimeSpan.FromSeconds(15) }) { Timeout = Timeout.InfiniteTimeSpan };
         Settings = new JsonFile<AppSettings>(paths.SettingsFile);
-        Library = Open(Settings.Read().Folder is { Length: > 0 } chosen ? chosen : LibraryFolder.Suggested);
+        Library = Open(Settings.Read().Folder is { Length: > 0 } chosen ? chosen : LibraryFolder.Suggested(paths));
     }
 
     public AppPaths Paths { get; }
@@ -38,12 +38,11 @@ public sealed class MatCanApp : IAsyncDisposable
 
     public async Task StartEditorAsync(IEditorHost host)
     {
-        var editor = new EditorService(Library, _web, host);
+        var editor = _editor = new EditorService(Library, _web, host);
         editor.Failed += exception => LogFor<EditorService>().LogError(exception, "The editor asked for something that did not work");
         var port = Settings.Read().EditorPort;
         await editor.StartAsync(port);
         if (editor.Port != port) Settings.Update(settings => settings with { EditorPort = editor.Port });
-        _editor = editor;
     }
 
     /// <summary>Uses another folder for the designs. What is in the old one stays there.</summary>

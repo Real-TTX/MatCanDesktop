@@ -1,0 +1,61 @@
+# MatCan (Desktop)
+
+MatCan für Windows und macOS: Etiketten, Karten, Plakate, Social-Media-Bilder und mehr gestalten, mit demselben Editor und denselben Vorlagen wie [MatCan](https://github.com/Real-TTX/MatCan) im Browser. Ohne Server und ohne Internet; die Designs sind Dateien in einem Ordner deiner Wahl, auch auf einem NAS.
+
+| Variante | Repo |
+| --- | --- |
+| MatCan im Browser | [Real-TTX/MatCan](https://github.com/Real-TTX/MatCan) |
+| **MatCan für Windows und macOS** | dieses |
+
+## Laden
+
+[Neueste Version](https://github.com/Real-TTX/MatCanDesktop/releases/tag/release-channel): unter Windows `MatCanSetup.exe`, auf dem Mac `MatCan-macOS-arm64.dmg` (Apple Silicon) oder `MatCan-macOS-x64.dmg` (Intel). Die Mac-App ist noch nicht bei Apple beglaubigt; beim ersten Mal unter Systemeinstellungen › Datenschutz & Sicherheit „Dennoch öffnen“ wählen.
+
+Noch nicht dabei: die Verbindung mit einem MatCan-Server, Seriendruck, Etikettenbögen, KI und Fotosuche.
+
+## Deine Dateien
+
+```
+Dokumente/MatCan/
+  Einladung.dtx.json            ein Design; Unterordner sind erlaubt
+  Bilder/  Schriften/           was du hochgeladen hast
+  Marke.json                    Farben, Schriften, Logos
+  .matcan/                      Vorschauen, Verlauf (30 Stände), Papierkorb (30 Tage)
+```
+
+Ein Design lässt sich mit seinen Bildern und Schriften als eine Datei exportieren, in jedem MatCan importieren und umgekehrt. Ändern zwei Computer dasselbe Design auf einem NAS, sagt der Editor es und überschreibt nichts.
+
+## Aufbau
+
+| Ordner | Inhalt |
+| --- | --- |
+| `external/MatCan` | MatCan als Submodul: Editor, Vorlagen, Regeln für Dokumente. Hier wird nichts daran geändert. |
+| `src/MatCanDesktop.Core` | Ablage in Dateien (`Storage`), der lokale Dienst für den Editor (`Editor`), Updates; keine Oberfläche |
+| `src/MatCanDesktop` | Fenster (Avalonia; `MatDesktop/` ist eine Kopie und wird hier nicht geändert) und der Browser darin: WebView2 oder WKWebView |
+
+Der Editor ist die Seite des Servers. Statt des Servers antwortet ihm ein Dienst auf `127.0.0.1`, den nur dieses Fenster erreicht: Ein Schlüssel je Start öffnet ihn, fremde Seiten und andere Herkünfte weist er ab. `desktop.js` ergänzt, was der eingebettete Browser nicht kann: Speichern, Drucken, Dateien wählen, den Weg zurück ins Programm.
+
+## Bauen und ausprobieren
+
+```powershell
+git clone --recurse-submodules https://github.com/Real-TTX/MatCanDesktop.git
+dotnet run --project src/MatCanDesktop
+```
+
+Mit `MATCAN_DATA_DIR=<Ordner>` bleibt alles in einem eigenen Ordner, auch die Designs.
+
+| Prüfung | |
+| --- | --- |
+| `dotnet test tests/MatCanDesktop.Tests` | Ablage, Updates und der Weg durch alle Seiten ohne Bildschirm. `MATCAN_SHOTS=<Ordner>` legt Bilder ab, `MATCAN_SHOTS_THEME=dark` dunkle. |
+| `dotnet run --project tests/RealWindow -- <leerer Ordner>` | das echte Fenster mit dem Browser des Systems |
+| `node tests/e2e/editor.mjs` (`mac`) | der Editor gegen den lokalen Dienst; vorher `dotnet build tests/EditorHost` und `npm ci` |
+
+Nach einem neuen Stand des Submoduls: `node tests/e2e/previews.mjs` zeichnet die Vorschauen der Vorlagen neu; ein Test meldet, wenn es fällig ist.
+
+Pakete: `dotnet publish src/MatCanDesktop -c Release -r win-x64 -o publish`. `publish/MatCanDesktop.exe` ist zugleich das Setup (`--quiet --start`, `--update`, `--uninstall --quiet` ohne Fragen). Auf dem Mac mit `-r osx-arm64` und danach `scripts/package-macos.sh`.
+
+### Release
+
+`.github/workflows/build.yml` baut, prüft und packt bei jedem Push. **Veröffentlicht wird nur von `main`**: Ein Push dorthin erneuert `release-channel` (dort sehen MatCan und MatLauncher nach) und legt `v<Version>` an. Auf jedem anderen Branch bleiben die Pakete am Lauf der Actions hängen.
+
+MatCan sieht alle sechs Stunden nach, prüft die Prüfsumme und tauscht sich beim Beenden aus, nie während der Arbeit. Hat MatLauncher es installiert, kommen die Updates von dort.

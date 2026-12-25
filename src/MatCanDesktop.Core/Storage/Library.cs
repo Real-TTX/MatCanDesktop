@@ -41,7 +41,10 @@ public sealed class Library
     public long UseTemplate(long template)
     {
         var row = Templates.Find(template) ?? throw new NotFoundException();
-        return Designs.Add(row.Name, Templates.DocumentOf(template)!);
+        var id = Designs.Add(row.Name, Templates.DocumentOf(template)!);
+        // It looks like the template until somebody changes it.
+        if (Templates.PreviewOf(template) is { } preview) Designs.SaveThumbnail(id, preview);
+        return id;
     }
 
     public (int Revision, DocumentResult Result) Resize(long id, double width, double height, string? unit, bool scale)

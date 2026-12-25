@@ -1,3 +1,5 @@
+using MatCanDesktop.Core.Infrastructure;
+
 namespace MatCanDesktop.Core.Storage;
 
 /// <summary>
@@ -23,7 +25,7 @@ public sealed class LibraryFolder(string root)
     public bool IsThere => Directory.Exists(Root);
 
     /// <summary>A folder MatCan suggests before anybody has chosen one.</summary>
-    public static string Suggested => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "MatCan");
+    public static string Suggested(AppPaths paths) => paths.IsSeparate ? Path.Combine(paths.DataFolder, "Designs") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "MatCan");
 
     public void Prepare()
     {
