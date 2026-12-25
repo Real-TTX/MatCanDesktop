@@ -68,12 +68,24 @@ public sealed class Library
     public (string FileName, byte[] Content) Export(long id)
     {
         var design = Designs.Read(id) ?? throw new NotFoundException();
-        var document = DocumentValidator.Parse(design.DocumentJson) ?? throw new BizException("Das Design ist beschädigt.");
+        return (DesignPackageFormat.FileName(design.Name), Pack(design.Name, design.DocumentJson));
+    }
+
+    /// <summary>A template as such a file, for a server that begins a design with it.</summary>
+    public byte[] ExportTemplate(long template)
+    {
+        var row = Templates.Find(template) ?? throw new NotFoundException();
+        return Pack(row.Name, Templates.DocumentOf(template)!);
+    }
+
+    private byte[] Pack(string name, string documentJson)
+    {
+        var document = DocumentValidator.Parse(documentJson) ?? throw new BizException("Das Design ist beschädigt.");
         var pictures = AssetRefs.KeysOf(document).Select(key => Pictures.Find(key)).OfType<AssetRow>()
             .Select(picture => (Row: picture, Bytes: Pictures.Read(picture.Key))).Where(picture => picture.Bytes is not null)
             .Select(picture => new PackageAsset(picture.Row.Key, picture.Row.Name, picture.Row.Category, picture.Row.ContentType, picture.Bytes!)).ToList();
         var fonts = Fonts.OwnOf(Placeholders.FontFamilies(document)).Select(font => new PackageFont(font.Row.Family, font.Row.Weight, font.Row.Style, font.Row.Format, font.Bytes)).ToList();
-        return (DesignPackageFormat.FileName(design.Name), DesignPackageFormat.Write(new DesignPackage(design.Name, null, null, design.DocumentJson, pictures, fonts)));
+        return DesignPackageFormat.Write(new DesignPackage(name, null, null, documentJson, pictures, fonts));
     }
 
     /// <summary>Takes a design file in: one that was exported here or by a MatCan server. Its pictures and fonts go into the folder.</summary>

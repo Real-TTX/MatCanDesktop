@@ -11,6 +11,7 @@ using Xunit;
 namespace MatCanDesktop.Tests;
 
 /// <summary>The whole way through the window without a screen. MATCAN_SHOTS = a folder for pictures of every page.</summary>
+[Collection("language")]
 public sealed class WindowTests
 {
     private static string? Shots => Environment.GetEnvironmentVariable("MATCAN_SHOTS") is { Length: > 0 } folder ? Directory.CreateDirectory(folder).FullName : null;
@@ -57,7 +58,7 @@ public sealed class WindowTests
             await Shot("2-designs-empty");
 
             // A format opens the editor; a design nobody changes leaves nothing behind.
-            await window.CreateAsync(FormatPresets.Find("business-card")!);
+            await window.CreateAsync(FormatPresets.Find("business-card")!, Target.Here);
             Assert.True(window.IsEditing && menu.IsFolded);
             var browser = FakeBrowser.Last!;
             await Until(() => browser.IsListening);
@@ -165,6 +166,176 @@ public sealed class WindowTests
                 using var frame = window.CaptureRenderedFrame();
                 Assert.NotNull(frame);
                 frame.Save(Path.Combine(Shots, $"{language}-{name}.png"));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("de"), InlineData("en")]
+    public async Task The_designs_of_a_server_in_the_same_window(string language)
+    {
+        await using var app = new TestApp();
+        await using var server = new FakeServer { IsAllowed = null };
+        using var session = HeadlessUnitTestSession.StartNew(typeof(WindowTests));
+        Exception? wrong = null;
+        await session.Dispatch(async () =>
+        {
+            try { await RunAsync(); }
+            catch (Exception exception) { wrong = exception; }
+            return true;
+        }, CancellationToken.None);
+        if (wrong is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(wrong);
+
+        async Task RunAsync()
+        {
+            App.UseLanguage(language);
+            var isGerman = language == "de";
+            string Say(string german, string english) => isGerman ? german : english;
+            if (Environment.GetEnvironmentVariable("MATCAN_SHOTS_THEME") == "dark") Application.Current!.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
+            Browsers.Make = () => new FakeBrowser();
+            var opened = "";
+            Ui.OpenExternal = address => opened = address;
+            MainWindow.LeaveTime = TimeSpan.FromSeconds(5);
+            var core = app.Core;
+            foreach (var family in core.Templates.Families.Skip(3).Take(5))
+            {
+                var picture = Picture.AsPng(core.Templates.PreviewOf(family.First.Id));
+                server.Designs.Add(new FakeServer.Design(server.Designs.Count + 1, family.First.Name, 10, null) { Picture = picture });
+            }
+            core.Library.UseTemplate(core.Templates.Families[0].First.Id);
+            using var updater = new Updater(core);
+            var window = new MainWindow(core, updater);
+            window.Show();
+            Button Named(string name) => Buttons(window).First(button => Avalonia.Automation.AutomationProperties.GetName(button) == name);
+            void Click(string name) => Named(name).RaiseEvent(new(Button.ClickEvent));
+
+            // Without a server nothing in the window speaks of one but the settings.
+            await window.GoAsync(MainWindow.Place.Server);
+            Assert.IsType<SettingsPage>(window.Current);
+            await Shot("30-settings");
+            Click(Say("Server verbinden", "Connect a server"));
+            var connect = Assert.IsType<ConnectPage>(window.Current);
+            await Shot("31-connect");
+            connect.Address = "http://matcan.example.com";
+            connect.Connect();
+            await Until(() => connect.Problem?.Contains("https", StringComparison.Ordinal) == true);
+            connect.Address = server.Address.ToString();
+            connect.Connect();
+            await Until(() => window.GetVisualDescendants().OfType<SelectableTextBlock>().Any(text => text.Text == "WXYZ-1234"));
+            Assert.Null(connect.Problem);
+            Assert.Contains("code=WXYZ-1234", opened);
+            await Shot("32-code");
+            server.IsAllowed = true;
+            await Until(() => window.Current is ServerDesignsPage { Tiles.Count: 8 });
+
+            var designs = (ServerDesignsPage)window.Current!;
+            await Shot("33-server");
+            Assert.Equal("Feste", designs.Tiles[0].TileName);
+            designs.Tiles[0].RaiseEvent(new(Button.ClickEvent));
+            await Until(() => Texts(window).Contains("Plakat Sommerfest"));
+            await Shot("34-folder");
+            Click(Say("Neues Design", "New design"));
+            await Shot("35-formats");
+            var chooser = window.GetVisualDescendants().OfType<TargetChooser>().Single();
+            Assert.Equal(new Target(10, 50, "Feste"), chooser.Chosen);
+            await window.GoAsync(MainWindow.Place.Server);
+            Click(Say("Zurück", "Back"));
+            await Until(() => designs.Tiles.Count == 8);
+            designs.Search.Text = "visitenkarte a";
+            await Until(() => designs.Tiles.Count == 1);
+            await Shot("36-search");
+            designs.Search.Text = "";
+            await Until(() => designs.Tiles.Count == 8);
+
+            // Ticked, deleted, brought back.
+            designs.Tiles[1].IsTicked = designs.Tiles[2].IsTicked = true;
+            await Shot("37-ticked");
+            Click(Say("Löschen", "Delete"));
+            await Until(() => designs.Tiles.Count == 6);
+            await Shot("38-deleted");
+            window.Show(new ServerTrashPage(window));
+            await Until(() => Texts(window).Contains(Say("Wiederherstellen", "Restore")));
+            await Shot("39-trash");
+            await window.GoAsync(MainWindow.Place.Server);
+            Click(Say("Rückgängig", "Undo"));
+            await Until(() => designs.Tiles.Count == 8);
+
+            // The editor of the server, and back to where it was opened from.
+            await window.OpenOnServerAsync(1);
+            var browser = FakeBrowser.Last!;
+            await Until(() => browser.IsListening);
+            Assert.True(window.IsEditing);
+            Assert.Contains("Speisekarte", browser.Html);
+            await browser.GetAsync("/");
+            await Until(() => !window.IsEditing);
+            await window.OpenOnServerAsync(99);
+            await Until(() => !window.IsEditing && window.Current is ServerDesignsPage { Problem.Length: > 0 });
+            await Shot("40-gone");
+
+            // A new design begins where the person says; the choice stays, and a template brings its picture along.
+            await window.GoAsync(MainWindow.Place.Start);
+            await Until(() => Texts(window).Contains(Say("Zuletzt auf dem Server", "Recently on the server")));
+            await Shot("41-start");
+            await window.UseTemplateAsync(core.Templates.Families[1].First.Id, new Target(20, null, "Verein"));
+            await Until(() => window.IsEditing && browser.IsListening);
+            Assert.Equal(20, server.Designs[^1].Space);
+            Assert.NotNull(server.Designs[^1].Picture);
+            await window.GoAsync(MainWindow.Place.Start);
+            await Pause();
+            chooser = window.GetVisualDescendants().OfType<TargetChooser>().Single();
+            var box = chooser.GetVisualDescendants().OfType<ComboBox>().Single();
+            Assert.Equal(3, box.ItemCount);
+            box.SelectedIndex = 2;
+            await window.GoAsync(MainWindow.Place.Templates);
+            window.Show(new FormatsPage(window));
+            await Pause();
+            Assert.Equal("Verein", window.GetVisualDescendants().OfType<TargetChooser>().Single().Chosen.Name);
+
+            // From this computer to the server and the other way.
+            await window.GoAsync(MainWindow.Place.Designs);
+            var here = Assert.IsType<DesignsPage>(window.Current);
+            await Until(() => here.Tiles.Count == 1);
+            var before = server.Designs.Count;
+            MenuItem Item(Tile tile, string name) => tile.MakeMenu!().OfType<MenuItem>().First(item => (string?)item.Header == name);
+            Item(here.Tiles[0], Say("Auf den Server kopieren", "Copy to the server")).Items.OfType<MenuItem>().First().RaiseEvent(new(MenuItem.ClickEvent));
+            await Until(() => server.Designs.Count == before + 1 && Texts(window).Any(text => text?.Contains(Say("auch auf dem Server", "on the server too"), StringComparison.Ordinal) == true));
+            await Shot("42-copied");
+            await window.GoAsync(MainWindow.Place.Server);
+            await Until(() => designs.Tiles.Count == 9);
+            Item(designs.Tiles[1], Say("Auf diesen Computer kopieren", "Copy to this computer")).RaiseEvent(new(MenuItem.ClickEvent));
+            await Until(() => core.Library.Designs.List().Count == 2);
+
+            // Away, back, disconnected at the server, disconnected here.
+            server.IsAway = true;
+            window.Current!.Refresh();
+            await Until(() => Texts(window).Contains(Say("Der Server antwortet nicht", "The server does not answer")));
+            await Shot("43-away");
+            await window.GoAsync(MainWindow.Place.Start);
+            await Until(() => !Texts(window).Contains(Say("Zuletzt auf dem Server", "Recently on the server")));
+            server.IsAway = false;
+            await window.GoAsync(MainWindow.Place.Server);
+            await Until(() => designs.Tiles.Count == 9);
+            server.Disconnect();
+            window.Current!.Refresh();
+            await Until(() => Texts(window).Contains(Say("Die Verbindung wurde getrennt", "The connection has ended")));
+            await Shot("44-lost");
+            await window.GoAsync(MainWindow.Place.Settings);
+            await Until(() => Texts(window).Contains(Say("Neu verbinden", "Connect again")));
+            await Shot("45-settings-lost");
+            await core.DisconnectAsync();
+            await window.GoAsync(MainWindow.Place.Start);
+            await Pause();
+            Assert.False(window.GetVisualDescendants().OfType<TargetChooser>().Single().IsVisible);
+            Assert.DoesNotContain("Server", Texts(window));
+            window.Close();
+            await Until(() => !window.IsVisible);
+
+            async Task Shot(string name)
+            {
+                await Pause();
+                if (Shots is null) return;
+                using var frame = window.CaptureRenderedFrame();
+                frame!.Save(Path.Combine(Shots, $"{language}-{name}.png"));
             }
         }
     }

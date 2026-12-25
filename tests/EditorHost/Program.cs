@@ -2,29 +2,92 @@ using System.Diagnostics;
 using MatCanDesktop.Core.Business;
 using MatCanDesktop.Core.Editor;
 using MatCanDesktop.Core.Infrastructure;
+using MatCanDesktop.Core.Server;
+using MatDesktop;
 
 // EditorHost <data folder> <design folder>: prints the address to enter and one line for everything the editor asks of the program. Ends with its input.
 var watch = Stopwatch.StartNew();
 Directory.CreateDirectory(args[0]);
 await using var app = new MatCanApp(new AppPaths(args[0]) { IsSeparate = true }, "test");
 app.UseFolder(args[1]);
-await app.StartEditorAsync(new ConsoleHost(Path.Combine(args[0], "saved")));
+var host = new ConsoleHost(Path.Combine(args[0], "saved"));
+await app.StartEditorAsync(host);
 var started = watch.ElapsedMilliseconds;
 var templates = app.Templates.Families.Count;
 var afterTemplates = watch.ElapsedMilliseconds;
 var pictures = app.Library.Pictures.BuiltIn.Count();
 Console.WriteLine($"ENTER {app.Editor.Enter("/")}");
 Console.WriteLine($"TIMES started {started} ms, {templates} families {afterTemplates - started} ms, {pictures} pictures {watch.ElapsedMilliseconds - afterTemplates} ms");
+PageService service = app.Editor;
+var ending = new CancellationTokenSource();
 while (await Console.In.ReadLineAsync() is { } line)
-    if (line.StartsWith("new ", StringComparison.Ordinal)) Console.WriteLine($"ENTER {app.Editor.AddressOf(app.Library.Create(line[4..], null, null, null))}");
-    else if (line.StartsWith("template ", StringComparison.Ordinal)) Console.WriteLine($"ENTER {app.Editor.AddressOf(app.Library.UseTemplate(app.Templates.Families.SelectMany(family => family.Variants).First(template => template.TemplateKey == line[9..]).Id))}");
-    else if (line.StartsWith("open ", StringComparison.Ordinal)) Console.WriteLine($"ENTER {app.Editor.AddressOf(long.Parse(line[5..], System.Globalization.CultureInfo.InvariantCulture))}");
-    else if (line == "leave") Console.WriteLine($"ASKED {app.Editor.AskToLeave()}");
-    else if (line.StartsWith("theme ", StringComparison.Ordinal)) app.Editor.Theme = line[6..] is "system" ? null : line[6..];
+{
+    var (word, rest) = line.IndexOf(' ') is > 0 and var at ? (line[..at], line[(at + 1)..]) : (line, "");
+    // The sign-in waits for a person in the browser; the next lines go on.
+    if (word == "connect") _ = Task.Run(() => ConnectAsync(rest));
+    else
+    {
+        try { await RunAsync(word, rest); }
+        catch (Exception exception) { Console.WriteLine($"REFUSED {exception.Message}"); }
+    }
+}
+
+long Number(string text) => long.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+long Template(string key) => app.Templates.Families.SelectMany(family => family.Variants).First(template => template.TemplateKey == key).Id;
+
+async Task RunAsync(string word, string rest)
+{
+    switch (word)
+    {
+        case "new": Here(app.Library.Create(rest, null, null, null)); break;
+        case "template": Here(app.Library.UseTemplate(Template(rest))); break;
+        case "open": Here(Number(rest)); break;
+        case "leave": Console.WriteLine($"ASKED {service.AskToLeave()}"); break;
+        case "theme": service.Theme = rest is "system" ? null : rest; break;
+        case "server-new": await ThereAsync((await app.Server!.Client.CreateAsync(rest, null, null, null, "Vom Programm", null, null)).Id); break;
+        case "server-template": await ThereAsync((await app.Server!.Client.ImportAsync(app.Library.ExportTemplate(Template(rest)), null, null)).Id); break;
+        case "server-open": await ThereAsync(Number(rest)); break;
+        case "server-list": Console.WriteLine($"LIST {System.Text.Json.JsonSerializer.Serialize(await app.Server!.Client.ListAsync(new ServerQuery(rest)))}"); break;
+        case "disconnect":
+            await app.DisconnectAsync();
+            Console.WriteLine("DISCONNECTED");
+            break;
+    }
+}
+
+void Here(long design)
+{
+    service = app.Editor;
+    Console.WriteLine($"ENTER {app.Editor.AddressOf(design)}");
+}
+
+async Task ThereAsync(long design)
+{
+    (service, var address) = await app.Server!.OpenAsync(design, false, host);
+    Console.WriteLine($"DESIGN {design}");
+    Console.WriteLine($"ENTER {address}");
+}
+
+async Task ConnectAsync(string address)
+{
+    try
+    {
+        var isThere = await app.ConnectAsync(address, _ => { }, new Shown(), ending.Token);
+        Console.WriteLine(isThere ? $"CONNECTED {app.Server!.Name} {app.Server.Account}" : "CANCELLED");
+    }
+    catch (Exception exception) { Console.WriteLine($"REFUSED {exception.Message}"); }
+}
+
+internal sealed class Shown : IProgress<MatDeviceStart>
+{
+    public void Report(MatDeviceStart value) => Console.WriteLine($"CODE {value.UserCode} {value.VerificationUrl}");
+}
 
 internal sealed class ConsoleHost(string saved) : IEditorHost
 {
     public void Leave(EditorExit exit, long? design) => Console.WriteLine($"LEAVE {exit} {design}");
+    public void Lose(string message) => Console.WriteLine($"LOSE {message}");
+    public void Open(Uri address) => Console.WriteLine($"OPEN {address}");
     public void Stay() => Console.WriteLine("STAY");
     public void Report(EditorState state) => Console.WriteLine($"STATE {state.Design} {state.IsSaved}");
     public Task SaveAsync(string name, byte[] content) => WriteAsync("SAVE", name, content);

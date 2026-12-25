@@ -23,7 +23,7 @@ internal sealed class Tile : Button
     public Tile(string name, string detail, Control picture, Action open, Func<IEnumerable<Control>>? menu = null, Action<bool>? ticked = null, bool isTicked = false)
     {
         Theme = Look.Value;
-        TileName = name;
+        (TileName, MakeMenu) = (name, menu);
         this.Named(detail.Length > 0 ? $"{name}, {detail}" : name);
         Click += (_, _) => open();
         picture.HorizontalAlignment = HorizontalAlignment.Center;
@@ -65,6 +65,8 @@ internal sealed class Tile : Button
 
     /// <summary>For tests.</summary>
     public string TileName { get; }
+    /// <summary>For tests.</summary>
+    public Func<IEnumerable<Control>>? MakeMenu { get; }
 
     public double PictureHeight { set => _stage.Height = value; }
 

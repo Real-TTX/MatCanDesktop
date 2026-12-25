@@ -27,8 +27,10 @@ internal static class Ui
     public static ControlTheme Theme(string key) => Application.Current!.TryGetResource(key, null, out var value) && value is ControlTheme theme
         ? theme : throw new InvalidOperationException($"The control theme {key} is missing.");
 
-    /// <summary>A page of the browser or a folder.</summary>
-    public static void OpenExternal(string target) => Run(new ProcessStartInfo(target) { UseShellExecute = true });
+    /// <summary>Opens a page, a file or a folder with what the system has for it; replaced in tests.</summary>
+    public static Action<string> OpenExternal { get; set; } = OpenAtSystem;
+
+    private static void OpenAtSystem(string target) => Run(new ProcessStartInfo(target) { UseShellExecute = true });
 
     /// <summary>The Explorer or the Finder with this file chosen.</summary>
     public static void ShowInFolder(string file) => Run(OperatingSystem.IsWindows() ? new ProcessStartInfo("explorer.exe", $"/select,\"{file}\"") : new ProcessStartInfo("/usr/bin/open", ["-R", file]));

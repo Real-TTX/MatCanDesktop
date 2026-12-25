@@ -12,6 +12,10 @@ public sealed record PickedFile(string Name, byte[] Content);
 public interface IEditorHost
 {
     void Leave(EditorExit exit, long? design);
+    /// <summary>The page has gone, because what it shows cannot be had any more.</summary>
+    void Lose(string message);
+    /// <summary>A link for the browser of the system.</summary>
+    void Open(Uri address);
     /// <summary>The page could not save and stays open.</summary>
     void Stay();
     void Report(EditorState state);

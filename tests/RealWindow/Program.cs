@@ -51,7 +51,7 @@ async Task WorkAsync()
         Send(window!.TryGetPlatformHandle()!.Handle, Selector("makeKeyAndOrderFront:"), IntPtr.Zero);
     }
     Picture(window!, "1-start");
-    await window!.CreateAsync(FormatPresets.Find("business-card")!);
+    await window!.CreateAsync(FormatPresets.Find("business-card")!, MatCanDesktop.Controls.Target.Here);
     string Design() => Directory.Exists(window.Core.Library.Folder.Root) && Directory.GetFiles(window.Core.Library.Folder.Root, "*.dtx.json") is [var only] ? File.ReadAllText(only) : "";
 
     await TypeAsync("Überschrift hinzufügen", "Aus dem Fenster");

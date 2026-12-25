@@ -1,4 +1,4 @@
 /* What needs a server: sharing, series and data lists. */
-#dt-share, #dt-series, #dt-people, .dt-data__output, .dt-data__lists { display: none !important; }
+html:not([data-origin]) :is(#dt-share, #dt-series, #dt-people, .dt-data__output, .dt-data__lists) { display: none !important; }
 /* The person opens and closes the editor with the menu of the program; the frame has no corners of its own. */
 html, body { overscroll-behavior: none; }

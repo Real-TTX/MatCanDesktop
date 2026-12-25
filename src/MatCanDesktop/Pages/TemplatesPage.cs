@@ -83,11 +83,13 @@ internal sealed class TemplatePage : Page
     private readonly TemplateFamilyRow _family;
     private readonly ContentControl _picture = new() { HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly TilePanel _variants = new() { MinTileWidth = 170 };
+    private readonly TargetChooser _target;
     private DesignRow _chosen;
 
     public TemplatePage(MainWindow window, TemplateFamilyRow family) : base(window, family.Name, family.Occasion is { } occasion ? Names.Of(occasion) : null)
     {
         (_family, _chosen) = (family, family.Shown);
+        Frame.AddHeaderButton(_target = new TargetChooser(window));
         Frame.AddHeaderButton(Ui.Button("back", T("Zurück", "Back"), () => _ = Window.GoAsync(MainWindow.Place.Templates)));
         Frame.AddHeaderButton(Ui.Button("edit", T("Diese Vorlage verwenden", "Use this template"), Use, isPrimary: true));
         var body = new StackPanel { Spacing = 22, Children = { new Border { Height = 380, CornerRadius = new CornerRadius(10), Padding = new Thickness(24), Child = _picture }.Use(Border.BackgroundProperty, "Mat.Surface2") } };
@@ -100,12 +102,7 @@ internal sealed class TemplatePage : Page
         Choose(_chosen);
     }
 
-    public void Use() => _ = TryAsync(async () =>
-    {
-        var library = Library;
-        var design = await Task.Run(() => library.UseTemplate(_chosen.Id));
-        await Window.OpenAsync(design);
-    });
+    public void Use() => _ = TryAsync(() => Window.UseTemplateAsync(_chosen.Id, _target.Chosen));
 
     /// <summary>"Geburtstagskarte – Modern" is "Modern" below the title.</summary>
     private string NameOf(DesignRow variant) => variant.Name.StartsWith(_family.Name, StringComparison.Ordinal) && variant.Name[_family.Name.Length..].TrimStart(' ', '–') is { Length: > 0 } rest ? rest : variant.Name;

@@ -21,6 +21,15 @@ internal sealed class Picture : Decorator
         Child = _image;
     }
 
+    /// <summary>The same picture as a PNG, which is what a server takes; null when it is none.</summary>
+    public static byte[]? AsPng(byte[]? picture)
+    {
+        if (picture is null || picture.AsSpan().StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47])) return picture;
+        using var bitmap = SKBitmap.Decode(picture);
+        using var written = bitmap?.Encode(SKEncodedImageFormat.Png, 100);
+        return written?.ToArray();
+    }
+
     public static Picture OfFile(string file) => new(() => File.ReadAllBytes(file));
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)

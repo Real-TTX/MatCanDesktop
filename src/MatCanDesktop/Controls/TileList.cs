@@ -13,6 +13,9 @@ internal sealed class TileList : ScrollViewer
     private readonly TilePanel _panel = new();
     private IReadOnlyList<Func<Control>> _tiles = [];
 
+    /// <summary>Somebody has come near the end of everything there is so far.</summary>
+    public event Action? EndReached;
+
     public TileList()
     {
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
@@ -37,9 +40,18 @@ internal sealed class TileList : ScrollViewer
         Offset = offset;
     }
 
+    /// <summary>More of the same, after what is there.</summary>
+    public void Append<T>(IEnumerable<T> items, Func<T, Control> make)
+    {
+        _tiles = [.. _tiles, .. items.Select(item => (Func<Control>)(() => make(item)))];
+        AddMore();
+    }
+
     private void AddMore()
     {
-        if (Offset.Y + Viewport.Height > Extent.Height - 700 && _panel.Children.Count < _tiles.Count) Add(Step);
+        if (Offset.Y + Viewport.Height <= Extent.Height - 700) return;
+        if (_panel.Children.Count < _tiles.Count) Add(Step);
+        else if (_tiles.Count > 0) EndReached?.Invoke();
     }
 
     private void Add(int count) => _panel.Children.AddRange(_tiles.Skip(_panel.Children.Count).Take(count).Select(make => make()).ToList());

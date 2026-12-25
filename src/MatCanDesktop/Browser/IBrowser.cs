@@ -2,9 +2,8 @@ using Avalonia.Controls;
 
 namespace MatCanDesktop.Browser;
 
-/// <param name="Origin">The only address that opens in here; every other one goes to the browser of the system.</param>
 /// <param name="IsDeveloper">Shows the tools for developers.</param>
-internal sealed record BrowserOptions(string DataFolder, Uri Origin, bool IsDeveloper);
+internal sealed record BrowserOptions(string DataFolder, bool IsDeveloper);
 
 /// <summary>The browser of the system in a control: WebView2 (Windows), WKWebView (macOS). It shows the editor.</summary>
 internal interface IBrowser
@@ -14,6 +13,7 @@ internal interface IBrowser
     /// <summary>Throws a <see cref="BrowserMissingException"/> when the system has none.</summary>
     Task StartAsync(BrowserOptions options);
 
+    /// <summary>From here on only pages of this address open in here; every other one goes to the browser of the system.</summary>
     void Navigate(Uri address);
 
     /// <summary>The keys go to the page.</summary>

@@ -39,7 +39,8 @@ internal sealed class FakeBrowser : IBrowser
         await _page.CancelAsync();
         IsListening = false;
         var page = _page = new CancellationTokenSource();
-        using var answer = await _http.GetAsync(address);
+        using var request = new HttpRequestMessage(HttpMethod.Get, address) { Headers = { { "Accept", "text/html" }, { "Sec-Fetch-Mode", "navigate" } } };
+        using var answer = await _http.SendAsync(request);
         answer.EnsureSuccessStatusCode();
         var html = await answer.Content.ReadAsStringAsync();
         // Another page may have begun meanwhile. Where a design has been left there is nothing.
@@ -71,7 +72,7 @@ internal sealed class FakeBrowser : IBrowser
     public async Task PostAsync(string path, HttpContent? content = null)
     {
         var token = System.Text.RegularExpressions.Regex.Match(Html, "name=\"dt-csrf\" content=\"([^\"]+)\"").Groups[1].Value;
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(Address!, path)) { Content = content ?? new StringContent("{}", Encoding.UTF8, "application/json"), Headers = { { "RequestVerificationToken", token } } };
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(Address!, path)) { Content = content ?? new StringContent("{}", Encoding.UTF8, "application/json"), Headers = { { "RequestVerificationToken", token }, { "Origin", Address!.GetLeftPart(UriPartial.Authority) } } };
         using var answer = await _http.SendAsync(request);
         answer.EnsureSuccessStatusCode();
     }

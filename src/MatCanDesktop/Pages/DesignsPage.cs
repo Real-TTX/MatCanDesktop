@@ -11,7 +11,7 @@ internal sealed class DesignsPage : DesignPageBase
     private readonly MatListToolbar _toolbar = new(T("Designs suchen", "Search designs"));
     private readonly ComboBox _folder, _order;
     private readonly TileList _list = new();
-    private readonly HashSet<long> _ticked = [];
+    private readonly Ticks _ticks;
     private IReadOnlyList<DesignEntry> _designs = [];
     private bool _isFilling;
     private int _reading;
@@ -21,6 +21,7 @@ internal sealed class DesignsPage : DesignPageBase
         _folder = _toolbar.AddChoice(T("Ordner", "Folder"), [AllFolders]);
         _order = _toolbar.AddChoice(T("Reihenfolge", "Order"), [T("Zuletzt geändert", "Last changed"), "Name"]);
         _toolbar.Changed += (_, _) => { if (!_isFilling) ShowDesigns(isFresh: true); };
+        _ticks = new Ticks(Frame, () => Tiles, Actions);
         Frame.SetToolbar(_toolbar);
         Frame.AddHeaderButton(Ui.IconButton("trash", T("Papierkorb", "Trash"), () => Window.Show(new TrashPage(Window))));
         Frame.AddHeaderButton(Ui.Button("download", T("Importieren", "Import"), () => _ = ImportAsync()));
@@ -38,7 +39,7 @@ internal sealed class DesignsPage : DesignPageBase
         var designs = isAway ? [] : await Task.Run(library.Designs.List);
         if (turn != _reading) return;
         _designs = designs;
-        _ticked.IntersectWith(designs.Select(design => design.Id));
+        _ticks.Keep(designs.Select(design => design.Id));
         if (isAway)
         {
             Frame.ShowTools(false);
@@ -77,35 +78,13 @@ internal sealed class DesignsPage : DesignPageBase
         if (_order.SelectedIndex == 1) found = found.OrderBy(design => design.Name, StringComparer.CurrentCultureIgnoreCase);
         var shown = found.ToList();
         Frame.Subtitle = words.Length == 0 && folder is null ? null : shown.Count == 0 ? T("Nichts gefunden", "Nothing found") : F("{0} von {1}", "{0} of {1}", shown.Count, _designs.Count);
-        _list.Show(shown, design => TileOf(design, isTicked => Tick(design.Id, isTicked), _ticked.Contains(design.Id)), isFresh);
-        if (_ticked.Count > 0) ShowTicked();
+        _list.Show(shown, design => TileOf(design, isTicked => _ticks.Set(design.Id, isTicked), _ticks.Has(design.Id)), isFresh);
     }
 
-    private void Tick(long design, bool isTicked)
+    private IReadOnlyList<Button> Actions()
     {
-        if (isTicked) _ticked.Add(design); else _ticked.Remove(design);
-        ShowTicked();
-    }
-
-    private void ShowTicked()
-    {
-        if (_ticked.Count == 0)
-        {
-            Frame.SetFooter(null);
-            return;
-        }
-        IReadOnlyList<DesignEntry> chosen = [.. _designs.Where(design => _ticked.Contains(design.Id))];
-        void Clear()
-        {
-            _ticked.Clear();
-            foreach (var tile in Tiles) tile.IsTicked = false;
-            ShowTicked();
-        }
-        var remove = Ui.Button("trash", T("Löschen", "Delete"), () => { Clear(); _ = DeleteAsync(chosen); }, isDestructive: true);
-        MatActionBar.SetSeparated(remove, true);
-        var count = Ui.Text(F("{0} ausgewählt", "{0} selected", chosen.Count), wraps: false);
-        count.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
-        Frame.SetFooter(new MatActionBar { Children = { count, Ui.Button("copy", T("Duplizieren", "Duplicate"), () => { Clear(); _ = CopyAsync(chosen); }), Ui.Button("x", T("Auswahl aufheben", "Clear selection"), Clear), remove } });
+        IReadOnlyList<DesignEntry> chosen = [.. _designs.Where(design => _ticks.Has(design.Id))];
+        return [Ui.Button("copy", T("Duplizieren", "Duplicate"), () => { _ticks.Clear(); _ = CopyAsync(chosen); }), Ui.Button("trash", T("Löschen", "Delete"), () => { _ticks.Clear(); _ = DeleteAsync(chosen); }, isDestructive: true)];
     }
 
     private Task ImportAsync() => TryAsync(async () =>

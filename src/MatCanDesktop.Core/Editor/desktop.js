@@ -5,6 +5,8 @@
 
   var token = document.querySelector('meta[name="dt-csrf"]').content;
   var isMac = /Macintosh/.test(navigator.userAgent);
+  // The designs of a server: its page says where it comes from (docs/APPS-API.md there).
+  var isServer = !!document.documentElement.getAttribute('data-origin');
   var pdfForPrinter = null;
 
   function post(path, body, type) {
@@ -15,12 +17,19 @@
 
   // ------------------------------------------------------------------------------------------------ files out
 
+  // The page may not load what it has made itself (the rules of the server), so what it makes is remembered here until it gives it back.
+  var made = new Map(), make = URL.createObjectURL, forget = URL.revokeObjectURL;
+  URL.createObjectURL = function (blob) { var url = make.call(URL, blob); made.set(url, blob); return url; };
+  URL.revokeObjectURL = function (url) { made.delete(url); forget.call(URL, url); };
+
   function saveBlob(url, name) {
     var forPrinter = pdfForPrinter && /\.pdf$/i.test(name);
     var done = forPrinter ? pdfForPrinter : null;
     if (forPrinter) { pdfForPrinter = null; }
-    // read at once: the page forgets the address a few seconds later
-    fetch(url).then(function (r) { return r.blob(); }).then(function (blob) {
+    // taken at once: the page forgets the address a few seconds later
+    var blob = made.get(url);
+    if (!blob) { return; }
+    Promise.resolve().then(function () {
       return post((forPrinter ? '/app/print' : '/app/save') + '?name=' + encodeURIComponent(name), blob, 'application/octet-stream');
     }).then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } if (done) { done(); } }).catch(function () { toast('Die Datei konnte nicht gespeichert werden.', 'danger'); });
   }
@@ -28,10 +37,16 @@
   document.addEventListener('click', function (ev) {
     var a = ev.target.closest ? ev.target.closest('a[href]') : null;
     if (!a) { return; }
+    var isBeside = a.target === '_blank';
     a.removeAttribute('target');
+    if (/^https?:$/.test(a.protocol) && (a.origin !== window.location.origin || (isBeside && isServer))) {
+      ev.preventDefault();
+      sendJson('/app/open', { address: a.href });
+      return;
+    }
     if (!a.hasAttribute('download') || a.getAttribute('href') === '#') { return; }
     ev.preventDefault();
-    if (a.protocol === 'blob:' || a.protocol === 'data:') { saveBlob(a.href, a.download || 'MatCan'); return; }
+    if (a.protocol === 'blob:') { saveBlob(a.href, a.download || 'MatCan'); return; }
     var exported = /^\/Designs\/Edit\/(\d+)$/.exec(a.pathname);
     if (exported) { sendJson('/app/export', { design: Number(exported[1]) }); }
   }, true);
@@ -109,10 +124,10 @@
   window.addEventListener('pagehide', function () { line.close(); });
 
   // The credits of photos from a catalogue: there is no catalogue without a server.
-  window.addEventListener('DOMContentLoaded', function () {
+  if (!isServer) { window.addEventListener('DOMContentLoaded', function () {
     var D = window.DtDesigner;
     if (!D || !D.menu || D.credits) { return; }
     var open = D.menu.open;
     D.menu.open = function (items, options) { return open.call(D.menu, items.filter(function (i) { return !/^Bildnachweise/.test(i.label || ''); }), options); };
-  });
+  }); }
 })();

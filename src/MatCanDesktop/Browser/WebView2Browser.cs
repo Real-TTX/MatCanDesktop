@@ -16,6 +16,7 @@ internal sealed class WebView2Browser : NativeControlHost, IBrowser
     private IntPtr _hwnd;
     private CoreWebView2Controller? _controller;
     private TopLevel? _topLevel;
+    private string? _origin;
 
     public WebView2Browser() => SizeChanged += (_, _) => Fit();
 
@@ -41,7 +42,7 @@ internal sealed class WebView2Browser : NativeControlHost, IBrowser
         core.Settings.AreBrowserAcceleratorKeysEnabled = core.Settings.AreDevToolsEnabled = options.IsDeveloper;
         core.NavigationStarting += (_, e) =>
         {
-            if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var address) && address.Authority == options.Origin.Authority) return;
+            if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var address) && address.Authority == _origin) return;
             e.Cancel = true;
             if (address?.Scheme is "https" or "http") Ui.OpenExternal(address.ToString());
         };
@@ -61,7 +62,11 @@ internal sealed class WebView2Browser : NativeControlHost, IBrowser
         _controller.IsVisible = IsEffectivelyVisible;
     }
 
-    public void Navigate(Uri address) => _controller?.CoreWebView2.Navigate(address.ToString());
+    public void Navigate(Uri address)
+    {
+        _origin = address.Authority;
+        _controller?.CoreWebView2.Navigate(address.AbsoluteUri);
+    }
 
     public void TakeFocus() => _controller?.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
 

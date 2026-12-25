@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using MatCan.Logic;
+using MatCanDesktop.Core.Server;
 using MatCanDesktop.Core.Storage;
 using MatDesktop;
 
@@ -28,6 +29,21 @@ internal abstract class Page : UserControl
 
     public string? Problem => Frame.Message.Text;
 
+    public void Say(string message, MatInfoSeverity severity = MatInfoSeverity.Success) => Frame.Message.Show(message, severity);
+
+    /// <summary>What has just happened, at the foot of the page, and the way back.</summary>
+    protected void OfferUndo(string text, Func<Task> undo)
+    {
+        var line = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 12, Children = { Ui.Text(text, wraps: false) } };
+        line.Children[0].VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+        line.Children.Add(Ui.Link(T("Rückgängig", "Undo"), () =>
+        {
+            Frame.SetFooter(null);
+            _ = undo();
+        }));
+        Frame.SetFooter(line);
+    }
+
     /// <summary>Runs what a button does; what goes wrong is said on the page.</summary>
     protected async Task TryAsync(Func<Task> work)
     {
@@ -35,7 +51,7 @@ internal abstract class Page : UserControl
         try { await work(); }
         catch (OperationCanceledException) { }
         catch (HttpRequestException) { Frame.Message.Show(T("Das Internet ist gerade nicht erreichbar.", "The internet cannot be reached right now."), MatInfoSeverity.Error); }
-        catch (Exception exception) when (exception is BizException or NotFoundException or IOException or UnauthorizedAccessException or ArgumentException or System.ComponentModel.Win32Exception)
+        catch (Exception exception) when (exception is ServerAwayException or ServerLostException or BizException or NotFoundException or IOException or UnauthorizedAccessException or ArgumentException or System.ComponentModel.Win32Exception)
         {
             Frame.Message.Show(exception is NotFoundException ? T("Dieses Design gibt es nicht mehr.", "This design is no longer there.") : exception.Message, MatInfoSeverity.Error);
         }

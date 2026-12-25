@@ -16,6 +16,13 @@ internal sealed class EditorHost(MainWindow window) : IEditorHost
         Ui.Post(() => window.OnLeft(exit, design));
     }
 
+    public void Lose(string message)
+    {
+        HasLeft.Set();
+        Ui.Post(() => window.OnLost(message));
+    }
+
+    public void Open(Uri address) => Ui.Post(() => Ui.OpenExternal(address.ToString()));
     public void Stay() => Ui.Post(window.OnStayed);
     public void Report(EditorState state) { }
 

@@ -45,9 +45,6 @@ public sealed partial class EditorPages
     public string Print(long id, string name, string token, string? theme)
         => Page("dt-print", name, ["/css/output.css"], _run.Replace("@d.Id", id.ToString(System.Globalization.CultureInfo.InvariantCulture)).Replace("@d.Name", WebUtility.HtmlEncode(name)), ["/js/dt-engine.js", "/js/dt-pdf.js", "/js/output.js"], token, theme);
 
-    /// <summary>Shown while the program shows something else: nothing of a design runs on.</summary>
-    public string Empty(string? theme) => $"<!DOCTYPE html><html lang=\"de\"{Theme(theme)}><head><meta charset=\"utf-8\"><title>MatCan</title><link rel=\"stylesheet\" href=\"{Versioned("/ui/matui.css")}\"></head><body></body></html>";
-
     private string Page(string kind, string title, IEnumerable<string> styles, string body, IEnumerable<string> scripts, string token, string? theme) => $"""
         <!DOCTYPE html>
         <html lang="de" data-app="matcan" data-look="airy"{Theme(theme)} class="{kind}-page"
@@ -59,20 +56,20 @@ public sealed partial class EditorPages
             <meta name="color-scheme" content="light dark" />
             <meta name="dt-csrf" content="{token}" />
             <title>{WebUtility.HtmlEncode(title)}</title>
-            {string.Join("\n    ", new[] { "/ui/matui.css", "/css/app.css", "/css/home.css", "/css/share.css", "/css/notify.css" }.Concat(styles).Append("/desktop.css").Select(name => $"<link rel=\"stylesheet\" href=\"{Versioned(name)}\" />"))}
+            {string.Join("\n    ", new[] { "/ui/matui.css", "/css/app.css", "/css/home.css", "/css/share.css", "/css/notify.css" }.Concat(styles).Append("/app/desktop.css").Select(name => $"<link rel=\"stylesheet\" href=\"{Versioned(name)}\" />"))}
             <link rel="stylesheet" href="/fonts.css" />
         </head>
         <body class="{kind}-body">
             {_sprite}
             {body}
-            {string.Join("\n    ", new[] { "/ui/matui.js", "/js/app.js", "/desktop.js" }.Concat(scripts).Select(name => $"<script src=\"{Versioned(name)}\"></script>"))}
+            {string.Join("\n    ", new[] { "/ui/matui.js", "/js/app.js", "/app/desktop.js" }.Concat(scripts).Select(name => $"<script src=\"{Versioned(name)}\"></script>"))}
         </body>
         </html>
         """;
 
     private static string Theme(string? theme) => theme is "light" or "dark" ? $" data-theme=\"{theme}\"" : "";
 
-    private string Versioned(string name) => $"{name}?v={(name.StartsWith("/desktop.", StringComparison.Ordinal) ? "app" : _web.TagOf(name[1..]) ?? throw new InvalidOperationException($"MatCan has no {name}."))}";
+    private string Versioned(string name) => $"{name}?v={(name.StartsWith("/app/", StringComparison.Ordinal) ? "app" : _web.TagOf(name[1..]) ?? throw new InvalidOperationException($"MatCan has no {name}."))}";
 
     private string Text(string name) => System.Text.Encoding.UTF8.GetString(_web.Read(name)!).TrimStart('\uFEFF');
 

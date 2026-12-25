@@ -1,223 +1,71 @@
-using System.Collections.Concurrent;
-using System.Net;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
-using System.Threading.Channels;
 using MatCan.Core.Documents;
 using MatCan.Core.Output;
 using MatCan.Logic;
 using MatCanDesktop.Core.Storage;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.Features;
-using Microsoft.AspNetCore.StaticFiles;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 namespace MatCanDesktop.Core.Editor;
 
-/// <summary>
-/// The server side of MatCan's editor for one person on their own computer: the same addresses, answered from files. It listens on this computer only, and answers nobody who does not
-/// have the key the program makes at every start.
-/// </summary>
-public sealed class EditorService : IAsyncDisposable
+/// <summary>The server side of MatCan's editor for one person on their own computer: the same addresses, answered from files.</summary>
+public sealed class EditorService(Library library, WebContent web, IEditorHost host) : PageService("matcan-desktop", host)
 {
-    private const string Cookie = "matcan-desktop";
     private const string Immutable = "private, max-age=31536000, immutable", Revalidate = "private, no-cache";
     private const string ContentRules = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    private static readonly FileExtensionContentTypeProvider ContentTypes = new();
-    private readonly WebContent _web;
-    private readonly EditorPages _pages;
-    private readonly IEditorHost _host;
-    private readonly string _key = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)), _token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-    private readonly ConcurrentDictionary<Guid, Channel<(string Name, string Data)>> _lines = new();
-    private readonly ConcurrentDictionary<string, PickedFile> _picked = new();
-    private readonly CancellationTokenSource _ending = new();
-    private WebApplication? _app;
-    private string? _theme;
-
-    public EditorService(Library library, WebContent web, IEditorHost host)
-    {
-        Library = library;
-        _web = web;
-        _host = host;
-        _pages = new EditorPages(web);
-    }
+    private readonly EditorPages _pages = new(web);
+    private readonly string _token = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
 
     /// <summary>Another folder takes effect with the next design that is opened.</summary>
-    public Library Library { get; set; }
+    public Library Library { get; set; } = library;
 
-    public int Port { get; private set; }
+    /// <summary>Opens a design; with the key, so that only the program can.</summary>
+    public Uri AddressOf(long design, bool isDownload = false) => Enter(DesignerPath(design, isDownload));
 
-    /// <param name="port">The one it had the last time: what the browser keeps of an unsaved design belongs to the address. 0 takes any.</param>
-    public async Task StartAsync(int port)
+    protected override void Map(WebApplication app)
     {
-        try { await ListenAsync(port); }
-        // Another program has it by now.
-        catch (IOException) when (port != 0) { await ListenAsync(0); }
-    }
-
-    private async Task ListenAsync(int port)
-    {
-        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
-        builder.WebHost.UseKestrelCore().ConfigureKestrel(options =>
-        {
-            options.Listen(IPAddress.Loopback, port);
-            options.AddServerHeader = false;
-            options.Limits.MaxRequestBodySize = 512L * 1024 * 1024;
-        });
-        builder.Services.AddRoutingCore();
-        builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(2));
-        var app = builder.Build();
-        app.Use(CheckAsync);
-        app.UseRouting();
         MapPages(app);
         MapDesigns(app);
         MapTemplates(app);
         MapMedia(app);
-        MapProgram(app);
         app.MapGet("/{**name}", File);
-        app.UseEndpoints(_ => { });
-        try { await app.StartAsync(); }
-        catch
-        {
-            await app.DisposeAsync();
-            throw;
-        }
-        _app = app;
-        Port = new Uri(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First()).Port;
     }
 
-    private string Origin => $"http://127.0.0.1:{Port}";
-
-    /// <summary>Opens a design; with the key, so that only the program can.</summary>
-    public Uri AddressOf(long design, bool isDownload = false) => Enter($"/Designs/{design}/Designer{(isDownload ? "?download=1" : "")}");
-
-    public Uri Enter(string path) => new($"{Origin}/app/enter?key={_key}&to={Uri.EscapeDataString(path)}");
-
-    /// <summary>"light", "dark" or null for the one of the system.</summary>
-    public string? Theme
+    protected override void SetHeaders(IHeaderDictionary headers)
     {
-        get => _theme;
-        set
-        {
-            _theme = value;
-            Tell("theme", value ?? "");
-        }
-    }
-
-    /// <summary>Asks the open page to save and to leave. <see cref="IEditorHost.Leave"/> or <see cref="IEditorHost.Stay"/> follows; false when no page is open.</summary>
-    public bool AskToLeave() => Tell("leave", "");
-
-    private bool Tell(string name, string data)
-    {
-        foreach (var line in _lines.Values) line.Writer.TryWrite((name, data));
-        return !_lines.IsEmpty;
-    }
-
-    // ---------------------------------------------------------------------------------------- who may ask, and what goes wrong
-
-    private async Task CheckAsync(HttpContext http, RequestDelegate next)
-    {
-        var headers = http.Response.Headers;
-        headers.XContentTypeOptions = "nosniff";
+        base.SetHeaders(headers);
         headers.ContentSecurityPolicy = ContentRules;
         headers["Referrer-Policy"] = "same-origin";
-        // Another site's name for this computer (DNS rebinding), a page of another site, another program: none of them has the key.
-        var isOwn = http.Request.Host.Value == $"127.0.0.1:{Port}";
-        var isEntering = http.Request.Path == "/app/enter" && Same(http.Request.Query["key"].ToString(), _key);
-        if (!isOwn || !isEntering && !Same(http.Request.Cookies[Cookie] ?? "", _key))
-        {
-            http.Response.StatusCode = StatusCodes.Status403Forbidden;
-            return;
-        }
-        if (!HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method)
-            && (http.Request.Headers.Origin.ToString() is { Length: > 0 } origin && origin != Origin || !Same(http.Request.Headers["RequestVerificationToken"].ToString(), _token)))
-        {
-            http.Response.StatusCode = StatusCodes.Status403Forbidden;
-            return;
-        }
-        try { await next(http); }
-        catch (Exception exception) when (!http.Response.HasStarted && exception is not OperationCanceledException)
-        {
-            var (status, message) = exception switch
-            {
-                NotFoundException => (StatusCodes.Status404NotFound, exception.Message),
-                RevisionConflictException => (StatusCodes.Status409Conflict, exception.Message),
-                BizException => (StatusCodes.Status400BadRequest, exception.Message),
-                JsonException or BadHttpRequestException or InvalidDataException => (StatusCodes.Status400BadRequest, "Die Anfrage ist beschädigt."),
-                IOException or UnauthorizedAccessException => (StatusCodes.Status400BadRequest, Library.Folder.IsThere ? "Der Ordner lässt sich gerade nicht beschreiben: " + exception.Message : "Der Ordner mit deinen Designs ist nicht erreichbar."),
-                _ => (StatusCodes.Status500InternalServerError, "Das hat nicht geklappt.")
-            };
-            if (status == StatusCodes.Status500InternalServerError) Failed?.Invoke(exception);
-            http.Response.StatusCode = status;
-            await http.Response.WriteAsJsonAsync(new { error = message, revision = (exception as RevisionConflictException)?.CurrentRevision }, Json);
-        }
     }
 
-    /// <summary>Something nobody expected: for the log.</summary>
-    public event Action<Exception>? Failed;
+    protected override bool IsGenuine(HttpRequest request) => Same(request.Headers["RequestVerificationToken"].ToString(), _token);
 
-    private static bool Same(string given, string wanted) => CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(given), Encoding.UTF8.GetBytes(wanted));
-
-    private static IResult Answer(object value) => Results.Json(value, Json);
-
-    private static async Task<T> BodyAsync<T>(HttpContext http) => await http.Request.ReadFromJsonAsync<T>(Json, http.RequestAborted) ?? throw new JsonException();
-
-    private static async Task<byte[]> BytesAsync(HttpContext http)
+    protected override (int Status, string Message) Explain(Exception exception) => exception switch
     {
-        using var content = new MemoryStream();
-        await http.Request.Body.CopyToAsync(content, http.RequestAborted);
-        return content.ToArray();
-    }
+        RevisionConflictException => (StatusCodes.Status409Conflict, exception.Message),
+        IOException or UnauthorizedAccessException when exception is not BadHttpRequestException => (StatusCodes.Status400BadRequest, Library.Folder.IsThere ? "Der Ordner lässt sich gerade nicht beschreiben: " + exception.Message : "Der Ordner mit deinen Designs ist nicht erreichbar."),
+        _ => base.Explain(exception)
+    };
+
+    protected override Task<(string Name, byte[] Content)> ExportAsync(long design, CancellationToken cancellation) => Task.FromResult(Library.Export(design));
 
     // ---------------------------------------------------------------------------------------- pages
 
     private void MapPages(WebApplication app)
     {
-        app.MapGet("/app/enter", (string to, HttpContext http) =>
-        {
-            http.Response.Cookies.Append(Cookie, _key, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/", IsEssential = true });
-            http.Response.Headers.CacheControl = "no-store";
-            return to.StartsWith('/') && !to.StartsWith("//", StringComparison.Ordinal) ? Results.LocalRedirect(to) : Results.NotFound();
-        });
-        app.MapGet("/Designs/{id:long}/Designer", (long id) => Library.Designs.Read(id) is { } design ? Html(_pages.Designer(id, design.Name, _token, _theme)) : Leave(EditorExit.Start, null));
-        app.MapGet("/Outputs/Run", (long design) => Library.Designs.Read(design) is { } found ? Html(_pages.Print(design, found.Name, _token, _theme)) : Leave(EditorExit.Start, null));
+        app.MapGet("/Designs/{id:long}/Designer", (long id) => Library.Designs.Read(id) is { } design ? Html(_pages.Designer(id, design.Name, _token, Theme)) : Leave(EditorExit.Start, null));
+        app.MapGet("/Outputs/Run", (long design) => Library.Designs.Read(design) is { } found ? Html(_pages.Print(design, found.Name, _token, Theme)) : Leave(EditorExit.Start, null));
         app.MapGet("/", () => Leave(EditorExit.Start, null));
         app.MapGet("/Designs/Edit/{id:long}", (long id, string? tab) => Leave(tab == "history" ? EditorExit.Versions : EditorExit.Details, id));
         app.MapGet("/Brand", () => Leave(EditorExit.Brand, null));
-        app.MapGet("/app/left", () => Leave(EditorExit.Left, null));
         app.MapGet("/health", () => Results.Text("Healthy"));
-    }
-
-    private static IResult Html(string page) => new NoStore(Results.Text(page, "text/html; charset=utf-8"));
-
-    private IResult Leave(EditorExit exit, long? design)
-    {
-        _host.Leave(exit, design);
-        return Html(_pages.Empty(_theme));
-    }
-
-    private sealed class NoStore(IResult page) : IResult
-    {
-        public Task ExecuteAsync(HttpContext http)
-        {
-            http.Response.Headers.CacheControl = "no-store";
-            return page.ExecuteAsync(http);
-        }
     }
 
     private IResult File(HttpContext http)
     {
         var name = http.Request.Path.Value!.TrimStart('/');
-        if (name is "desktop.js" or "desktop.css") return Results.Text(WebContent.Text(name), name.EndsWith("js", StringComparison.Ordinal) ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8");
-        if (_web.TagOf(name) is not { } tag) return Results.NotFound();
-        return Bytes(http, tag, () => _web.Read(name)!, ContentTypes.TryGetContentType(name, out var type) ? type : "application/octet-stream");
+        if (web.TagOf(name) is not { } tag) return Results.NotFound();
+        return Bytes(http, tag, () => web.Read(name)!, ContentTypes.TryGetContentType(name, out var type) ? type : "application/octet-stream");
     }
 
     private static IResult Bytes(HttpContext http, string tag, Func<byte[]?> read, string type)
@@ -235,8 +83,6 @@ public sealed class EditorService : IAsyncDisposable
     private sealed record NameBody(string? Name);
     private sealed record SizeBody(double Width, double Height, string? Unit, bool Scale);
     private sealed record CreateBody(string? Preset, double? Width, double? Height, string? Unit, string? Name);
-
-    private static string AddressOfDesigner(long id) => $"/Designs/{id}/Designer";
 
     private static IResult Saved((int Revision, DocumentResult Result) saved)
     {
@@ -281,12 +127,12 @@ public sealed class EditorService : IAsyncDisposable
         {
             var body = await BodyAsync<CreateBody>(http);
             var id = Library.Create(body.Preset, body.Width, body.Height, body.Unit, body.Name);
-            return Answer(new { id, url = AddressOfDesigner(id) });
+            return Answer(new { id, url = DesignerPath(id) });
         });
         app.MapPost("/api/designs/{id:long}/use-template", (long id) =>
         {
             var made = Library.UseTemplate(id);
-            return Answer(new { id = made, url = AddressOfDesigner(made) });
+            return Answer(new { id = made, url = DesignerPath(made) });
         });
         // A body in braces: without them ASP.NET takes the line for a handler that writes its answer itself, and throws this one away.
         app.MapPost("/api/outputs/adhoc", async (HttpContext http) =>
@@ -467,84 +313,5 @@ public sealed class EditorService : IAsyncDisposable
         using var content = new MemoryStream();
         await file.CopyToAsync(content);
         return content.ToArray();
-    }
-
-    // ---------------------------------------------------------------------------------------- the line to the program
-
-    private sealed record StateBody(long Design, string? State);
-    private sealed record PickBody(string? Accept, bool Multiple);
-    private sealed record ExportBody(long Design);
-
-    private void MapProgram(WebApplication app)
-    {
-        app.MapGet("/app/commands", async (HttpContext http) =>
-        {
-            http.Response.ContentType = "text/event-stream";
-            http.Response.Headers.CacheControl = "no-store";
-            var line = Channel.CreateUnbounded<(string Name, string Data)>();
-            var id = Guid.NewGuid();
-            using var ending = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted, _ending.Token);
-            _lines[id] = line;
-            try
-            {
-                await http.Response.WriteAsync("retry: 500\n\n", ending.Token);
-                await http.Response.Body.FlushAsync(ending.Token);
-                await foreach (var (name, data) in line.Reader.ReadAllAsync(ending.Token))
-                {
-                    await http.Response.WriteAsync($"event: {name}\ndata: {data}\n\n", ending.Token);
-                    await http.Response.Body.FlushAsync(ending.Token);
-                }
-            }
-            catch (OperationCanceledException) { }
-            finally { _lines.TryRemove(id, out _); }
-        });
-        app.MapPost("/app/state", async (HttpContext http) =>
-        {
-            var body = await BodyAsync<StateBody>(http);
-            _host.Report(new EditorState(body.Design, body.State is "saved" or "readonly"));
-            return Results.NoContent();
-        });
-        app.MapPost("/app/stay", () =>
-        {
-            _host.Stay();
-            return Results.NoContent();
-        });
-        app.MapPost("/app/save", async (string name, HttpContext http) =>
-        {
-            await _host.SaveAsync(name, await BytesAsync(http));
-            return Results.NoContent();
-        });
-        app.MapPost("/app/print", async (string name, HttpContext http) =>
-        {
-            await _host.PrintAsync(name, await BytesAsync(http));
-            return Results.NoContent();
-        });
-        app.MapPost("/app/export", async (HttpContext http) =>
-        {
-            var (name, content) = Library.Export((await BodyAsync<ExportBody>(http)).Design);
-            await _host.SaveAsync(name, content);
-            return Results.NoContent();
-        });
-        app.MapPost("/app/pick", async (HttpContext http) =>
-        {
-            var body = await BodyAsync<PickBody>(http);
-            _picked.Clear();
-            var answer = new List<object>();
-            foreach (var file in await _host.PickAsync(body.Accept ?? "", body.Multiple))
-            {
-                var id = Guid.NewGuid().ToString("N");
-                _picked[id] = file;
-                answer.Add(new { id, name = file.Name, type = ContentTypes.TryGetContentType(file.Name, out var type) ? type : "" });
-            }
-            return Answer(answer);
-        });
-        app.MapGet("/app/picked/{id}", (string id) => _picked.TryRemove(id, out var file) ? Results.Bytes(file.Content) : Results.NotFound());
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        await _ending.CancelAsync();
-        if (_app is not null) await _app.DisposeAsync();
-        _ending.Dispose();
     }
 }

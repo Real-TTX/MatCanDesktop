@@ -19,7 +19,7 @@ internal sealed class EditorView(string dataFolder) : Panel
             {
                 browser = Browsers.Make();
                 Children.Add(browser.Control);
-                await browser.StartAsync(new BrowserOptions(dataFolder, address, App.Channel == "local"));
+                await browser.StartAsync(new BrowserOptions(dataFolder, App.Channel == "local"));
                 _browser = browser;
             }
             catch (BrowserMissingException)

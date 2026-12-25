@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using MatCanDesktop.Core.Business;
+using MatCanDesktop.Core.Server;
 using MatCanDesktop.Dialogs;
 using MatDesktop;
 
@@ -8,6 +9,7 @@ namespace MatCanDesktop.Pages;
 
 internal sealed class SettingsPage : Page
 {
+    private readonly ContentControl _server = new() { HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
     private readonly MatSettingRow _folder = new() { Title = T("Ordner für deine Designs", "Folder for your designs") };
 
     public SettingsPage(MainWindow window) : base(window, T("Einstellungen", "Settings"))
@@ -22,14 +24,46 @@ internal sealed class SettingsPage : Page
         language.Show(settings.Language.Length > 0 ? settings.Language : null);
         language.LanguageChanged += (_, value) => window.Core.Settings.Update(item => item with { Language = value ?? "" });
         language.RestartRequested += (_, _) => { if (MatRestart.Start()) Window.Close(); };
-        var body = new StackPanel { Spacing = 16, Children = { Section("Designs", isFirst: true), Rows(_folder), Section(T("Programm", "Program")), Ui.Card(language) } };
+        var body = new StackPanel { Spacing = 16, Children = { Section("Designs", isFirst: true), Rows(_folder), Section(T("Verbindungen", "Connections")), _server, Section(T("Programm", "Program")), Ui.Card(language) } };
         if (LauncherLink.IsManaged)
             body.Children.Add(Rows(new MatSettingRow { Title = "Updates", Description = T("MatLauncher hält MatCan aktuell.", "MatLauncher keeps MatCan up to date."), Content = Ui.Button("external", T("Im MatLauncher zeigen", "Show in MatLauncher"), () => LauncherLink.ShowInLauncher()) }));
         else if (Updater.CanUpdate) body.Children.Add(Rows(UpdateRows(window.Updater)));
         Frame.Body = MatPage.FormBody(body);
     }
 
-    public override void Refresh() => _folder.Description = Library.Folder.Root;
+    public override void Refresh()
+    {
+        _folder.Description = Library.Folder.Root;
+        ShowServer();
+    }
+
+    private void ShowServer()
+    {
+        var row = Window.Core.Server is not { } server
+            ? new MatSettingRow { Title = "Server", Description = T("Arbeite auch mit den Designs auf deinem MatCan-Server.", "Work with the designs on your MatCan server too."), Content = Ui.Button("plug", T("Server verbinden", "Connect a server"), () => Window.Show(new ConnectPage(Window)), isPrimary: true) }
+            : new MatSettingRow { Title = server.Name, Description = F("Verbunden als {0}", "Connected as {0}", server.Account), Content = Ui.Button("x", T("Trennen", "Disconnect"), () => _ = DisconnectAsync(server.Name)) };
+        _server.Content = Rows(row);
+        if (Window.Core.Server is { } known) _ = CheckAsync(known, row);
+    }
+
+    /// <summary>Says it here too when the server is not there or knows this computer no more.</summary>
+    private async Task CheckAsync(ServerConnection server, MatSettingRow row)
+    {
+        try { await server.ReadPlacesAsync(); }
+        catch (ServerLostException)
+        {
+            row.Description = T("Die Verbindung wurde getrennt.", "The connection has ended.");
+            row.Content = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8, Children = { Ui.Button("plug", T("Neu verbinden", "Connect again"), () => Window.Show(new ConnectPage(Window)), isPrimary: true), Ui.Button("x", T("Trennen", "Disconnect"), () => _ = DisconnectAsync(server.Name)) } };
+        }
+        catch (Exception exception) when (exception is ServerAwayException or MatCan.Logic.BizException) { row.Description = exception.Message; }
+    }
+
+    private Task DisconnectAsync(string name) => TryAsync(async () =>
+    {
+        if (!await Dialog.AskAsync(Window, F("{0} trennen?", "Disconnect {0}?", name), T("Die Designs bleiben auf dem Server.", "The designs stay on the server."), T("Trennen", "Disconnect"))) return;
+        await Window.Core.DisconnectAsync();
+        ShowServer();
+    });
 
     private void OpenFolder() => _ = TryAsync(async () =>
     {
