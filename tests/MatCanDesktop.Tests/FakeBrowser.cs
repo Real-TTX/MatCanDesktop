@@ -11,7 +11,7 @@ namespace MatCanDesktop.Tests;
 internal sealed class FakeBrowser : IBrowser
 {
     private readonly HttpClient _http = new(new SocketsHttpHandler { CookieContainer = new CookieContainer() });
-    private CancellationTokenSource _page = new();
+    private CancellationTokenSource _page = new(), _line = new();
 
     public static FakeBrowser? Last { get; private set; }
     /// <summary>What the page does when it is asked to leave.</summary>
@@ -33,6 +33,13 @@ internal sealed class FakeBrowser : IBrowser
         _ = Task.Run(() => LoadAsync(address));
     }
 
+    /// <summary>The network of the computer has changed: a browser drops every connection and tries again half a second later.</summary>
+    public void DropLine()
+    {
+        IsListening = false;
+        _line.Cancel();
+    }
+
     public void TakeFocus() { }
     public void Run(string script) { }
 
@@ -49,15 +56,25 @@ internal sealed class FakeBrowser : IBrowser
         if (page.IsCancellationRequested) return;
         (Address, Html) = (answer.RequestMessage!.RequestUri, html);
         if (!html.Contains("dt-ds", StringComparison.Ordinal)) return;
+        Pressed.Clear();
+        Name = WebUtility.HtmlDecode(Regex.Match(html, "id=\"dt-name\"[^>]* value=\"([^\"]*)\"").Groups[1].Value);
+        while (!page.IsCancellationRequested)
+        {
+            _line = CancellationTokenSource.CreateLinkedTokenSource(page.Token);
+            await ListenAsync(_line.Token);
+            if (!page.IsCancellationRequested) await Task.Delay(500);
+        }
+    }
+
+    private async Task ListenAsync(CancellationToken ending)
+    {
         try
         {
-            using var line = new StreamReader(await _http.GetStreamAsync(new Uri(Address!, "/app/commands"), page.Token), Encoding.UTF8);
+            using var line = new StreamReader(await _http.GetStreamAsync(new Uri(Address!, "/app/commands"), ending), Encoding.UTF8);
             IsListening = true;
-            Pressed.Clear();
-            Name = WebUtility.HtmlDecode(Regex.Match(html, "id=\"dt-name\"[^>]* value=\"([^\"]*)\"").Groups[1].Value);
             await ReportAsync();
             var command = "";
-            while (await line.ReadLineAsync(page.Token) is { } text)
+            while (await line.ReadLineAsync(ending) is { } text)
             {
                 if (text.StartsWith("event: ", StringComparison.Ordinal)) command = text[7..];
                 else if (text.StartsWith("data: ", StringComparison.Ordinal) || text == "data:")

@@ -157,6 +157,15 @@ try {
     await saved();
   });
 
+  await step('without a connection the program hears why the page stays', async () => {
+    await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true }));
+    await type('Ohne Netz');
+    e.tell('leave');
+    await e.line(/STAY offline/);
+    assert.equal(await page.evaluate(() => document.getElementById('dt-ds').inert), false);
+    await page.evaluate(() => { delete navigator.onLine; });
+  });
+
   await step('leaving saves first', async () => {
     await type('Zuletzt');
     e.tell('leave');

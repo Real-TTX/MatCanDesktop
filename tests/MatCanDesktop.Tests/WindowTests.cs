@@ -120,7 +120,31 @@ public sealed class WindowTests
             window.Close();
             await Pause();
             Assert.True(window.IsVisible && window.IsEditing);
+
+            // Without a connection there is a way out, after a question; asked twice, it is one question.
+            browser.OnLeave = page => page.PostAsync("/app/stay", new StringContent("""{"save":"offline"}""", System.Text.Encoding.UTF8, "application/json"));
+            foreach (var isSure in new[] { false, true })
+            {
+                var leaving = window.LeaveEditorAsync();
+                Assert.Same(leaving, window.LeaveEditorAsync());
+                await Until(() => window.OwnedWindows.Count == 1);
+                Assert.Contains(isGerman ? "Das Design ist nicht gespeichert" : "The design is not saved", Texts(window.OwnedWindows[0]));
+                Press(window.OwnedWindows[0], isSure ? isGerman ? "Trotzdem schließen" : "Close anyway" : isGerman ? "Abbrechen" : "Cancel");
+                Assert.Equal((isSure, !isSure), (await leaving, window.IsEditing));
+            }
+
+            // The line to the page is gone for a moment when the network of the computer changes: it is asked to save all the same.
             browser.OnLeave = page => page.GetAsync("/app/left");
+            await window.OpenAsync(design.Id);
+            await Until(() => browser.IsListening);
+            browser.DropLine();
+            await Task.Delay(100);
+            var asked = window.LeaveEditorAsync();
+            Assert.False(asked.IsCompleted);
+            await Until(() => asked.IsCompleted);
+            Assert.True(await asked && !window.IsEditing);
+            await window.OpenAsync(design.Id);
+            await Until(() => browser.IsListening);
 
             // The links of the editor lead to the pages of the program.
             await browser.GetAsync($"/Designs/Edit/{design.Id}?tab=history");
@@ -420,7 +444,7 @@ public sealed class WindowTests
         Assert.Null(EditorHost.TypesOf(""));
     }
 
-    private static void Press(Control parent, string name) => parent.GetVisualDescendants().OfType<Button>().Single(button => Avalonia.Automation.AutomationProperties.GetName(button) == name).RaiseEvent(new(Button.ClickEvent));
+    private static void Press(Control parent, string name) => parent.GetVisualDescendants().OfType<Button>().Single(button => Avalonia.Automation.AutomationProperties.GetName(button) == name || button.Content as string == name).RaiseEvent(new(Button.ClickEvent));
 
     /// <summary>Opens the menu of a button; the entries stand in it, not only in its list.</summary>
     private static async Task<IReadOnlyList<Control>> HasMenu(Control owner, int least)

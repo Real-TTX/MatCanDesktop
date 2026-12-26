@@ -91,7 +91,7 @@ internal sealed class ConsoleHost(string saved) : IEditorHost
     public void Leave(EditorExit exit, long? design) => Console.WriteLine($"LEAVE {exit} {design}");
     public void Lose(string message) => Console.WriteLine($"LOSE {message}");
     public void Open(Uri address) => Console.WriteLine($"OPEN {address}");
-    public void Stay() => Console.WriteLine("STAY");
+    public void Stay(string save) => Console.WriteLine($"STAY {save}");
     public void Report(EditorState state) => Console.WriteLine("STATE " + System.Text.Json.JsonSerializer.Serialize(state));
     public void Touch() => Console.WriteLine("TOUCH");
     public Task SaveAsync(string name, byte[] content) => WriteAsync("SAVE", name, content);

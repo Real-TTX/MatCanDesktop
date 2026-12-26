@@ -43,7 +43,9 @@ internal sealed class MainWindow : MatWindow
     private Place _place = Place.Start;
     /// <summary>Where the open design is; <see cref="_place"/> stays with the page it was opened from.</summary>
     private Place _designPlace;
-    private TaskCompletionSource<bool>? _leaving;
+    /// <summary>The answer of the page: null when it has gone, else how its design is saved that keeps it here.</summary>
+    private TaskCompletionSource<string?>? _leaving;
+    private Task<bool>? _leave;
     /// <summary>What the open design comes from.</summary>
     private PageService? _service;
 
@@ -336,23 +338,37 @@ internal sealed class MainWindow : MatWindow
     }
 
     /// <summary>Lets the editor save and go. False when it stays, because something could not be saved.</summary>
-    public async Task<bool> LeaveEditorAsync()
+    public Task<bool> LeaveEditorAsync()
     {
-        if (!IsEditing) return true;
-        if (_leaving is null)
+        if (!IsEditing) return Task.FromResult(true);
+        return _leave is { IsCompleted: false } ? _leave : _leave = AskToLeaveAsync();
+    }
+
+    private async Task<bool> AskToLeaveAsync()
+    {
+        var leaving = _leaving = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (_service?.AskToLeave() != true) OnLeft(EditorExit.Left, null);
+        string? stays;
+        while (true)
         {
-            _leaving = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            if (_service?.AskToLeave() != true) OnLeft(EditorExit.Left, null);
+            try { stays = await leaving.Task.WaitAsync(LeaveTime); }
+            // While the page asks what to do about somebody else's change, the person has all the time.
+            catch (TimeoutException) when (_head.State is { Save: "conflict" }) { continue; }
+            catch (TimeoutException) { stays = "silent"; }
+            break;
         }
-        if (_leaving is not { } leaving) return true;
-        try { return await leaving.Task.WaitAsync(LeaveTime); }
-        catch (TimeoutException)
+        _leaving = null;
+        if (stays is null) return true;
+        var title = stays switch
         {
-            _leaving = null;
-            var isSure = await Dialog.AskAsync(this, T("Der Editor antwortet nicht", "The editor does not answer"), T("Was nicht gespeichert ist, bietet er dir beim nächsten Öffnen an.", "What is not saved it offers you the next time you open the design."), T("Trotzdem schließen", "Close anyway"), isDestructive: true);
-            if (isSure) ShowEditor(false); else _nav.Select(_items[_place]);
-            return isSure;
-        }
+            "silent" => T("Der Editor antwortet nicht", "The editor does not answer"),
+            "offline" or "error" => T("Das Design ist nicht gespeichert", "The design is not saved"),
+            _ => null
+        };
+        var isSure = title is not null && await Dialog.AskAsync(this, title, T("Was nicht gespeichert ist, bietet er dir beim nächsten Öffnen an.", "What is not saved it offers you the next time you open the design."), T("Trotzdem schließen", "Close anyway"), isDestructive: true);
+        if (isSure) ShowEditor(false); else _nav.Select(_items[_place]);
+        // It may have gone after all while the question stood there.
+        return !IsEditing;
     }
 
     /// <summary>The page has gone, because somebody asked for it or because a link in it leads somewhere else.</summary>
@@ -364,10 +380,10 @@ internal sealed class MainWindow : MatWindow
         if (exit == EditorExit.Left)
         {
             RefreshPage();
-            leaving?.TrySetResult(true);
+            leaving?.TrySetResult(null);
             return;
         }
-        leaving?.TrySetResult(true);
+        leaving?.TrySetResult(null);
         if (exit is EditorExit.Details or EditorExit.Versions && design is { } id) Show(new DetailsPage(this, id));
         else ShowPlace(exit == EditorExit.Brand ? Place.Brand : Place.Start);
     }
@@ -378,17 +394,16 @@ internal sealed class MainWindow : MatWindow
         var leaving = _leaving;
         _leaving = null;
         ShowEditor(false);
-        leaving?.TrySetResult(true);
+        leaving?.TrySetResult(null);
         ShowPlace(_designPlace);
         Current?.Say(message, MatInfoSeverity.Error);
     }
 
-    public void OnStayed()
+    public void OnStayed(string save)
     {
-        _nav.Select(_items[_place]);
         var leaving = _leaving;
         _leaving = null;
-        leaving?.TrySetResult(false);
+        leaving?.TrySetResult(save);
     }
 
     /// <summary>Asks where a file goes and writes it.</summary>

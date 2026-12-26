@@ -90,7 +90,7 @@
   // ------------------------------------------------------------------------------------------------ the line to the program
 
   var ds = document.getElementById('dt-ds');
-  var last = '', isReporting = false;
+  var last = '', isReporting = false, isLeaving = false;
 
   function byId(id) { return document.getElementById(id); }
 
@@ -153,8 +153,10 @@
   /** Saves and leaves the page; nothing can be typed into it any more. What cannot be saved keeps the person here, with the editor's own words about it. */
   function leave() {
     var D = window.DtDesigner;
+    if (isLeaving) { return; }
     if (!ds || !D || !D.save) { window.location.href = '/app/left'; return; }
-    function stay() { ds.inert = false; sendJson('/app/stay', {}); }
+    isLeaving = true;
+    function stay() { ds.inert = isLeaving = false; sendJson('/app/stay', { save: byId('dt-state').getAttribute('data-state') }); }
     var saved = D.save.flush();
     ds.inert = true;
     saved.then(function (ok) { if (ok === false) { stay(); } else { D.save.leaveTo('/app/left'); } }, stay);

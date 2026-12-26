@@ -23,7 +23,7 @@ internal sealed class EditorHost(MainWindow window) : IEditorHost
     }
 
     public void Open(Uri address) => Ui.Post(() => Ui.OpenExternal(address.ToString()));
-    public void Stay() => Ui.Post(window.OnStayed);
+    public void Stay(string save) => Ui.Post(() => window.OnStayed(save));
     public void Report(EditorState state) => Ui.Post(() => window.OnReported(state));
     public void Touch() => Ui.Post(window.OnPagePressed);
 

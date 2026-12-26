@@ -32,8 +32,17 @@ try {
     await other.close();
   });
 
+  // Everything here happens on a computer without any network: the designs are on it, so nothing may depend on one.
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true });
+    addEventListener('load', () => dispatchEvent(new Event('offline')));
+  });
   await page.goto(await e.ask('new business-card'));
   await loaded();
+  await step('without a network nothing is offline', async () => {
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('is-offline') || document.getElementById('dt-state').dataset.state), 'saved');
+  });
   await step('the head of the page is in the title bar', async () => {
     const now = await e.state(now => now.File.length > 0);
     assert.deepEqual([now.Design, now.Name, now.Save, now.CanUndo, now.CanRedo, now.Offers, now.People], [1, 'Unbenannt – Visitenkarte', 'saved', false, false, [], null]);

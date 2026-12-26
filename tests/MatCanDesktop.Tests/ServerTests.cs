@@ -238,7 +238,7 @@ public sealed class ServerTests
         public void Leave(EditorExit exit, long? design) => _said.Enqueue(("leave", exit.ToString()));
         public void Lose(string message) => _said.Enqueue(("lost", message));
         public void Open(Uri address) => _said.Enqueue(("open", address.ToString()));
-        public void Stay() { }
+        public void Stay(string save) { }
         public void Report(EditorState state) { }
         public void Touch() { }
         public Task SaveAsync(string name, byte[] content) => Task.CompletedTask;

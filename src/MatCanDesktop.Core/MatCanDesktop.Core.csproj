@@ -32,6 +32,7 @@
     <EmbeddedResource Include="$(MatCanServer)Pages\Designs\Designer.cshtml" LogicalName="Designer.cshtml" />
     <EmbeddedResource Include="$(MatCanServer)Pages\Outputs\_RunBody.cshtml" LogicalName="_RunBody.cshtml" />
     <EmbeddedResource Include="Editor\desktop.js" LogicalName="desktop.js" />
+    <EmbeddedResource Include="Editor\here.js" LogicalName="here.js" />
     <EmbeddedResource Include="Editor\desktop.css" LogicalName="desktop.css" />
     <!-- What the templates look like (tests/e2e/previews.mjs) -->
     <EmbeddedResource Include="Storage\previews.zip" LogicalName="previews.zip" />

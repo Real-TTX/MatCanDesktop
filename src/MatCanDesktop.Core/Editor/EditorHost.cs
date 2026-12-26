@@ -29,7 +29,8 @@ public interface IEditorHost
     /// <summary>A link for the browser of the system.</summary>
     void Open(Uri address);
     /// <summary>The page could not save and stays open.</summary>
-    void Stay();
+    /// <param name="save">Why, as in <see cref="EditorState.Save"/>: "offline", "error", or "conflict" when the page has asked what to do and the person wants to stay.</param>
+    void Stay(string save);
     void Report(EditorState state);
     /// <summary>The page was pressed while a menu of the title bar was open.</summary>
     void Touch();

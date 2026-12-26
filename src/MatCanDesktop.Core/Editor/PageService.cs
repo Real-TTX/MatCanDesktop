@@ -30,6 +30,8 @@ public abstract class PageService : IAsyncDisposable
     private readonly CancellationTokenSource _ending = new();
     private WebApplication? _app;
     private string? _theme;
+    /// <summary>Whether a page is open that has to save before it goes, and whether it has been asked to. The line to it may be gone for a moment: a browser drops every connection when the network of the computer changes.</summary>
+    private volatile bool _hasPage, _isLeaving;
 
     /// <param name="cookie">Cookies belong to a computer, not to a port: each kind has its own.</param>
     protected PageService(string cookie, IEditorHost host) => (_cookie, Host) = (cookie, host);
@@ -98,7 +100,13 @@ public abstract class PageService : IAsyncDisposable
     }
 
     /// <summary>Asks the open page to save and to leave. <see cref="IEditorHost.Leave"/> or <see cref="IEditorHost.Stay"/> follows; false when no page is open.</summary>
-    public bool AskToLeave() => Tell("leave", "");
+    public bool AskToLeave()
+    {
+        if (!_hasPage) return false;
+        _isLeaving = true;
+        Tell("leave", "");
+        return true;
+    }
 
     /// <summary>Presses something of the open page: a button of its hidden head ("undo", "download" …) or an entry of its menu ("file:3").</summary>
     public void Press(string what) => Tell("press", what);
@@ -108,11 +116,9 @@ public abstract class PageService : IAsyncDisposable
 
     public void Rename(string name) => Tell("rename", name.ReplaceLineEndings(" "));
 
-    private bool Tell(string name, string data)
+    private void Tell(string name, string data)
     {
-        var isHeard = false;
-        foreach (var line in _lines.Values) isHeard |= line.Writer.TryWrite((name, data));
-        return isHeard;
+        foreach (var line in _lines.Values) line.Writer.TryWrite((name, data));
     }
 
     // ---------------------------------------------------------------------------------------- who may ask
@@ -177,6 +183,7 @@ public abstract class PageService : IAsyncDisposable
     /// <summary>The program shows something else from here on; of the design nothing runs on.</summary>
     protected IResult Leave(EditorExit exit, long? design)
     {
+        HasGone();
         Host.Leave(exit, design);
         return Empty();
     }
@@ -184,9 +191,12 @@ public abstract class PageService : IAsyncDisposable
     /// <summary>Leaves with a sentence about what is wrong.</summary>
     protected IResult Lose(string message)
     {
+        HasGone();
         Host.Lose(message);
         return Empty();
     }
+
+    private void HasGone() => _hasPage = _isLeaving = false;
 
     private IResult Empty() => Html($"<!DOCTYPE html><html lang=\"de\"{(_theme is "light" or "dark" ? $" data-theme=\"{_theme}\"" : "")}><head><meta charset=\"utf-8\"><meta name=\"color-scheme\" content=\"{_theme ?? "light dark"}\"><title>MatCan</title><link rel=\"stylesheet\" href=\"/app/desktop.css\"></head><body></body></html>");
 
@@ -202,6 +212,7 @@ public abstract class PageService : IAsyncDisposable
     // ---------------------------------------------------------------------------------------- the line to the program
 
     private sealed record StateBody(long Design, string? Name, string? Save, bool CanUndo, bool CanRedo, IReadOnlyList<EditorCommand?>? File, IReadOnlyList<string>? Offers, string? People, int Editors);
+    private sealed record StayBody(string? Save);
     private sealed record PickBody(string? Accept, bool Multiple);
     private sealed record ExportBody(long Design);
     private sealed record OpenBody(string? Address);
@@ -216,12 +227,15 @@ public abstract class PageService : IAsyncDisposable
     {
         app.MapGet("/app/enter", (string to, HttpContext http) =>
         {
+            // The program shows another page: whatever was open is over.
+            HasGone();
             http.Response.Cookies.Append(_cookie, _key, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/", IsEssential = true });
             http.Response.Headers.CacheControl = "no-store";
             return to.StartsWith('/') && !to.StartsWith("//", StringComparison.Ordinal) ? Results.LocalRedirect(to) : Results.NotFound();
         });
         app.MapGet("/app/left", () => Leave(EditorExit.Left, null));
         app.MapGet("/app/desktop.js", (HttpContext http) => Own(http, "desktop.js", "text/javascript; charset=utf-8"));
+        app.MapGet("/app/here.js", (HttpContext http) => Own(http, "here.js", "text/javascript; charset=utf-8"));
         app.MapGet("/app/desktop.css", (HttpContext http) => Own(http, "desktop.css", "text/css; charset=utf-8"));
         app.MapGet("/app/commands", async (HttpContext http) =>
         {
@@ -231,6 +245,9 @@ public abstract class PageService : IAsyncDisposable
             var id = Guid.NewGuid();
             using var ending = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted, _ending.Token);
             _lines[id] = line;
+            _hasPage = true;
+            // Asked while the line was gone.
+            if (_isLeaving) line.Writer.TryWrite(("leave", ""));
             try
             {
                 await http.Response.WriteAsync("retry: 500\n\n", ending.Token);
@@ -255,9 +272,10 @@ public abstract class PageService : IAsyncDisposable
             Host.Touch();
             return Results.NoContent();
         });
-        app.MapPost("/app/stay", () =>
+        app.MapPost("/app/stay", async (HttpContext http) =>
         {
-            Host.Stay();
+            _isLeaving = false;
+            Host.Stay((await BodyAsync<StayBody>(http)).Save ?? "");
             return Results.NoContent();
         });
         app.MapPost("/app/open", async (HttpContext http) =>

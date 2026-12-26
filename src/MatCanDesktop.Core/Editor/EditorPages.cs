@@ -63,7 +63,7 @@ public sealed partial class EditorPages
         <body class="{kind}-body">
             {_sprite}
             {body}
-            {string.Join("\n    ", new[] { "/ui/matui.js", "/js/app.js", "/app/desktop.js" }.Concat(scripts).Select(name => $"<script src=\"{Versioned(name)}\"></script>"))}
+            {string.Join("\n    ", new[] { "/app/here.js", "/ui/matui.js", "/js/app.js", "/app/desktop.js" }.Concat(scripts).Select(name => $"<script src=\"{Versioned(name)}\"></script>"))}
         </body>
         </html>
         """;
