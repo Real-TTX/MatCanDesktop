@@ -122,6 +122,8 @@ public sealed class App : Application
         UseTheme(_core.Theme);
         _core.LogFor<App>().LogInformation("MatCan {Version} has started", Version);
         Updater = new Updater(_core);
+        // Windows only: "Quit" in the Dock of a Mac asks the same way, and there the script of an update outlives MatCan.
+        if (OperatingSystem.IsWindows()) desktop.ShutdownRequested += (_, _) => Updater.IsSessionEnding = true;
         _window = new MainWindow(_core, Updater);
         _window.Closed += (_, _) => _ = EndAsync(desktop);
         _window.Show();
