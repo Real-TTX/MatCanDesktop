@@ -419,6 +419,50 @@ public sealed class WindowTests
     }
 
     [Fact]
+    public async Task Windows_logs_off_while_a_design_is_open()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        await using var app = new TestApp();
+        using var session = HeadlessUnitTestSession.StartNew(typeof(WindowTests));
+        Exception? wrong = null;
+        await session.Dispatch(async () =>
+        {
+            try { await RunAsync(); }
+            catch (Exception exception) { wrong = exception; }
+            return true;
+        }, CancellationToken.None);
+        // Thrown out here: a session that ends with an exception may wait for ever.
+        if (wrong is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(wrong);
+
+        async Task RunAsync()
+        {
+            Browsers.Make = () => new FakeBrowser();
+            using var updater = new Updater(app.Core);
+            var window = new MainWindow(app.Core, updater);
+            var isClosed = false;
+            window.Closed += (_, _) => isClosed = true;
+            window.Show();
+            await window.CreateAsync(FormatPresets.Find("business-card")!, Target.Here);
+            var browser = FakeBrowser.Last!;
+            await Until(() => browser.IsListening);
+            var isAsked = false;
+            var leave = browser.OnLeave;
+            browser.OnLeave = page =>
+            {
+                isAsked = true;
+                return leave(page);
+            };
+            LogOff(window);
+            // At once, and the page could save before.
+            Assert.True(isClosed);
+            Assert.True(isAsked);
+        }
+    }
+
+    /// <summary>What Avalonia does with every window when Windows logs off.</summary>
+    private static void LogOff(Window window) => typeof(Window).GetMethod("CloseCore", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(window, [WindowCloseReason.ApplicationShutdown, false, false]);
+
+    [Fact]
     public async Task The_setup_asks_for_as_little_as_it_can()
     {
         if (!OperatingSystem.IsWindows()) return;

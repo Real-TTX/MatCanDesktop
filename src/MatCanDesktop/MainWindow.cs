@@ -444,11 +444,17 @@ internal sealed class MainWindow : MatWindow
         _nav.ApplyWindowWidth(e.NewSize.Width);
     }
 
+    /// <summary>
+    /// The computer logs off or shuts down: a window that stays open would refuse that for all of it. Avalonia 11.3 calls it "ApplicationShutdown" and never "OSShutdown". On a Mac "Quit" in the
+    /// Dock has the same name, so there MatCan closes as always.
+    /// </summary>
+    internal static bool IsSessionEnd(WindowCloseReason reason) => reason == WindowCloseReason.OSShutdown || (OperatingSystem.IsWindows() && reason == WindowCloseReason.ApplicationShutdown);
+
     protected override void OnClosing(WindowClosingEventArgs e)
     {
         base.OnClosing(e);
         if (e.Cancel || !IsEditing) return;
-        if (e.CloseReason == WindowCloseReason.OSShutdown)
+        if (IsSessionEnd(e.CloseReason))
         {
             // The system waits for nobody: a moment to save, and no question.
             _host.HasLeft.Reset();
