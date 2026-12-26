@@ -11,6 +11,8 @@ using MatCanDesktop.Core.Infrastructure;
 using static MatCanDesktop.Browser.ObjectiveC;
 
 // RealWindow <empty folder for the data and the pictures> [address of a MatCan server; tests/e2e/allow.mjs plays the person who allows it in the browser]
+// RealWindow <empty folder> --pictures <light|dark>: the pictures of README and store
+var look = args is [_, "--pictures", var wanted] ? wanted : null;
 var folder = Path.GetFullPath(args.Length > 0 ? args[0] : throw new ArgumentException("RealWindow <empty folder>"));
 Directory.CreateDirectory(folder);
 Environment.SetEnvironmentVariable(AppPaths.DataVariable, Path.Combine(folder, "data"));
@@ -27,6 +29,7 @@ if (OperatingSystem.IsWindows())
     thread.Join();
 }
 else Start();
+if (look is not null) return 0;
 var file = Directory.GetFiles(Path.Combine(folder, "data", "Designs"), "*.dtx.json").Single();
 Check(File.ReadAllText(file).Contains("Beim Beenden getippt"), "what was typed while the window closed is saved");
 Console.WriteLine("ALL GOOD");
@@ -50,6 +53,11 @@ async Task WorkAsync()
     {
         SendVoid(Send(Class("NSApplication"), Selector("sharedApplication")), Selector("activateIgnoringOtherApps:"), true);
         Send(window!.TryGetPlatformHandle()!.Handle, Selector("makeKeyAndOrderFront:"), IntPtr.Zero);
+    }
+    if (look is not null)
+    {
+        await PicturesAsync(window!, look);
+        return;
     }
     Picture(window!, "1-start");
     await window!.CreateAsync(FormatPresets.Find("business-card")!, MatCanDesktop.Controls.Target.Here);
@@ -102,6 +110,47 @@ async Task WorkAsync()
     await TypeAsync(window, "Fließtext hinzufügen", "Beim Beenden getippt");
     window.Close();
     await Until(() => !window.IsVisible, "the window closes once the design is saved");
+}
+
+// Pages with something in them, and the editor with a flyer where one text is chosen.
+async Task PicturesAsync(MainWindow window, string look)
+{
+    window.Core.Theme = look;
+    App.UseTheme(look);
+    var library = window.Core.Library;
+    long Template(string slug) => library.Templates.Families.SelectMany(family => family.Variants).First(row => library.Templates.SlugOf(row.Id) == slug).Id;
+    foreach (var slug in new[] { "etikett-rund-sonne", "brunch-pastell", "gartenparty-blumenkranz", "flyer-weinfest-typo-plakat", "danke-blumen", "flyer-konzert-retro", "cocktailparty-tropisch", "flyer-flohmarkt-pastell", "facebook-cover-hofladen" }) library.UseTemplate(Template(slug));
+    foreach (var (place, name) in new[] { (MainWindow.Place.Start, "start"), (MainWindow.Place.Designs, "designs"), (MainWindow.Place.Templates, "templates") })
+    {
+        await window.GoAsync(place);
+        Widen();
+        await Task.Delay(2500);
+        Picture(window, $"{name}-{look}");
+    }
+    await window.UseTemplateAsync(Template("flyer-konzert-retro"), MatCanDesktop.Controls.Target.Here);
+    await Until(() => window.IsEditing, "the editor is open");
+    Widen();
+    await Task.Delay(4000);
+    browser!.Run("""
+        (async () => {
+          [...document.querySelectorAll('#dt-rail button')].find((button) => button.innerText.trim() === 'Elemente')?.click();
+          await new Promise((done) => setTimeout(done, 800));
+          const page = document.getElementById('dt-page').getBoundingClientRect(), x = page.left + page.width * 0.15, y = page.top + page.height * 0.25;
+          for (const kind of ['pointerdown', 'pointerup']) document.elementFromPoint(x, y).dispatchEvent(new PointerEvent(kind, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0, buttons: kind === 'pointerdown' ? 1 : 0 }));
+        })()
+        """);
+    await Task.Delay(2500);
+    Picture(window, $"editor-{look}");
+    window.Close();
+    await Until(() => !window.IsVisible, "the window closes");
+
+    // Also wider than the screen: a disconnected session has a small one, and Windows cuts the window back to it. SWP_NOZORDER, SWP_NOACTIVATE, SWP_NOSENDCHANGING.
+    void Widen()
+    {
+#if WINDOWS
+        Native.SetWindowPos(window.TryGetPlatformHandle()!.Handle, IntPtr.Zero, 0, 0, 1280, 820, 0x4 | 0x10 | 0x400);
+#endif
+    }
 }
 
 // The menu of the title bar lies above the page: as a window of its own, since nothing of this one can.
@@ -234,6 +283,9 @@ internal static partial class Native
 #if WINDOWS
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     public static extern bool PrintWindow(IntPtr window, IntPtr canvas, uint flags);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    public static extern bool SetWindowPos(IntPtr window, IntPtr after, int left, int top, int width, int height, uint flags);
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     public static extern bool GetWindowRect(IntPtr window, out Place place);

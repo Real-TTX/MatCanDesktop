@@ -4,7 +4,7 @@ MatCan für Windows und macOS: Etiketten, Karten, Plakate, Social-Media-Bilder u
 
 | | |
 | --- | --- |
-| ![Startseite: Formate und Vorlagen](docs/images/start.png) | ![Der Editor mit einem Text auf einer Visitenkarte](docs/images/editor.png) |
+| ![Startseite: Formate und die letzten Designs](docs/images/start-light.png) | ![Der Editor mit einem Flyer](docs/images/editor-light.png) |
 
 | Variante | Repo |
 | --- | --- |
@@ -56,6 +56,7 @@ Mit `MATCAN_DATA_DIR=<Ordner>` bleibt alles in einem eigenen Ordner, auch die De
 | --- | --- |
 | `dotnet test tests/MatCanDesktop.Tests` | Ablage, Updates und der Weg durch alle Seiten ohne Bildschirm. `MATCAN_SHOTS=<Ordner>` legt Bilder ab, `MATCAN_SHOTS_THEME=dark` dunkle. |
 | `dotnet run --project tests/RealWindow -- <leerer Ordner>` | das echte Fenster mit dem Browser des Systems |
+| `… tests/RealWindow -- <leerer Ordner> --pictures light` (`dark`) | macht die Bilder für README und MatLauncher neu, `docs/images` (Windows) |
 | `node tests/e2e/editor.mjs` (`mac`) | der Editor gegen den lokalen Dienst; vorher `dotnet build tests/EditorHost` und `npm ci` |
 | `node tests/e2e/closing.mjs [Runden]` | schließt das Fenster mitten im Tippen, immer wieder; nichts darf fehlen |
 | `node tests/e2e/server.mjs <Adresse>` | der Weg mit einem echten MatCan, dessen Datenbank leer ist |

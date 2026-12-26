@@ -13,7 +13,8 @@ internal sealed class TilePanel : Panel
     private (int Columns, double Width) Fit(double width)
     {
         var columns = Math.Max(1, (int)((width + Gap) / (MinTileWidth + Gap)));
-        return (columns, Math.Max(0, (width - Gap * (columns - 1)) / columns));
+        // Whole numbers: with a part of a pixel the picture covers the frame at its right.
+        return (columns, Math.Max(0, Math.Floor((width - Gap * (columns - 1)) / columns)));
     }
 
     protected override Size MeasureOverride(Size available)

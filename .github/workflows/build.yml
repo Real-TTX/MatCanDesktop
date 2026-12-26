@@ -62,7 +62,8 @@ jobs:
           dotnet build tests/RealWindow -c Release
           [ "$RUNNER_OS" = macOS ] && caffeinate -d -u -t 120 & # wakes the display: without one the window cannot start
           dotnet run --project tests/RealWindow -c Release --no-build -- "$RUNNER_TEMP/real-window-$GITHUB_RUN_ID"
-          rm -rf "$RUNNER_TEMP/real-window-$GITHUB_RUN_ID"
+          # On Windows the browser still holds its files for a moment; that computer is thrown away anyway.
+          if [ "$RUNNER_OS" = macOS ]; then rm -rf "$RUNNER_TEMP/real-window-$GITHUB_RUN_ID"; fi
       - name: Setup of Windows
         if: matrix.system == 'windows'
         shell: pwsh
