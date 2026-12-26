@@ -33,7 +33,14 @@ public sealed class TemplateStore : IDisposable
 
     public string? DocumentOf(long id) => SlugOf(id) is { } slug ? ReadDocument(slug) : null;
 
-    public TemplateGallery Gallery(TemplateFilter filter, int skip = 0, int take = TemplateLogic.PageSize) => TemplateLogic.Gallery(Families, filter, skip, take);
+    /// <summary>All that fit. MatCan itself hands out <see cref="TemplateLogic.MaxPageSize"/> at a time.</summary>
+    public TemplateGallery Gallery(TemplateFilter filter)
+    {
+        var gallery = TemplateLogic.Gallery(Families, filter, 0, TemplateLogic.MaxPageSize);
+        var families = gallery.Families.ToList();
+        while (families.Count < gallery.Total) families.AddRange(TemplateLogic.Gallery(Families, filter, families.Count, TemplateLogic.MaxPageSize).Families);
+        return gallery with { Families = families };
+    }
 
     /// <summary>The previews are drawn when the program is built (tests/e2e/previews.mjs): drawing hundreds of them on the way would take minutes.</summary>
     public byte[]? PreviewOf(long id)

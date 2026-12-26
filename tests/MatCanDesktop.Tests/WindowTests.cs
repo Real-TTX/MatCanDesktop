@@ -101,6 +101,8 @@ public sealed class WindowTests
             await Until(() => templates.Tiles.Take(6).All(tile => tile.GetVisualDescendants().OfType<Picture>().Any(picture => picture.HasPicture)));
             await Shot("4-templates");
             Assert.InRange(templates.Tiles.Count, 20, 100);
+            Assert.Equal(core.Templates.Families.Select(family => family.Key), core.Templates.Gallery(new()).Families.Select(family => family.Key));
+            Assert.Contains(templates.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.StartsWith($"{core.Templates.Families.Count} ", StringComparison.Ordinal) == true);
             templates.Choose("Hochzeit");
             templates.Search.Text = "karte";
             await Shot("5-templates-search");

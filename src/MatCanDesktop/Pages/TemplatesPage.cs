@@ -39,7 +39,7 @@ internal sealed class TemplatesPage : Page
     private void ShowTemplates(bool isFresh)
     {
         var templates = Window.Core.Templates;
-        var gallery = templates.Gallery(new TemplateFilter(_occasion, _formats.ElementAtOrDefault(_format.SelectedIndex), _search.Text), 0, int.MaxValue);
+        var gallery = templates.Gallery(new TemplateFilter(_occasion, _formats.ElementAtOrDefault(_format.SelectedIndex), _search.Text));
         _occasions.Children.Clear();
         List<(string? Key, string Name)> occasions = [(null, T("Alle", "All")), .. gallery.Occasions.Select(occasion => ((string?)occasion.Key, $"{Names.OfOccasion(occasion)} ({occasion.Count})"))];
         _occasions.Children.AddRange(occasions.Select(entry =>
