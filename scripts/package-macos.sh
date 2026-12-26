@@ -54,11 +54,14 @@ perl "$root/scripts/macho-uuid.pl" "$app/Contents/MacOS/MatCan" "$id/$rid"
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 ln -s /Applications "$work/image/Programme"
-for attempt in 1 2 3 4 5; do
-  hdiutil create -volname MatCan -srcfolder "$work/image" -ov -format UDZO "$out/MatCan-macOS-${rid#osx-}.dmg" > /dev/null && break
-  [ "$attempt" = 5 ] && exit 1
-  sleep $((attempt * 5))
-done
+# Filled by hand: "hdiutil create -srcfolder" asks nicely when it unmounts, and while a simulator shuts down (or Spotlight looks) macOS says no
+# ("Resource busy"). A hybrid image is no way out: it drops the signatures of the .dll files, which are extended attributes.
+hdiutil create -quiet -size $(($(du -sm "$work/image" | cut -f1) + 60))m -fs HFS+ -volname MatCan -type UDIF "$work/raw.dmg"
+device="$(hdiutil attach -nobrowse -noverify -mountpoint "$work/mount" "$work/raw.dmg" | sed -n 's:^\(/dev/disk[0-9]*\).*:\1:p' | head -1)"
+ditto "$work/image" "$work/mount"
+sync
+hdiutil detach -quiet -force "$device"
+hdiutil convert -quiet "$work/raw.dmg" -format UDZO -ov -o "$out/MatCan-macOS-${rid#osx-}.dmg"
 cp -R "$app" "$out/"
 # For the updates in the app and for MatLauncher.
 ditto -c -k --keepParent "$app" "$out/MatCan-macOS-${rid#osx-}.zip"

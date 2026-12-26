@@ -61,7 +61,7 @@ async Task WorkAsync()
     await MenuAsync(window);
     if (OperatingSystem.IsMacOS())
     {
-        browser!.Run("document.title = [innerWidth, innerHeight, document.visibilityState, document.hasFocus()].join(' ')");
+        browser!.Run("document.title = [innerWidth, innerHeight, document.visibilityState, document.hasFocus(), 'zoom button', getComputedStyle(document.getElementById('dt-zoom-in')).backgroundColor, 'standing still:', document.getAnimations().map(one => one.transitionProperty + '@' + Math.round(one.currentTime)).slice(0, 6)].join(' ')");
         await Task.Delay(300);
         var view = (IntPtr)browser.GetType().GetField("_view", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(browser)!;
         Console.WriteLine($"the page: {Words(Send(view, Selector("title")))}, hidden: {SendBool(view, Selector("isHiddenOrHasHiddenAncestor"))}, window seen: {(Send(window.TryGetPlatformHandle()!.Handle, Selector("occlusionState")) & 2) != 0}, active: {SendBool(Send(Class("NSApplication"), Selector("sharedApplication")), Selector("isActive"))}");
