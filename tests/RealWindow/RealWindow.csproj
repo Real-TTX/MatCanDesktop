@@ -6,6 +6,7 @@
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>..\..\src\MatCanDesktop\app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>

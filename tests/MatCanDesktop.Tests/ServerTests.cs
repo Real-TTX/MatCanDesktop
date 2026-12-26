@@ -240,6 +240,7 @@ public sealed class ServerTests
         public void Open(Uri address) => _said.Enqueue(("open", address.ToString()));
         public void Stay() { }
         public void Report(EditorState state) { }
+        public void Touch() { }
         public Task SaveAsync(string name, byte[] content) => Task.CompletedTask;
         public Task<IReadOnlyList<PickedFile>> PickAsync(string accept, bool isMultiple) => Task.FromResult<IReadOnlyList<PickedFile>>([]);
         public Task PrintAsync(string name, byte[] pdf) => Task.CompletedTask;

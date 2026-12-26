@@ -22,7 +22,6 @@ internal sealed class MainWindow : MatWindow
 {
     public enum Place { Start, Designs, Server, Templates, Brand, Settings }
 
-    private const double BarHeight = MatTitleBar.DefaultHeight, BarHeightOfEditor = 46;
     /// <summary>A NAS may be slow; a page that does not answer for so long never will.</summary>
     internal static TimeSpan LeaveTime { get; set; } = TimeSpan.FromSeconds(20);
 
@@ -33,10 +32,17 @@ internal sealed class MainWindow : MatWindow
     private readonly Dictionary<Place, Page> _kept = [];
     private readonly ContentControl _pageHost = new() { HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
     private readonly EditorView _editor;
+    /// <summary>The middle of the title bar: of the pages, and of an open design.</summary>
+    private readonly PlaceChooser _chooser;
+    private readonly EditorBar _head = new();
+    private readonly PlaceWatch _places;
+    private readonly PlaceLine _hereLine, _serverLine;
     private readonly EditorHost _host;
     private readonly Task _isReady;
     private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private Place _place = Place.Start;
+    /// <summary>Where the open design is; <see cref="_place"/> stays with the page it was opened from.</summary>
+    private Place _designPlace;
     private TaskCompletionSource<bool>? _leaving;
     /// <summary>What the open design comes from.</summary>
     private PageService? _service;
@@ -59,14 +65,26 @@ internal sealed class MainWindow : MatWindow
             [Place.Brand] = new MatNavItem("palette", T("Marke", "Brand")),
             [Place.Settings] = new MatNavItem("settings", T("Einstellungen", "Settings"))
         };
+        _places = new PlaceWatch(core);
+        _chooser = new PlaceChooser(PlaceMenu);
+        _hereLine = new PlaceLine(() => _ = GoAsync(Place.Designs));
+        _serverLine = new PlaceLine(() => { if (Core.Server is null) Show(new ConnectPage(this)); else _ = GoAsync(Place.Server); });
+        _nav.Foot = new StackPanel { Spacing = 2, Margin = new Thickness(0, 10, 0, 8), Children = { _hereLine, _serverLine } };
+        _places.Changed += ShowPlaces;
+        _bar.Center = _chooser;
         FillMenu();
         _nav.Settings = _items[Place.Settings];
         _nav.TitleBar = _bar;
         _nav.IsFolded = saved.IsMenuFolded;
         _nav.ItemInvoked += (_, item) => _ = GoAsync(_items.First(pair => pair.Value == item).Key);
         _nav.AboutRequested += (_, _) => ShowInfo();
-        _nav.UpdateRequested += (_, _) => _ = GoAsync(Place.Settings);
-        _nav.FoldChanged += (_, isFolded) => { if (!IsEditing) core.Settings.Update(settings => settings with { IsMenuFolded = isFolded }); };
+        _nav.UpdateRequested += (_, _) => _ = ShowSettingsAsync(SettingsTab.Updates);
+        _nav.FoldChanged += (_, isFolded) =>
+        {
+            _hereLine.IsFolded = _serverLine.IsFolded = isFolded;
+            core.Settings.Update(settings => settings with { IsMenuFolded = isFolded });
+        };
+        _hereLine.IsFolded = _serverLine.IsFolded = _nav.IsFolded;
         updater.Changed += () => _nav.UpdateVersion = updater.Found?.Version;
 
         _editor = new EditorView(Path.Combine(core.Paths.DataFolder, "browser")) { IsVisible = false };
@@ -75,11 +93,15 @@ internal sealed class MainWindow : MatWindow
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { _nav, content } };
         Grid.SetRow(body, 1);
         Content = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Children = { _bar, body } };
+        _head.BackAsked += () => _ = LeaveHeadAsync();
+        _head.Pressed += what => ToPage(service => service.Press(what));
+        _head.RenameAsked += () => _ = RenameOpenAsync();
+        _head.MenuOpened += () => _service?.WatchPresses();
         if (OperatingSystem.IsMacOS()) Mac.AddEditMenu(this, () => IsEditing);
 
         _host = new EditorHost(this);
         _isReady = Task.Run(() => core.StartEditorAsync(_host));
-        _refresh.Tick += (_, _) => { _refresh.Stop(); if (!IsEditing) Current?.Refresh(); };
+        _refresh.Tick += (_, _) => { _refresh.Stop(); if (!IsEditing) RefreshPage(); };
         WatchLibrary();
         core.LibraryChanged += WatchLibrary;
         core.ServerChanged += OnServerChanged;
@@ -91,18 +113,43 @@ internal sealed class MainWindow : MatWindow
     public Updater Updater { get; }
     public Page? Current => _pageHost.Content as Page;
     public bool IsEditing { get; private set; }
+    /// <summary>For tests: what the menu marks.</summary>
+    public Place ShownPlace => _items.Single(pair => pair.Value.IsCurrent).Key;
 
     /// <summary>The designs of this folder, and only while it is the chosen one, keep the page up to date.</summary>
     private void WatchLibrary()
     {
         var library = Core.Library;
         library.Designs.Changed += () => Ui.Post(() => { if (library == Core.Library) { _refresh.Stop(); _refresh.Start(); } });
-        Ui.Post(_kept.Clear);
+        Ui.Post(() => { _kept.Clear(); _places.Count(); });
         _ = Task.Run(() =>
         {
             try { library.Designs.EmptyTrash(); }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { Core.LogFor<MainWindow>().LogInformation("The trash stays: {Reason}", exception.Message); }
         });
+    }
+
+    private void RefreshPage()
+    {
+        Current?.Refresh();
+        _places.Count();
+    }
+
+    private void ShowPlaces()
+    {
+        _hereLine.Show(_places.Here);
+        _serverLine.Show(_places.Server);
+        _chooser.Show(_place == Place.Server ? _places.Server : _places.Here with { Words = T("Dieser Computer", "This computer") });
+    }
+
+    private IEnumerable<Control> PlaceMenu()
+    {
+        yield return Ui.MenuItem(_place != Place.Server ? "check" : "monitor", T("Dieser Computer", "This computer"), () => _ = GoAsync(Place.Designs));
+        if (Core.Server is { } server) yield return Ui.MenuItem(_place == Place.Server ? "check" : "server", server.Name, () => _ = GoAsync(Place.Server));
+        yield return new Separator();
+        yield return Ui.MenuItem("folder", T("Ordner ändern …", "Change the folder …"), () => _ = ShowSettingsAsync(SettingsTab.Designs));
+        if (Core.Server is null) yield return Ui.MenuItem("plug", T("Server verbinden …", "Connect a server …"), () => Show(new ConnectPage(this)));
+        else yield return Ui.MenuItem("plug", T("Verbindungen …", "Connections …"), () => _ = ShowSettingsAsync(SettingsTab.Connections));
     }
 
     private Place[] Places => Core.Server is null ? [Place.Start, Place.Designs, Place.Templates, Place.Brand] : [Place.Start, Place.Designs, Place.Server, Place.Templates, Place.Brand];
@@ -129,6 +176,7 @@ internal sealed class MainWindow : MatWindow
     private void WatchServer()
     {
         _kept.Clear();
+        _places.Watch();
         if (Core.Server is { } server)
         {
             server.PlacesChanged += () => Ui.Post(() => { if (server == Core.Server) PlacesChanged?.Invoke(); });
@@ -148,6 +196,13 @@ internal sealed class MainWindow : MatWindow
     public async Task GoAsync(Place place)
     {
         if (await LeaveEditorAsync()) ShowPlace(place);
+    }
+
+    public async Task ShowSettingsAsync(SettingsTab tab)
+    {
+        if (!await LeaveEditorAsync()) return;
+        ShowPlace(Place.Settings);
+        ((SettingsPage)Current!).Choose(tab);
     }
 
     private void ShowPlace(Place place)
@@ -173,6 +228,7 @@ internal sealed class MainWindow : MatWindow
         else if (page is ConnectPage) _place = Place.Settings;
         _pageHost.Content = page;
         _nav.Select(_items[_place]);
+        ShowPlaces();
         page.Refresh();
     }
 
@@ -231,7 +287,7 @@ internal sealed class MainWindow : MatWindow
 
     private async Task ShowDesignAsync(Place place, PageService service, Uri address)
     {
-        (_place, _service) = (place, service);
+        (_designPlace, _service) = (place, service);
         ShowEditor(true);
         await _editor.OpenAsync(address);
     }
@@ -239,14 +295,44 @@ internal sealed class MainWindow : MatWindow
     private void ShowEditor(bool isShown)
     {
         if (IsEditing == isShown) return;
-        // The menu folds for the editor; what somebody has chosen for the pages stays.
-        IsEditing = true;
-        _nav.IsFolded = isShown || Core.Settings.Read().IsMenuFolded;
         IsEditing = isShown;
-        _bar.Height = isShown ? BarHeightOfEditor : BarHeight;
-        UseOwnTitleBar(_bar.Height);
+        _head.Show(null);
+        // A window with one document has no menu (DESK-11): the title bar belongs to the design, the way back is at its left.
+        _bar.Center = isShown ? _head : _chooser;
+        (_nav.IsVisible, _nav.TitleBar) = (!isShown, isShown ? null : _bar);
+        if (isShown) (_bar.BrandWidth, _bar.IsNameVisible) = (EditorBar.BrandWidth, true);
+        else _nav.ApplyWindowWidth(ClientSize.Width);
         (_editor.IsVisible, _pageHost.IsVisible) = (isShown, !isShown);
         _nav.Select(_items[_place]);
+    }
+
+    /// <summary>What the title bar says about the open design.</summary>
+    public void OnReported(EditorState state)
+    {
+        if (IsEditing) _head.Show(state);
+    }
+
+    public void OnPagePressed() => _head.CloseMenu();
+
+    private void ToPage(Action<PageService> tell)
+    {
+        if (_service is not { } service) return;
+        tell(service);
+        _editor.TakeFocus();
+    }
+
+    /// <summary>From the view of a print back to its design, else back to the page the design was opened from.</summary>
+    private Task LeaveHeadAsync()
+    {
+        if (_head.State is not { IsDesign: false }) return LeaveEditorAsync();
+        ToPage(service => service.Press("back"));
+        return Task.CompletedTask;
+    }
+
+    private async Task RenameOpenAsync()
+    {
+        if (_head.State is { CanRename: true } state && await Dialog.AskNameAsync(this, T("Design umbenennen", "Rename design"), state.Name, T("Umbenennen", "Rename")) is { } name) ToPage(service => service.Rename(name));
+        else _editor.TakeFocus();
     }
 
     /// <summary>Lets the editor save and go. False when it stays, because something could not be saved.</summary>
@@ -277,7 +363,7 @@ internal sealed class MainWindow : MatWindow
         ShowEditor(false);
         if (exit == EditorExit.Left)
         {
-            Current?.Refresh();
+            RefreshPage();
             leaving?.TrySetResult(true);
             return;
         }
@@ -293,7 +379,7 @@ internal sealed class MainWindow : MatWindow
         _leaving = null;
         ShowEditor(false);
         leaving?.TrySetResult(true);
-        ShowPlace(_place);
+        ShowPlace(_designPlace);
         Current?.Say(message, MatInfoSeverity.Error);
     }
 

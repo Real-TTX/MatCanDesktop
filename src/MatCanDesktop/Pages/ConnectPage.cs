@@ -13,9 +13,9 @@ internal sealed class ConnectPage : Page
     private readonly Border _card = Ui.Card(new Panel());
     private CancellationTokenSource? _connecting;
 
-    public ConnectPage(MainWindow window) : base(window, T("Server verbinden", "Connect a server"))
+    public ConnectPage(MainWindow window) : base(window, T("Server verbinden", "Connect a server"), T("Arbeite auch mit den Designs auf deinem MatCan-Server.", "Work with the designs on your MatCan server too."))
     {
-        Frame.AddHeaderButton(Ui.Button("back", T("Zurück", "Back"), () => _ = Window.GoAsync(MainWindow.Place.Settings)));
+        Frame.AddHeaderButton(Ui.Button("back", T("Zurück", "Back"), () => _ = Window.ShowSettingsAsync(SettingsTab.Connections)));
         _address.Text = window.Core.Server?.Name;
         _address.KeyDown += (_, e) => { if (e.Key == Key.Enter) Connect(); };
         _card.VerticalAlignment = VerticalAlignment.Top;

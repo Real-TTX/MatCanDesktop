@@ -106,7 +106,7 @@ internal sealed class ServerDesignsPage : ServerPageBase
             _ticks.Keep(_items.Select(item => item.Id));
             var area = Place is { } place ? TargetChooser.NameOf(place) : SharedName;
             Frame.Title = _folder?.Name ?? area;
-            Frame.Subtitle = _folder is null ? server.Name : string.Join(" › ", [server.Name, area, .. _folder.Way.SkipLast(1).Select(step => step.Name)]);
+            Frame.Subtitle = (_total == 1 ? T("1 Eintrag", "1 entry") : F("{0} Einträge", "{0} entries", _total)) + " · " + (_folder is null ? server.Name : string.Join(" › ", [server.Name, area, .. _folder.Way.SkipLast(1).Select(step => step.Name)]));
             _back.IsVisible = _folderId is not null;
             Frame.ShowTools(true);
             if (_items.Count > 0)

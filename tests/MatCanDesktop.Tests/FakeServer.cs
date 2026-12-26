@@ -158,7 +158,7 @@ internal sealed class FakeServer : IAsyncDisposable
             if (!IsIn(http)) return Results.Redirect("/Account/Login?ReturnUrl=x");
             if (Find(id) is not { } design) return Results.Redirect("/Share/NoAccess");
             http.Response.Headers.Append("Set-Cookie", "antiforgery=paper; path=/; httponly");
-            return Results.Text($"<!DOCTYPE html><html data-origin=\"{Address.GetLeftPart(UriPartial.Authority)}\"><head><meta name=\"dt-csrf\" content=\"token\"></head><body><div id=\"dt-ds\">{design.Name}</div></body></html>", "text/html");
+            return Results.Text($"<!DOCTYPE html><html data-origin=\"{Address.GetLeftPart(UriPartial.Authority)}\"><head><meta name=\"dt-csrf\" content=\"token\"></head><body><div id=\"dt-ds\" data-design-id=\"{design.Id}\"><input id=\"dt-name\" value=\"{design.Name}\" /></div></body></html>", "text/html");
         });
         // As at the real one: a visitor may have a link for the design, so what a session that has ended gets is "the token is wrong", not "sign in".
         _app.MapPost("/api/designs/{id:long}", async (long id, HttpContext http) =>

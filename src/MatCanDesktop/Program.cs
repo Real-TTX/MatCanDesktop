@@ -20,6 +20,7 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
         .UsePlatformDetect()
         .UseMatAppMenu()
-        .With(new Win32PlatformOptions { OverlayPopups = true })
+        // Menus are windows of their own: inside of this one the editor, a view of the system, would lie above them.
+        .With(new Win32PlatformOptions { OverlayPopups = false })
         .LogToTrace();
 }

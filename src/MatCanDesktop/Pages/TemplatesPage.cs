@@ -52,6 +52,7 @@ internal sealed class TemplatesPage : Page
             return chip;
         }));
         FillFormats(gallery);
+        Frame.Subtitle = gallery.Families.Count == 1 ? T("1 Vorlage", "1 template") : F("{0} Vorlagen", "{0} templates", gallery.Families.Count);
         if (gallery.Families.Count == 0) Frame.Body = new MatEmptyState("search", T("Nichts gefunden", "Nothing found"), T("Versuche ein anderes Wort oder einen anderen Anlass.", "Try another word or another occasion."));
         else
         {

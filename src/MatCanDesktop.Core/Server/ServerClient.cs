@@ -144,7 +144,25 @@ public sealed class ServerClient : IDisposable
         catch (JsonException) { throw NoMatCan(); }
     }
 
+    /// <summary>Told after every call whether the server is there and knows this computer. Any thread.</summary>
+    internal Action<ServerReach>? Reached { get; set; }
+
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, Func<HttpContent>? content, TimeSpan time, CancellationToken cancellation)
+    {
+        try
+        {
+            var answer = await AskAsync(method, path, content, time, cancellation);
+            Reached?.Invoke(ServerReach.There);
+            return answer;
+        }
+        catch (Exception exception) when (exception is ServerAwayException or ServerLostException)
+        {
+            Reached?.Invoke(exception is ServerLostException ? ServerReach.Lost : ServerReach.Away);
+            throw;
+        }
+    }
+
+    private async Task<HttpResponseMessage> AskAsync(HttpMethod method, string path, Func<HttpContent>? content, TimeSpan time, CancellationToken cancellation)
     {
         if (_key.Value is not { Length: > 0 } key) throw Lost();
         using var request = new HttpRequestMessage(method, new Uri(Address, Root + path)) { Content = content?.Invoke() };

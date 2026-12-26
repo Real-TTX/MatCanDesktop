@@ -19,7 +19,7 @@ async function step(name, work) {
 }
 const shot = async (of, name) => { if (shots) await of.screenshot({ path: path.join(shots, name + '.png') }); };
 const loaded = () => page.waitForSelector('#dt-ds:not(.is-loading)', { timeout: 20000 });
-const saved = async () => { await page.evaluate(() => window.DtDesigner.save.flush()); await page.waitForSelector('#dt-state[data-state="saved"]'); };
+const saved = async () => { await page.evaluate(() => window.DtDesigner.save.flush()); await page.waitForSelector('#dt-state[data-state="saved"]', { state: 'attached' }); };
 /** A new text; the panel is opened first when it is not there (a second click would close it). */
 const type = async text => {
   if (!await page.locator('.dt-panel__body button:visible', { hasText: 'Überschrift' }).count()) await page.click('#dt-rail >> text=Text');
@@ -74,7 +74,10 @@ try {
   await step('the editor of the server opens', async () => {
     await loaded();
     assert.equal(new URL(page.url()).origin, proxy);
-    assert.ok(await page.isVisible('#dt-share'), 'sharing is there');
+    const now = await e.state(now => String(now.Design) === design);
+    assert.ok(now.Offers.includes('share'), 'sharing is there');
+    assert.ok(!await page.isVisible('.dt-top'), 'its head is the title bar of the program');
+    assert.deepEqual(await page.evaluate(() => [document.documentElement.dataset.density, document.documentElement.dataset.look ?? null]), ['compact', null]);
     assert.equal(await page.evaluate(() => navigator.serviceWorker?.getRegistrations().then(all => all.length) ?? 0), 0);
     await shot(page, 'server-4-editor');
   });
@@ -105,7 +108,7 @@ try {
   });
 
   await step('a shared link leads to the server, not to the program', async () => {
-    await page.click('#dt-share');
+    await e.press('share');
     await page.waitForSelector('dialog[open]');
     await shot(page, 'server-5-share');
     const made = await page.evaluate(() => document.documentElement.getAttribute('data-origin'));
@@ -114,7 +117,7 @@ try {
   });
 
   await step('a PDF goes to the program', async () => {
-    await page.click('#dt-download');
+    await e.press('download');
     await page.waitForSelector('dialog[open]');
     await shot(page, 'server-6-download');
     await page.click('dialog[open] .mat-btn--primary');
@@ -166,8 +169,8 @@ try {
     e.tell('server-open ' + design);
     await page.goto((await e.line(/ENTER (\S+)/))[1]);
     await loaded();
-    await page.click('#dt-back');
-    await e.line(/LEAVE Start/);
+    e.tell('leave');
+    await e.line(/LEAVE Left/);
     e.tell('server-open ' + design);
     await page.goto((await e.line(/ENTER (\S+)/))[1]);
     await loaded();

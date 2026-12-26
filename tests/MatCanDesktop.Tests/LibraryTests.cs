@@ -165,6 +165,23 @@ public sealed class LibraryTests : IAsyncLifetime
         Assert.Equal([logo.Key], Library.Brand.Read().Logos);
     }
 
+    [Fact]
+    public async Task Many_tiles_ask_for_their_pictures_at_once()
+    {
+        for (var round = 0; round < 20; round++)
+        {
+            using var templates = new TemplateStore();
+            var ids = templates.Families.Select(family => family.Shown.Id).Take(24).ToList();
+            using var start = new Barrier(8);
+            var pictures = await Task.WhenAll(Enumerable.Range(0, 8).Select(reader => Task.Factory.StartNew(() =>
+            {
+                start.SignalAndWait();
+                return ids.Where((_, at) => at % 8 == reader).Select(id => (Tag: templates.PreviewTagOf(id), Picture: templates.PreviewOf(id))).ToList();
+            }, TaskCreationOptions.LongRunning)));
+            Assert.All(pictures.SelectMany(list => list), item => Assert.True(item is { Tag: not null, Picture.Length: > 0 }));
+        }
+    }
+
     /// <summary>After an update of the submodule: dotnet build tests/EditorHost, then node tests/e2e/previews.mjs.</summary>
     [Fact]
     public void Every_template_has_a_preview_of_how_it_is_now()

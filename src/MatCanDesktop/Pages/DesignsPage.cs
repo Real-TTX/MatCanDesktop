@@ -43,6 +43,7 @@ internal sealed class DesignsPage : DesignPageBase
         if (isAway)
         {
             Frame.ShowTools(false);
+            Frame.Subtitle = null;
             Frame.Body = new MatEmptyState("hard-drive", T("Der Ordner ist gerade nicht da", "The folder is not there right now"), F("{0} ist nicht erreichbar. Ist das Laufwerk oder NAS an?", "{0} cannot be reached. Is the drive or NAS on?", library.Folder.Root), Ui.Button("refresh", T("Noch einmal versuchen", "Try again"), Refresh, isPrimary: true));
             return;
         }
@@ -50,6 +51,7 @@ internal sealed class DesignsPage : DesignPageBase
         _toolbar.IsVisible = designs.Count > 0;
         if (designs.Count == 0)
         {
+            Frame.Subtitle = library.Folder.Root;
             Frame.Body = new MatEmptyState("image", T("Noch keine Designs", "No designs yet"), T("Beginne mit einem Format oder einer Vorlage.", "Begin with a format or a template."), Ui.Button("file-new", T("Neues Design", "New design"), () => _ = Window.GoAsync(MainWindow.Place.Start), isPrimary: true));
             return;
         }
@@ -77,7 +79,8 @@ internal sealed class DesignsPage : DesignPageBase
         var found = _designs.Where(design => (folder is null || design.Folder == folder) && words.All(word => design.Name.Contains(word, StringComparison.CurrentCultureIgnoreCase) || design.Folder.Contains(word, StringComparison.CurrentCultureIgnoreCase)));
         if (_order.SelectedIndex == 1) found = found.OrderBy(design => design.Name, StringComparer.CurrentCultureIgnoreCase);
         var shown = found.ToList();
-        Frame.Subtitle = words.Length == 0 && folder is null ? null : shown.Count == 0 ? T("Nichts gefunden", "Nothing found") : F("{0} von {1}", "{0} of {1}", shown.Count, _designs.Count);
+        Frame.Subtitle = words.Length == 0 && folder is null ? (_designs.Count == 1 ? "1 Design" : F("{0} Designs", "{0} designs", _designs.Count)) + " · " + Library.Folder.Root
+            : shown.Count == 0 ? T("Nichts gefunden", "Nothing found") : F("{0} von {1} Designs", "{0} of {1} designs", shown.Count, _designs.Count);
         _list.Show(shown, design => TileOf(design, isTicked => _ticks.Set(design.Id, isTicked), _ticks.Has(design.Id)), isFresh);
     }
 

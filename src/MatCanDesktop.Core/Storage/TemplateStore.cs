@@ -17,6 +17,10 @@ public sealed class TemplateStore : IDisposable
     private readonly Lazy<(IReadOnlyList<DesignRow> Rows, IReadOnlyList<string> Slugs, IReadOnlyList<TemplateFamilyRow> Families)> _all = new(Load);
 
     private readonly ZipArchive _previews = new(WebContent.Resource("previews.zip"), ZipArchiveMode.Read);
+    /// <summary>Read once, by one thread: an archive reads its list at the first question, and many tiles ask at the same moment.</summary>
+    private readonly Lazy<Dictionary<string, ZipArchiveEntry>> _entries;
+
+    public TemplateStore() => _entries = new(() => _previews.Entries.ToDictionary(entry => entry.FullName, StringComparer.Ordinal));
 
     /// <summary>By occasion, as in the gallery of MatCan.</summary>
     public IReadOnlyList<TemplateFamilyRow> Families => _all.Value.Families;
@@ -34,7 +38,7 @@ public sealed class TemplateStore : IDisposable
     /// <summary>The previews are drawn when the program is built (tests/e2e/previews.mjs): drawing hundreds of them on the way would take minutes.</summary>
     public byte[]? PreviewOf(long id)
     {
-        if (SlugOf(id) is not { } slug || _previews.GetEntry(slug + ".webp") is not { } entry) return null;
+        if (EntryOf(id) is not { } entry) return null;
         lock (_previews)
         {
             using var stream = entry.Open();
@@ -44,9 +48,11 @@ public sealed class TemplateStore : IDisposable
         }
     }
 
-    public string? PreviewTagOf(long id) => SlugOf(id) is { } slug && _previews.GetEntry(slug + ".webp") is { } entry ? $"{entry.Crc32:x8}" : null;
+    public string? PreviewTagOf(long id) => EntryOf(id) is { } entry ? $"{entry.Crc32:x8}" : null;
 
     public void Dispose() => _previews.Dispose();
+
+    private ZipArchiveEntry? EntryOf(long id) => SlugOf(id) is { } slug ? _entries.Value.GetValueOrDefault(slug + ".webp") : null;
 
     private static string? ReadDocument(string slug)
     {

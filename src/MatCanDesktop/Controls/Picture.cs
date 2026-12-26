@@ -30,6 +30,9 @@ internal sealed class Picture : Decorator
         return written?.ToArray();
     }
 
+    /// <summary>For tests.</summary>
+    public bool HasPicture => _image.Source is not null;
+
     public static Picture OfFile(string file) => new(() => File.ReadAllBytes(file));
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)

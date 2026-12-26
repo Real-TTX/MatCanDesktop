@@ -95,6 +95,9 @@ public sealed class App : Application
         CoreLanguage.IsGerman = MatLanguage.IsGerman;
     }
 
+    /// <param name="theme">As <see cref="MatCanApp.Theme"/>.</param>
+    public static void UseTheme(string theme) => MatTheme.SetAppearance(theme switch { "light" => MatAppearance.Light, "dark" => MatAppearance.Dark, _ => MatAppearance.System });
+
     public override void OnFrameworkInitializationCompleted()
     {
         base.OnFrameworkInitializationCompleted();
@@ -116,6 +119,7 @@ public sealed class App : Application
 
         _core = new MatCanApp(paths, Version);
         UseLanguage(_core.Settings.Read().Language);
+        UseTheme(_core.Theme);
         _core.LogFor<App>().LogInformation("MatCan {Version} has started", Version);
         Updater = new Updater(_core);
         _window = new MainWindow(_core, Updater);

@@ -2,6 +2,9 @@ using MatCanDesktop.Core.Editor;
 
 namespace MatCanDesktop.Core.Server;
 
+/// <summary>How the server answered last.</summary>
+public enum ServerReach { Unknown, There, Away, Lost }
+
 /// <summary>The one server this MatCan is connected to: its designs, their pictures and the editor for them.</summary>
 public sealed class ServerConnection : IAsyncDisposable
 {
@@ -12,11 +15,20 @@ public sealed class ServerConnection : IAsyncDisposable
     private readonly TimeProvider _time;
     private readonly Action<Exception> _log;
     private ServerEditor? _editor;
+    private string? _theme;
 
     internal ServerConnection(Uri address, string account, Func<string?> key, string pictures, Func<int> port, Action<int> keepPort, TimeProvider time, Action<Exception> log)
     {
         (Address, Account, _pictures, _port, _keepPort, _time, _log) = (address, account, pictures, port, keepPort, time, log);
-        Client = new ServerClient(address, key);
+        Client = new ServerClient(address, key)
+        {
+            Reached = reach =>
+            {
+                if (reach == Reach) return;
+                Reach = reach;
+                ReachChanged?.Invoke();
+            }
+        };
     }
 
     public Uri Address { get; }
@@ -24,6 +36,21 @@ public sealed class ServerConnection : IAsyncDisposable
     public string Name => ServerAddress.NameOf(Address);
     public string Account { get; }
     public ServerClient Client { get; }
+
+    public ServerReach Reach { get; private set; }
+    /// <summary>Any thread.</summary>
+    public event Action? ReachChanged;
+
+    /// <summary>As <see cref="PageService.Theme"/>.</summary>
+    public string? Theme
+    {
+        get => _theme;
+        set
+        {
+            _theme = value;
+            if (_editor is { } editor) editor.Theme = value;
+        }
+    }
 
     /// <summary>The areas as they were seen last; empty before the server has answered.</summary>
     public IReadOnlyList<ServerPlace> Places { get; private set; } = [];
@@ -83,7 +110,7 @@ public sealed class ServerConnection : IAsyncDisposable
         {
             if (_editor is null)
             {
-                var editor = new ServerEditor(Client, host, _time);
+                var editor = new ServerEditor(Client, host, _time) { Theme = Theme };
                 editor.Failed += _log;
                 var port = _port();
                 await editor.StartAsync(port);

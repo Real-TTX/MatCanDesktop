@@ -24,7 +24,8 @@ internal sealed class EditorHost(MainWindow window) : IEditorHost
 
     public void Open(Uri address) => Ui.Post(() => Ui.OpenExternal(address.ToString()));
     public void Stay() => Ui.Post(window.OnStayed);
-    public void Report(EditorState state) { }
+    public void Report(EditorState state) => Ui.Post(() => window.OnReported(state));
+    public void Touch() => Ui.Post(window.OnPagePressed);
 
     public Task SaveAsync(string name, byte[] content) => Dispatcher.UIThread.InvokeAsync(() => window.SaveFileAsync(name, content));
 

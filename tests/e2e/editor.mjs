@@ -18,7 +18,7 @@ async function step(name, work) {
 const design = name => JSON.parse(fs.readFileSync(path.join(e.library, name + '.dtx.json'), 'utf8'));
 const files = () => fs.readdirSync(e.library, { recursive: true }).filter(name => name.endsWith('.dtx.json') && !name.startsWith('.matcan')).sort();
 const loaded = () => page.waitForSelector('#dt-ds:not(.is-loading)', { timeout: 20000 });
-const saved = async () => { await page.evaluate(() => window.DtDesigner.save.flush()); await page.waitForSelector('#dt-state[data-state="saved"]'); };
+const saved = async () => { await page.evaluate(() => window.DtDesigner.save.flush()); await page.waitForSelector('#dt-state[data-state="saved"]', { state: 'attached' }); };
 const png = (() => {
   const chunk = (type, data) => { const body = Buffer.concat([Buffer.from(type), data]), all = Buffer.alloc(body.length + 8); all.writeUInt32BE(data.length); body.copy(all, 4); all.writeUInt32BE(zlib.crc32(body), body.length + 4); return all; };
   const head = Buffer.alloc(13); head.writeUInt32BE(40, 0); head.writeUInt32BE(30, 4); head[8] = 8; head[9] = 2;
@@ -34,6 +34,17 @@ try {
 
   await page.goto(await e.ask('new business-card'));
   await loaded();
+  await step('the head of the page is in the title bar', async () => {
+    const now = await e.state(now => now.File.length > 0);
+    assert.deepEqual([now.Design, now.Name, now.Save, now.CanUndo, now.CanRedo, now.Offers, now.People], [1, 'Unbenannt – Visitenkarte', 'saved', false, false, [], null]);
+    assert.ok(now.File.every(entry => entry === null || entry.Icon !== 'images'), 'no credits of photos without a server');
+    for (const hidden of ['.dt-top', '#dt-back', '#dt-name']) assert.equal(await page.isVisible(hidden), false);
+    e.tell('watch');
+    await page.waitForTimeout(100);
+    await page.mouse.click(700, 5);
+    await e.line(/TOUCH/);
+  });
+
   await step('a new design is no file before the first change', async () => { assert.deepEqual(files(), []); });
 
   await step('a text arrives in the file', async () => {
@@ -48,6 +59,25 @@ try {
     assert.match(fs.readFileSync(path.join(e.library, 'Unbenannt – Visitenkarte.dtx.json'), 'utf8'), /Öko „Käse“/, 'the file can be read by a person');
   });
 
+  await step('undo and redo from the title bar, also while a text is open', async () => {
+    const words = () => page.evaluate(() => JSON.stringify(window.DtDesigner.app.doc));
+    await e.state(now => now.CanUndo);
+    await e.press('undo');
+    await e.state(now => now.CanRedo);
+    assert.doesNotMatch(await words(), /Käse/);
+    await e.press('redo');
+    await e.state(now => !now.CanRedo);
+    assert.match(await words(), /Käse/);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.dt-textedit');
+    await page.keyboard.type('Etwas anderes');
+    await e.press('undo');
+    await page.waitForSelector('.dt-textedit', { state: 'detached' });
+    await saved();
+    assert.match(await words(), /Käse/);
+    assert.doesNotMatch(await words(), /Etwas anderes/);
+  });
+
   await step('the preview of the list is made', async () => {
     const preview = path.join(e.library, '.matcan', 'vorschau', 'Unbenannt – Visitenkarte.png');
     for (let i = 0; i < 400 && !fs.existsSync(preview); i++) await page.waitForTimeout(25);
@@ -55,9 +85,8 @@ try {
   });
 
   await step('a new name renames the file, a taken one is refused', async () => {
-    await page.fill('#dt-name', 'Hof: Karte/1');
-    await page.press('#dt-name', 'Enter');
-    await page.waitForFunction(() => document.getElementById('dt-name').value === 'Hof- Karte-1');
+    e.tell('rename Hof: Karte/1');
+    await e.state(now => now.Name === 'Hof- Karte-1');
     assert.deepEqual(files(), ['Hof- Karte-1.dtx.json']);
     assert.ok(fs.existsSync(path.join(e.library, '.matcan', 'vorschau', 'Hof- Karte-1.png')));
   });
@@ -120,7 +149,7 @@ try {
   });
 
   await step('a download goes through the program', async () => {
-    await page.click('#dt-download');
+    await e.press('download');
     await page.click('[data-fmt="pdf"]');
     await page.click('.dt-downloaddlg button:has-text("Herunterladen")');
     const [, size, name] = await e.line(/SAVE (\d+) (.*\.pdf)/, 30000);
@@ -131,22 +160,16 @@ try {
 
   await step('the export has the picture in it', async () => {
     await page.waitForSelector('.dt-downloaddlg', { state: 'detached' });
-    await page.click('#dt-file');
-    await page.click('text=Exportieren (.dtx.json)');
+    await e.press('file:file-down');
     const [, , name] = await e.line(/SAVE (\d+) (.*\.dtx\.json)/);
     const out = JSON.parse(fs.readFileSync(path.join(e.folder, 'data', 'saved', name.trim()), 'utf8'));
     assert.deepEqual(out.assets.map(asset => asset.key), ['mein-bild']);
   });
 
-  await step('the menu offers no credits of photos', async () => {
-    await page.click('#dt-file');
-    assert.equal(await page.locator('text=Bildnachweise').count(), 0);
-    await page.keyboard.press('Escape');
-  });
-
   await step('printing', async () => {
-    await page.click('#dt-print');
+    await e.press('print');
     await page.waitForSelector('#dt-run-print:not([disabled])', { timeout: 20000 });
+    assert.match((await e.state(now => now.Design === 0)).Name, /Hof- Karte-1/);
     assert.equal(await page.locator('.dt-opage').count(), 1);
     if (mac) {
       await page.click('#dt-run-print');
@@ -157,7 +180,8 @@ try {
       await page.click('#dt-run-print');
       assert.equal(await page.title(), 'printed');
     }
-    await page.click('#dt-run-back');
+    await e.press('back');
+    await e.state(now => now.Design === 1);
     await loaded();
   });
 
@@ -172,24 +196,19 @@ try {
   });
 
   await step('the ways out of the editor', async () => {
-    for (const [click, exit] of [['Eigenschaften', /LEAVE Details 1/], ['Verlauf', /LEAVE Versions 1/]]) {
+    for (const [entry, exit] of [['sliders-horizontal', /LEAVE Details 1/], ['file-clock', /LEAVE Versions 1/]]) {
       await page.goto(await e.ask('open 1'));
       await loaded();
-      await page.click('#dt-file');
-      await page.click(`[role="menuitem"]:has-text("${click}")`);
+      await e.state(now => now.Design === 1 && now.File.length > 0);
+      await e.press('file:' + entry);
       await e.line(exit);
     }
-    await page.goto(await e.ask('open 1'));
-    await loaded();
-    await page.click('#dt-back');
-    await e.line(/LEAVE Start/);
   });
 
   await step('a copy of the design', async () => {
     await page.goto(await e.ask('open 1'));
     await loaded();
-    await page.click('#dt-file');
-    await page.click('[role="menuitem"]:has-text("Kopie erstellen")');
+    await e.press('file:copy-plus');
     await page.waitForURL(url => !url.pathname.startsWith('/Designs/1/') && url.pathname.endsWith('/Designer'));
     await loaded();
     assert.deepEqual(files(), ['Hof- Karte-1 (Kopie).dtx.json', 'Hof- Karte-1.dtx.json']);

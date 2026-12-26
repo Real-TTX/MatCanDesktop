@@ -45,9 +45,10 @@ public sealed partial class EditorPages
     public string Print(long id, string name, string token, string? theme)
         => Page("dt-print", name, ["/css/output.css"], _run.Replace("@d.Id", id.ToString(System.Globalization.CultureInfo.InvariantCulture)).Replace("@d.Name", WebUtility.HtmlEncode(name)), ["/js/dt-engine.js", "/js/dt-pdf.js", "/js/output.js"], token, theme);
 
+    /// <remarks>Without a look (data-look) and in the compact density the page has the colours and sizes of MatDesktop, which are made from the same tokens.</remarks>
     private string Page(string kind, string title, IEnumerable<string> styles, string body, IEnumerable<string> scripts, string token, string? theme) => $"""
         <!DOCTYPE html>
-        <html lang="de" data-app="matcan" data-look="airy"{Theme(theme)} class="{kind}-page"
+        <html lang="de" data-app="matcan" data-density="compact"{Theme(theme)} class="{kind}-page"
               data-dlg-ok="OK" data-dlg-cancel="Abbrechen" data-dlg-close="Schließen" data-dlg-confirm="Bitte bestätigen" data-dlg-notice="Hinweis" data-dlg-input="Eingabe"
               data-msg-required="Bitte fülle dieses Feld aus." data-msg-type="Bitte gib einen gültigen Wert ein." data-msg-pattern="Das Format stimmt nicht." data-copied="Kopiert">
         <head>

@@ -59,16 +59,46 @@ public sealed class WindowTests
 
             // A format opens the editor; a design nobody changes leaves nothing behind.
             await window.CreateAsync(FormatPresets.Find("business-card")!, Target.Here);
-            Assert.True(window.IsEditing && menu.IsFolded);
+            Assert.True(window.IsEditing && !menu.IsEffectivelyVisible);
             var browser = FakeBrowser.Last!;
             await Until(() => browser.IsListening);
-            Assert.Contains(isGerman ? "Unbenannt – Visitenkarte" : "Untitled – Business card", WebUtility(browser.Html));
+            var fresh = isGerman ? "Unbenannt – Visitenkarte" : "Untitled – Business card";
+            Assert.Contains(fresh, WebUtility(browser.Html));
+
+            // The title bar belongs to the design: its name, how it is saved, and what the page can do.
+            var head = window.GetVisualDescendants().OfType<EditorBar>().Single();
+            await Until(() => head.DesignName == fresh);
+            Assert.Equal(isGerman ? "Gespeichert" : "Saved", head.SaveText);
             await Shot("3-editor");
+            await browser.ReportAsync("saving");
+            await Until(() => head.SaveText.StartsWith(isGerman ? "Wird" : "Saving", StringComparison.Ordinal));
+            Press(head, isGerman ? "Rückgängig (Strg+Z)" : "Undo (Ctrl+Z)");
+            Press(head, isGerman ? "Herunterladen" : "Download");
+            await Until(() => browser.Pressed.SequenceEqual(["undo", "download"]));
+            var file = head.GetVisualDescendants().OfType<Button>().Single(button => button.Flyout is FreshMenu);
+            var entries = await HasMenu(head, 3);
+            Assert.Equal(isGerman ? ["Neues Design …", "Größe ändern …", "Etwas Neues"] : ["New design …", "Change size …", "Etwas Neues"], entries.OfType<MenuItem>().Select(item => item.Header));
+            await browser.PostAsync("/app/touch");
+            await Until(() => !file.Flyout!.IsOpen);
+            ((MenuItem)entries[3]).RaiseEvent(new(MenuItem.ClickEvent));
+            await Until(() => browser.Pressed.LastOrDefault() == "file:3");
+            await browser.ReportAsync("readonly", "3 Personen haben Zugriff", 2, "series", "copy");
+            await Until(() => Texts(window).Contains("2"));
+            await Shot("3-editor-shared");
+            window.Width = 860;
+            await browser.ReportAsync("offline", "3 Personen haben Zugriff", 0, "series", "share");
+            await Until(() => head.SaveText == (isGerman ? "Keine Verbindung" : "No connection"));
+            await Shot("3-editor-narrow");
+            window.Width = 1240;
+            Press(head, isGerman ? "Zurück" : "Back");
+            await Until(() => !window.IsEditing);
+            Assert.IsType<DesignsPage>(window.Current);
             await window.GoAsync(MainWindow.Place.Templates);
-            Assert.False(window.IsEditing || menu.IsFolded);
+            Assert.True(menu is { IsEffectivelyVisible: true, IsFolded: false });
             Assert.Empty(core.Library.Designs.List());
 
             var templates = Assert.IsType<TemplatesPage>(window.Current);
+            await Until(() => templates.Tiles.Take(6).All(tile => tile.GetVisualDescendants().OfType<Picture>().Any(picture => picture.HasPicture)));
             await Shot("4-templates");
             Assert.InRange(templates.Tiles.Count, 20, 100);
             templates.Choose("Hochzeit");
@@ -107,6 +137,8 @@ public sealed class WindowTests
             await Until(() => designs.Tiles.Count == 8);
             designs.Tiles[0].IsTicked = designs.Tiles[1].IsTicked = true;
             await Shot("8-designs");
+            await HasMenu(designs.Tiles[0], 4);
+            await Until(() => Texts(window).Contains(isGerman ? "8 Designs" : "8 designs"));
             Assert.Contains(isGerman ? "2 ausgewählt" : "2 selected", Texts(window));
             Buttons(window).Single(button => Avalonia.Automation.AutomationProperties.GetName(button) == (isGerman ? "Löschen" : "Delete")).RaiseEvent(new(Button.ClickEvent));
             await Until(() => designs.Tiles.Count == 6);
@@ -136,8 +168,26 @@ public sealed class WindowTests
             await Shot("12-brand");
             await window.GoAsync(MainWindow.Place.Settings);
             await Shot("13-settings");
+            var settings = Assert.IsType<SettingsPage>(window.Current);
+            settings.Choose(SettingsTab.Designs);
+            await Shot("13-settings-designs");
+            settings.Choose(SettingsTab.General);
+            var theme = window.GetVisualDescendants().OfType<ComboBox>().First(box => Avalonia.Automation.AutomationProperties.GetName(box) == (isGerman ? "Erscheinungsbild" : "Appearance"));
+            var before = Application.Current!.RequestedThemeVariant;
+            theme.SelectedIndex = 2;
+            Assert.Equal(("dark", "dark", Avalonia.Styling.ThemeVariant.Dark), (core.Settings.Read().Theme, core.Editor.Theme, Application.Current.ActualThemeVariant));
+            theme.SelectedIndex = 0;
+            Assert.Null(core.Editor.Theme);
+            Application.Current.RequestedThemeVariant = before;
             await window.GoAsync(MainWindow.Place.Start);
             await Shot("14-start");
+
+            // Back from a design is back to the page it was opened from, and the menu marks that one.
+            await window.OpenAsync(core.Library.Designs.List()[0].Id);
+            await Until(() => browser.IsListening);
+            await window.LeaveEditorAsync();
+            Assert.IsType<StartPage>(window.Current);
+            Assert.Equal(MainWindow.Place.Start, window.ShownPlace);
             window.Width = 860;
             await Shot("15-start-narrow");
 
@@ -211,7 +261,7 @@ public sealed class WindowTests
 
             // Without a server nothing in the window speaks of one but the settings.
             await window.GoAsync(MainWindow.Place.Server);
-            Assert.IsType<SettingsPage>(window.Current);
+            Assert.IsType<SettingsPage>(window.Current).Choose(SettingsTab.Connections);
             await Shot("30-settings");
             Click(Say("Server verbinden", "Connect a server"));
             var connect = Assert.IsType<ConnectPage>(window.Current);
@@ -230,6 +280,8 @@ public sealed class WindowTests
 
             var designs = (ServerDesignsPage)window.Current!;
             await Shot("33-server");
+            await HasMenu(window.GetVisualDescendants().OfType<PlaceChooser>().Single(), 3);
+            await HasMenu(designs.Tiles[1], 2);
             Assert.Equal("Feste", designs.Tiles[0].TileName);
             designs.Tiles[0].RaiseEvent(new(Button.ClickEvent));
             await Until(() => Texts(window).Contains("Plakat Sommerfest"));
@@ -319,7 +371,7 @@ public sealed class WindowTests
             window.Current!.Refresh();
             await Until(() => Texts(window).Contains(Say("Die Verbindung wurde getrennt", "The connection has ended")));
             await Shot("44-lost");
-            await window.GoAsync(MainWindow.Place.Settings);
+            await window.ShowSettingsAsync(SettingsTab.Connections);
             await Until(() => Texts(window).Contains(Say("Neu verbinden", "Connect again")));
             await Shot("45-settings-lost");
             await core.DisconnectAsync();
@@ -366,6 +418,21 @@ public sealed class WindowTests
     {
         Assert.Equal(["*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.svg"], EditorHost.TypesOf("image/png,image/jpeg,image/gif,image/webp,image/svg+xml,.png,.jpg,.jpeg,.gif,.webp,.svg")![0].Patterns);
         Assert.Null(EditorHost.TypesOf(""));
+    }
+
+    private static void Press(Control parent, string name) => parent.GetVisualDescendants().OfType<Button>().Single(button => Avalonia.Automation.AutomationProperties.GetName(button) == name).RaiseEvent(new(Button.ClickEvent));
+
+    /// <summary>Opens the menu of a button; the entries stand in it, not only in its list.</summary>
+    private static async Task<IReadOnlyList<Control>> HasMenu(Control owner, int least)
+    {
+        var button = owner.GetSelfAndVisualDescendants().OfType<Button>().Single(item => item.Flyout is FreshMenu);
+        var menu = (FreshMenu)button.Flyout!;
+        menu.ShowAt(button);
+        await Pause();
+        Assert.True(menu.Entries.OfType<MenuItem>().Count() >= least, $"{menu.Entries.Count} entries");
+        Assert.All(menu.Entries.OfType<MenuItem>(), item => Assert.True(item.Bounds is { Width: > 100, Height: > 20 }, $"{item.Header}: {item.Bounds}"));
+        if (owner is not EditorBar) menu.Hide();
+        return menu.Entries;
     }
 
     private static string WebUtility(string html) => System.Net.WebUtility.HtmlDecode(html);

@@ -37,6 +37,20 @@ public sealed class MatCanApp : IAsyncDisposable
     public TemplateStore Templates => _templates;
     public EditorService Editor => _editor ?? throw new InvalidOperationException("The editor has not been started.");
 
+    /// <summary>"light", "dark" or empty for the one of the system. The window and both editors have the same.</summary>
+    public string Theme
+    {
+        get => Settings.Read().Theme;
+        set
+        {
+            Settings.Update(settings => settings with { Theme = value });
+            if (_editor is not null) _editor.Theme = OrSystem(value);
+            if (Server is { } server) server.Theme = OrSystem(value);
+        }
+    }
+
+    private static string? OrSystem(string theme) => theme.Length > 0 ? theme : null;
+
     /// <summary>The designs come from another folder now.</summary>
     public event Action? LibraryChanged;
 
@@ -50,7 +64,7 @@ public sealed class MatCanApp : IAsyncDisposable
 
     public async Task StartEditorAsync(IEditorHost host)
     {
-        var editor = _editor = new EditorService(Library, _web, host);
+        var editor = _editor = new EditorService(Library, _web, host) { Theme = OrSystem(Theme) };
         editor.Failed += exception => LogFor<EditorService>().LogError(exception, "The editor asked for something that did not work");
         var port = Settings.Read().EditorPort;
         await editor.StartAsync(port);
@@ -74,7 +88,7 @@ public sealed class MatCanApp : IAsyncDisposable
     private string PictureFolder => Path.Combine(Paths.DataFolder, "server");
 
     private ServerConnection Join(Uri address, string account, Func<string?> key) => new(address, account, key, PictureFolder, () => Settings.Read().Server?.EditorPort ?? 0,
-        port => Settings.Update(settings => settings.Server is { } server ? settings with { Server = server with { EditorPort = port } } : settings), Time, exception => LogFor<ServerEditor>().LogError(exception, "The editor asked the server for something that did not work"));
+        port => Settings.Update(settings => settings.Server is { } server ? settings with { Server = server with { EditorPort = port } } : settings), Time, exception => LogFor<ServerEditor>().LogError(exception, "The editor asked the server for something that did not work")) { Theme = OrSystem(Theme) };
 
     /// <summary>
     /// Connects this computer to a server: the person allows it in the browser, where they sign in as always. Until that has worked everything stays as it is. False when it was cancelled;

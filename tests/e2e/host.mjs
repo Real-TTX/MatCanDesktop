@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 export const repository = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** Playwright's own headless shell on Windows: the installed Edge and Chrome sign in at Windows when they start. */
-function browserFile() {
+export function browserFile() {
   if (process.platform !== 'win32') return undefined;
   const root = path.join(process.env.LOCALAPPDATA, 'ms-playwright');
   const newest = fs.readdirSync(root).filter(name => name.startsWith('chromium_headless_shell-')).sort((a, b) => b.split('-')[1] - a.split('-')[1])[0];
@@ -35,6 +35,18 @@ export async function start({ mac = false, keep = null } = {}) {
       await new Promise(resolve => setTimeout(resolve, 25));
     }
   };
+  /** What the page has told the title bar last, once it is as wanted. */
+  const state = async (fits = () => true, patience = 15000) => {
+    for (const begin = Date.now(); ;) {
+      const last = output.slice(0, output.lastIndexOf('\n') + 1).split('\n').findLast(text => text.startsWith('STATE '));
+      const now = last && JSON.parse(last.slice(6));
+      if (now && fits(now)) return now;
+      if (host.exitCode !== null || Date.now() - begin > patience) throw new Error(`Not ${fits}: ${last}`);
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+  };
+  /** Presses the title bar: a button, or an entry of its menu by its icon. */
+  const press = async what => host.stdin.write(`press ${what.startsWith('file:') ? 'file:' + (await state(now => now.File.length > 0)).File.findIndex(entry => entry?.Icon === what.slice(5)) : what}\n`);
   const ask = async text => { host.stdin.write(text + '\n'); return (await line(/ENTER (\S+)/))[1]; };
   const origin = new URL((await line(/ENTER (\S+)/, 60000))[1]).origin;
   const times = (await line(/TIMES (.*)/))[1];
@@ -48,7 +60,7 @@ export async function start({ mac = false, keep = null } = {}) {
   page.on('pageerror', error => problems.push(error.message));
   page.on('response', response => { if (response.status() >= 400) problems.push(response.status() + ' ' + response.url()); });
   return {
-    origin, times, page, browser, folder, library, problems, line, ask, tell: text => host.stdin.write(text + '\n'), output: () => output,
+    origin, times, page, browser, folder, library, problems, line, ask, state, press, tell: text => host.stdin.write(text + '\n'), output: () => output,
     async end() { await browser.close(); host.stdin.end(); await new Promise(resolve => host.exitCode === null ? host.once('exit', resolve) : resolve()); if (!keep) fs.rmSync(folder, { recursive: true, force: true }); },
   };
 }

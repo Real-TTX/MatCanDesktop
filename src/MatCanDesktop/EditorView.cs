@@ -9,6 +9,9 @@ internal sealed class EditorView(string dataFolder) : Panel
 {
     private IBrowser? _browser;
 
+    /// <summary>The keys belong to the design again, after something of the window was pressed.</summary>
+    public void TakeFocus() => _browser?.TakeFocus();
+
     public async Task OpenAsync(Uri address)
     {
         Children.RemoveAll(Children.OfType<MatEmptyState>().ToList());

@@ -7,6 +7,8 @@ public sealed record AppSettings
     public string Folder { get; init; } = "";
     /// <summary>"de", "en" or empty for the language of the system.</summary>
     public string Language { get; init; } = "";
+    /// <summary>"light", "dark" or empty for the one of the system.</summary>
+    public string Theme { get; init; } = "";
     public bool UpdatesItself { get; init; } = true;
     public bool IsMenuFolded { get; init; }
     public WindowPlace? Window { get; init; }

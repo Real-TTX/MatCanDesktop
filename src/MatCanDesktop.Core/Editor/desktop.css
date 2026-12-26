@@ -1,4 +1,16 @@
-/* What needs a server: sharing, series and data lists. */
-html:not([data-origin]) :is(#dt-share, #dt-series, #dt-people, .dt-data__output, .dt-data__lists) { display: none !important; }
-/* The person opens and closes the editor with the menu of the program; the frame has no corners of its own. */
+/* What needs a server: series and data lists (sharing and the people are in the head, see below). */
+html:not([data-origin]) :is(.dt-data__output, .dt-data__lists) { display: none !important; }
+
+/* The head of the page is the title bar of the program: it shows what desktop.js tells it and presses the buttons that are hidden here. */
+.dt-top, .dt-run__title, #dt-run-back { display: none !important; }
+
+/* The areas of the editor stand where the menu of the program stands beside a page, and look like it: its colour, its tint for the current one. */
+.dt-ds { --dt-rail-w: 84px; }
+.dt-rail { gap: 4px; padding: var(--mat-space-3) var(--mat-space-2); background: var(--mat-nav-bg); }
+.dt-rail__btn { min-height: 58px; margin: 0; color: var(--mat-text); font-weight: 500; }
+.dt-rail__btn .mat-icon { width: 1.25rem; height: 1.25rem; color: var(--mat-text-muted); }
+.dt-rail__btn.is-active { color: var(--mat-text); background: var(--mat-accent-soft-strong); font-weight: 600; }
+.dt-rail__btn.is-active .mat-icon { color: var(--mat-accent-text); }
+
+/* The person opens and closes the editor with the program; the frame has no corners of its own. */
 html, body { overscroll-behavior: none; }

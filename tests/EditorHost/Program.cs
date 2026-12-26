@@ -43,6 +43,9 @@ async Task RunAsync(string word, string rest)
         case "template": Here(app.Library.UseTemplate(Template(rest))); break;
         case "open": Here(Number(rest)); break;
         case "leave": Console.WriteLine($"ASKED {service.AskToLeave()}"); break;
+        case "press": service.Press(rest); break;
+        case "rename": service.Rename(rest); break;
+        case "watch": service.WatchPresses(); break;
         case "theme": service.Theme = rest is "system" ? null : rest; break;
         case "server-new": await ThereAsync((await app.Server!.Client.CreateAsync(rest, null, null, null, "Vom Programm", null, null)).Id); break;
         case "server-template": await ThereAsync((await app.Server!.Client.ImportAsync(app.Library.ExportTemplate(Template(rest)), null, null)).Id); break;
@@ -89,7 +92,8 @@ internal sealed class ConsoleHost(string saved) : IEditorHost
     public void Lose(string message) => Console.WriteLine($"LOSE {message}");
     public void Open(Uri address) => Console.WriteLine($"OPEN {address}");
     public void Stay() => Console.WriteLine("STAY");
-    public void Report(EditorState state) => Console.WriteLine($"STATE {state.Design} {state.IsSaved}");
+    public void Report(EditorState state) => Console.WriteLine("STATE " + System.Text.Json.JsonSerializer.Serialize(state));
+    public void Touch() => Console.WriteLine("TOUCH");
     public Task SaveAsync(string name, byte[] content) => WriteAsync("SAVE", name, content);
     public Task PrintAsync(string name, byte[] pdf) => WriteAsync("PRINT", name, pdf);
 

@@ -100,6 +100,14 @@ public abstract class PageService : IAsyncDisposable
     /// <summary>Asks the open page to save and to leave. <see cref="IEditorHost.Leave"/> or <see cref="IEditorHost.Stay"/> follows; false when no page is open.</summary>
     public bool AskToLeave() => Tell("leave", "");
 
+    /// <summary>Presses something of the open page: a button of its hidden head ("undo", "download" …) or an entry of its menu ("file:3").</summary>
+    public void Press(string what) => Tell("press", what);
+
+    /// <summary>A menu of the title bar is open: a press in the page closes it (<see cref="IEditorHost.Touch"/>). The window does not see what is pressed in there.</summary>
+    public void WatchPresses() => Tell("watch", "");
+
+    public void Rename(string name) => Tell("rename", name.ReplaceLineEndings(" "));
+
     private bool Tell(string name, string data)
     {
         var isHeard = false;
@@ -193,7 +201,7 @@ public abstract class PageService : IAsyncDisposable
 
     // ---------------------------------------------------------------------------------------- the line to the program
 
-    private sealed record StateBody(long Design, string? State);
+    private sealed record StateBody(long Design, string? Name, string? Save, bool CanUndo, bool CanRedo, IReadOnlyList<EditorCommand?>? File, IReadOnlyList<string>? Offers, string? People, int Editors);
     private sealed record PickBody(string? Accept, bool Multiple);
     private sealed record ExportBody(long Design);
     private sealed record OpenBody(string? Address);
@@ -239,7 +247,12 @@ public abstract class PageService : IAsyncDisposable
         app.MapPost("/app/state", async (HttpContext http) =>
         {
             var body = await BodyAsync<StateBody>(http);
-            Host.Report(new EditorState(body.Design, body.State is "saved" or "readonly"));
+            Host.Report(new EditorState(body.Design, body.Name ?? "", body.Save ?? "", body.CanUndo, body.CanRedo, body.File ?? [], body.Offers ?? [], body.People, body.Editors));
+            return Results.NoContent();
+        });
+        app.MapPost("/app/touch", () =>
+        {
+            Host.Touch();
             return Results.NoContent();
         });
         app.MapPost("/app/stay", () =>

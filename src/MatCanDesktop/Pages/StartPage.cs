@@ -16,7 +16,7 @@ internal sealed class StartPage : DesignPageBase
     private readonly StackPanel _recentPart, _serverPart;
     private readonly TargetChooser _target;
 
-    public StartPage(MainWindow window) : base(window, T("Was möchtest du gestalten?", "What do you want to design?"))
+    public StartPage(MainWindow window) : base(window, T("Was möchtest du gestalten?", "What do you want to design?"), T("Beginne leer, nimm eine Vorlage oder mach dort weiter, wo du warst.", "Start empty, take a template or go on where you were."))
     {
         Frame.AddHeaderButton(_target = new TargetChooser(window));
         var formats = new TilePanel { MinTileWidth = 130 };
@@ -86,7 +86,7 @@ internal sealed class StartPage : DesignPageBase
 internal sealed class FormatsPage : Page
 {
     /// <param name="target">The place on the server somebody comes from.</param>
-    public FormatsPage(MainWindow window, bool isOwnSize = false, Target? target = null) : base(window, T("Neues Design", "New design"))
+    public FormatsPage(MainWindow window, bool isOwnSize = false, Target? target = null) : base(window, T("Neues Design", "New design"), T("Wähle ein Format, oder gib deine eigene Größe ein.", "Choose a format, or enter your own size."))
     {
         var chooser = new TargetChooser(window, target);
         Frame.AddHeaderButton(chooser);

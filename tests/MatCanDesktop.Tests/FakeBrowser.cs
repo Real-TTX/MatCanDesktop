@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using Avalonia.Controls;
 using MatCanDesktop.Browser;
 
@@ -51,11 +53,39 @@ internal sealed class FakeBrowser : IBrowser
         {
             using var line = new StreamReader(await _http.GetStreamAsync(new Uri(Address!, "/app/commands"), page.Token), Encoding.UTF8);
             IsListening = true;
+            Pressed.Clear();
+            Name = WebUtility.HtmlDecode(Regex.Match(html, "id=\"dt-name\"[^>]* value=\"([^\"]*)\"").Groups[1].Value);
+            await ReportAsync();
+            var command = "";
             while (await line.ReadLineAsync(page.Token) is { } text)
-                if (text == "event: leave") _ = AnswerAsync();
+            {
+                if (text.StartsWith("event: ", StringComparison.Ordinal)) command = text[7..];
+                else if (text.StartsWith("data: ", StringComparison.Ordinal) || text == "data:")
+                {
+                    var data = text.Length > 6 ? text[6..] : "";
+                    if (command == "leave") _ = AnswerAsync();
+                    else if (command == "rename")
+                    {
+                        Name = data;
+                        await ReportAsync();
+                    }
+                    else Pressed.Add(command == "press" ? data : command);
+                }
+            }
         }
         catch (Exception exception) when (exception is OperationCanceledException or IOException or HttpRequestException) { }
     }
+
+    /// <summary>What the title bar has pressed in the page: "undo", "file:3" …</summary>
+    public List<string> Pressed { get; } = [];
+    public string Name { get; private set; } = "";
+
+    /// <summary>What desktop.js tells the program about the page.</summary>
+    public Task ReportAsync(string save = "saved", string? people = null, int editors = 0, params string[] offers) => PostAsync("/app/state", new StringContent(JsonSerializer.Serialize(new
+    {
+        design = long.Parse(Regex.Match(Html, "data-design-id=\"(\\d+)\"").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), name = Name, save, canUndo = save != "saved", canRedo = false,
+        file = new object?[] { new { label = "Neues Design …", icon = "file-plus", isDisabled = false }, new { label = "Größe ändern …", icon = "scaling", isDisabled = save == "readonly" }, null, new { label = "Etwas Neues", icon = "star", isDisabled = false } }, offers, people, editors
+    }), Encoding.UTF8, "application/json"));
 
     /// <summary>What went wrong in the page.</summary>
     public Exception? Problem { get; private set; }
@@ -71,7 +101,7 @@ internal sealed class FakeBrowser : IBrowser
 
     public async Task PostAsync(string path, HttpContent? content = null)
     {
-        var token = System.Text.RegularExpressions.Regex.Match(Html, "name=\"dt-csrf\" content=\"([^\"]+)\"").Groups[1].Value;
+        var token = Regex.Match(Html, "name=\"dt-csrf\" content=\"([^\"]+)\"").Groups[1].Value;
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(Address!, path)) { Content = content ?? new StringContent("{}", Encoding.UTF8, "application/json"), Headers = { { "RequestVerificationToken", token }, { "Origin", Address!.GetLeftPart(UriPartial.Authority) } } };
         using var answer = await _http.SendAsync(request);
         answer.EnsureSuccessStatusCode();

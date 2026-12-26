@@ -42,6 +42,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>NSDocumentsFolderUsageDescription</key><string>MatCan legt deine Designs in „Dokumente“ ab.</string>
   <key>NSRemovableVolumesUsageDescription</key><string>MatCan legt deine Designs auf diesem Laufwerk ab.</string>
   <key>NSNetworkVolumesUsageDescription</key><string>MatCan legt deine Designs auf diesem Netzlaufwerk ab.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>MatCan verbindet sich mit deinem MatCan-Server im Netzwerk.</string>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict>
 </plist>

@@ -7,10 +7,15 @@ using MatDesktop;
 
 namespace MatCanDesktop.Pages;
 
+internal enum SettingsTab { General, Designs, Connections, Updates }
+
+/// <summary>Everything here is in force at once.</summary>
 internal sealed class SettingsPage : Page
 {
+    private static readonly string[] Themes = ["", "light", "dark"];
     private readonly ContentControl _server = new() { HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
     private readonly MatSettingRow _folder = new() { Title = T("Ordner für deine Designs", "Folder for your designs") };
+    private readonly TabControl _tabs = new();
 
     public SettingsPage(MainWindow window) : base(window, T("Einstellungen", "Settings"))
     {
@@ -20,15 +25,36 @@ internal sealed class SettingsPage : Page
             Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8,
             Children = { Ui.IconButton("folder-open", T("Öffnen", "Open"), OpenFolder), Ui.Button("folder", T("Ändern", "Change"), () => _ = ChangeFolderAsync()) }
         };
-        var language = new MatLanguageRow { ShowLine = false };
+        var theme = new ComboBox { MinWidth = 220, ItemsSource = new[] { T("Wie das System", "Like the system"), T("Hell", "Light"), T("Dunkel", "Dark") }, SelectedIndex = Math.Max(0, Array.IndexOf(Themes, settings.Theme)) }.Named(T("Erscheinungsbild", "Appearance"));
+        theme.SelectionChanged += (_, _) =>
+        {
+            window.Core.Theme = Themes[Math.Max(0, theme.SelectedIndex)];
+            App.UseTheme(window.Core.Theme);
+        };
+        var language = new MatLanguageRow();
         language.Show(settings.Language.Length > 0 ? settings.Language : null);
         language.LanguageChanged += (_, value) => window.Core.Settings.Update(item => item with { Language = value ?? "" });
         language.RestartRequested += (_, _) => { if (MatRestart.Start()) Window.Close(); };
-        var body = new StackPanel { Spacing = 16, Children = { Section("Designs", isFirst: true), Rows(_folder), Section(T("Verbindungen", "Connections")), _server, Section(T("Programm", "Program")), Ui.Card(language) } };
+        Add(SettingsTab.General, T("Allgemein", "General"), new MatSettingRow { Title = T("Erscheinungsbild", "Appearance"), Content = theme }, language);
+        Add(SettingsTab.Designs, "Designs", _folder);
+        Add(SettingsTab.Connections, T("Verbindungen", "Connections"), _server);
         if (LauncherLink.IsManaged)
-            body.Children.Add(Rows(new MatSettingRow { Title = "Updates", Description = T("MatLauncher hält MatCan aktuell.", "MatLauncher keeps MatCan up to date."), Content = Ui.Button("external", T("Im MatLauncher zeigen", "Show in MatLauncher"), () => LauncherLink.ShowInLauncher()) }));
-        else if (Updater.CanUpdate) body.Children.Add(Rows(UpdateRows(window.Updater)));
-        Frame.Body = MatPage.FormBody(body);
+            Add(SettingsTab.Updates, "Updates", new MatSettingRow { Title = App.Version, Description = T("MatLauncher hält MatCan aktuell.", "MatLauncher keeps MatCan up to date."), Content = Ui.Button("external", T("Im MatLauncher zeigen", "Show in MatLauncher"), () => LauncherLink.ShowInLauncher()) });
+        else if (Updater.CanUpdate) Add(SettingsTab.Updates, "Updates", UpdateRows(window.Updater));
+        Frame.Body = _tabs;
+    }
+
+    private void Add(SettingsTab tab, string title, params Control[] rows)
+    {
+        var column = new StackPanel { Margin = new Avalonia.Thickness(0, -10, 0, 0) };
+        column.Children.AddRange(rows);
+        _tabs.Items.Add(new TabItem { Tag = tab, Header = title, Content = MatPage.FormBody(column, 1000) });
+    }
+
+    /// <summary>One that is not there leaves the page as it is.</summary>
+    public void Choose(SettingsTab tab)
+    {
+        if (_tabs.Items.OfType<TabItem>().FirstOrDefault(item => item.Tag is SettingsTab found && found == tab) is { } item) _tabs.SelectedItem = item;
     }
 
     public override void Refresh()
@@ -42,7 +68,7 @@ internal sealed class SettingsPage : Page
         var row = Window.Core.Server is not { } server
             ? new MatSettingRow { Title = "Server", Description = T("Arbeite auch mit den Designs auf deinem MatCan-Server.", "Work with the designs on your MatCan server too."), Content = Ui.Button("plug", T("Server verbinden", "Connect a server"), () => Window.Show(new ConnectPage(Window)), isPrimary: true) }
             : new MatSettingRow { Title = server.Name, Description = F("Verbunden als {0}", "Connected as {0}", server.Account), Content = Ui.Button("x", T("Trennen", "Disconnect"), () => _ = DisconnectAsync(server.Name)) };
-        _server.Content = Rows(row);
+        _server.Content = row;
         if (Window.Core.Server is { } known) _ = CheckAsync(known, row);
     }
 

@@ -3,8 +3,20 @@ namespace MatCanDesktop.Core.Editor;
 /// <summary>Where a link of the editor leads that is no page of the editor.</summary>
 public enum EditorExit { Start, Details, Versions, Brand, Left }
 
-/// <param name="IsSaved">False while something is typed that is not in the file yet.</param>
-public sealed record EditorState(long Design, bool IsSaved);
+/// <summary>What the title bar shows of the open page. The page has no head of its own in this program: it says what it has, and the title bar presses it (<see cref="PageService.Press"/>).</summary>
+/// <param name="Design">0 for the view of a print, which has only a name and a way back.</param>
+/// <param name="Save">In the word of the editor: saved, dirty, saving, offline, error, conflict, readonly.</param>
+/// <param name="File">The menu "Datei"; null is a line between two entries.</param>
+/// <param name="Offers">What there is only with a server: series, share, copy.</param>
+/// <param name="People">Who else has access to the design, as a sentence; null for nobody.</param>
+/// <param name="Editors">How many of them have it open right now.</param>
+public sealed record EditorState(long Design, string Name, string Save, bool CanUndo, bool CanRedo, IReadOnlyList<EditorCommand?> File, IReadOnlyList<string> Offers, string? People, int Editors)
+{
+    public bool IsDesign => Design > 0;
+    public bool CanRename => IsDesign && Save != "readonly";
+}
+
+public sealed record EditorCommand(string Label, string? Icon, bool IsDisabled);
 
 public sealed record PickedFile(string Name, byte[] Content);
 
@@ -19,6 +31,8 @@ public interface IEditorHost
     /// <summary>The page could not save and stays open.</summary>
     void Stay();
     void Report(EditorState state);
+    /// <summary>The page was pressed while a menu of the title bar was open.</summary>
+    void Touch();
     /// <summary>Asks where a file goes and writes it.</summary>
     Task SaveAsync(string name, byte[] content);
     Task<IReadOnlyList<PickedFile>> PickAsync(string accept, bool isMultiple);

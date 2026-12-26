@@ -90,44 +90,83 @@
   // ------------------------------------------------------------------------------------------------ the line to the program
 
   var ds = document.getElementById('dt-ds');
-  var last = '';
+  var last = '', isReporting = false;
 
+  function byId(id) { return document.getElementById(id); }
+
+  /** The menu "Datei" as the title bar shows it. The credits of photos from a catalogue are left out: there is no catalogue without a server. */
+  function fileMenu() {
+    var D = window.DtDesigner;
+    if (!D || !D.file || !D.app || !D.app.doc) { return []; }
+    return D.file.menuItems().filter(function (i) { return isServer || !/^Bildnachweise/.test(i.label || ''); });
+  }
+
+  /** What the title bar of the program shows: the head of the page itself is hidden (desktop.css). */
+  function head() {
+    if (!ds) { return { design: 0, name: document.title.replace(/ · MatCan$/, '') }; }
+    var people = byId('dt-people'), stack = people && !people.hidden ? people.querySelector('button') : null;
+    return {
+      design: Number(ds.getAttribute('data-design-id')), name: (window.DtDesigner && window.DtDesigner.app && window.DtDesigner.app.name) || byId('dt-name').value,
+      save: byId('dt-state').getAttribute('data-state'), canUndo: !byId('dt-undo').disabled, canRedo: !byId('dt-redo').disabled,
+      file: fileMenu().map(function (i) { return i.type === 'separator' ? null : { label: i.label, icon: i.icon || null, isDisabled: !!i.disabled }; }),
+      offers: isServer ? ['series', 'share', 'copy'].filter(function (id) { return byId('dt-' + id); }) : [],
+      people: stack ? stack.title : null, editors: Number(people && people.getAttribute('data-present')) || 0
+    };
+  }
+
+  /** One after the other: two on their way at once may arrive the other way round. */
   function report() {
-    if (!ds) { return; }
-    var state = document.getElementById('dt-state');
-    var now = JSON.stringify({ design: Number(ds.getAttribute('data-design-id')), state: state.getAttribute('data-state') });
+    if (isReporting) { return; }
+    var now = JSON.stringify(head());
     if (now === last) { return; }
     last = now;
-    post('/app/state', now, 'application/json').catch(function () { last = ''; });
+    isReporting = true;
+    post('/app/state', now, 'application/json').then(function () { isReporting = false; report(); }, function () { isReporting = false; last = ''; });
   }
 
+  var watch = new MutationObserver(report);
+  watch.observe(document.querySelector('title'), { childList: true });
   if (ds) {
-    new MutationObserver(report).observe(document.getElementById('dt-state'), { attributes: true, attributeFilter: ['data-state'] });
-    report();
+    ['dt-state', 'dt-undo', 'dt-redo', 'dt-people'].forEach(function (id) { if (byId(id)) { watch.observe(byId(id), { attributes: true, attributeFilter: ['data-state', 'disabled', 'hidden', 'data-count', 'data-present'] }); } });
+    watch.observe(ds, { attributes: true, attributeFilter: ['class'] });   // "is-loading" goes when the design is there
+  }
+  report();
+
+  /** The title bar has been pressed. Like a press in the page it puts the words of an open text field into the document first. */
+  function press(what) {
+    var entry = /^file:(\d+)$/.exec(what);
+    var button = entry ? byId('dt-file') : what === 'back' ? byId('dt-run-back') : what === 'people' ? document.querySelector('#dt-people button') : byId('dt-' + what);
+    if (!button) { return; }
+    button.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    if (entry) { var item = fileMenu()[Number(entry[1])]; if (item && item.run && !item.disabled) { item.run(); } } else { button.click(); }
   }
 
-  /** Saves and leaves the page. What cannot be saved keeps the person here, with the editor's own words about it. */
+  function touched() { sendJson('/app/touch', {}); }
+
+  function rename(name) {
+    var field = byId('dt-name');
+    if (!field) { return; }
+    field.value = name;
+    field.dispatchEvent(new Event('change'));
+  }
+
+  /** Saves and leaves the page; nothing can be typed into it any more. What cannot be saved keeps the person here, with the editor's own words about it. */
   function leave() {
     var D = window.DtDesigner;
     if (!ds || !D || !D.save) { window.location.href = '/app/left'; return; }
-    D.save.flush().then(function (ok) {
-      if (ok === false) { sendJson('/app/stay', {}); return; }
-      D.save.leaveTo('/app/left');
-    }, function () { sendJson('/app/stay', {}); });
+    function stay() { ds.inert = false; sendJson('/app/stay', {}); }
+    var saved = D.save.flush();
+    ds.inert = true;
+    saved.then(function (ok) { if (ok === false) { stay(); } else { D.save.leaveTo('/app/left'); } }, stay);
   }
 
   var line = new EventSource('/app/commands');
   line.addEventListener('leave', leave);
+  line.addEventListener('press', function (ev) { press(ev.data); });
+  line.addEventListener('watch', function () { document.addEventListener('pointerdown', touched, { capture: true, once: true }); });
+  line.addEventListener('rename', function (ev) { rename(ev.data); });
   line.addEventListener('theme', function (ev) {
     if (ev.data) { document.documentElement.setAttribute('data-theme', ev.data); } else { document.documentElement.removeAttribute('data-theme'); }
   });
   window.addEventListener('pagehide', function () { line.close(); });
-
-  // The credits of photos from a catalogue: there is no catalogue without a server.
-  if (!isServer) { window.addEventListener('DOMContentLoaded', function () {
-    var D = window.DtDesigner;
-    if (!D || !D.menu || D.credits) { return; }
-    var open = D.menu.open;
-    D.menu.open = function (items, options) { return open.call(D.menu, items.filter(function (i) { return !/^Bildnachweise/.test(i.label || ''); }), options); };
-  }); }
 })();
