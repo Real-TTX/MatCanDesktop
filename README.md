@@ -1,6 +1,10 @@
 # MatCan (Desktop)
 
-MatCan für Windows und macOS: Etiketten, Karten, Plakate, Social-Media-Bilder und mehr gestalten, mit demselben Editor und denselben Vorlagen wie [MatCan](https://github.com/Real-TTX/MatCan) im Browser. Ohne Server und ohne Internet; die Designs sind Dateien in einem Ordner deiner Wahl, auch auf einem NAS.
+MatCan für Windows und macOS: Etiketten, Karten, Plakate, Social-Media-Bilder und mehr gestalten, mit demselben Editor und denselben Vorlagen wie [MatCan](https://github.com/Real-TTX/MatCan) im Browser. Ohne Server und ohne Internet; die Designs sind Dateien in einem Ordner deiner Wahl, auch auf einem NAS. Wer ein eigenes MatCan hat, verbindet es und bearbeitet auch dessen Designs.
+
+| | |
+| --- | --- |
+| ![Startseite: Formate und Vorlagen](docs/images/start.png) | ![Der Editor mit einem Text auf einer Visitenkarte](docs/images/editor.png) |
 
 | Variante | Repo |
 | --- | --- |
@@ -11,7 +15,11 @@ MatCan für Windows und macOS: Etiketten, Karten, Plakate, Social-Media-Bilder u
 
 [Neueste Version](https://github.com/Real-TTX/MatCanDesktop/releases/tag/release-channel): unter Windows `MatCanSetup.exe`, auf dem Mac `MatCan-macOS-arm64.dmg` (Apple Silicon) oder `MatCan-macOS-x64.dmg` (Intel). Die Mac-App ist noch nicht bei Apple beglaubigt; beim ersten Mal unter Systemeinstellungen › Datenschutz & Sicherheit „Dennoch öffnen“ wählen.
 
-Noch nicht dabei: die Verbindung mit einem MatCan-Server, Seriendruck, Etikettenbögen, KI und Fotosuche.
+Ohne Server nicht dabei: Seriendruck, Etikettenbögen, KI und Fotosuche.
+
+## Mit einem MatCan-Server
+
+Einstellungen › Verbindungen › „Server verbinden“: Der Browser öffnet sich, du meldest dich an deinem MatCan an und bestätigst den Code. Danach steht „Server“ im Menü. Ein Design lässt sich zwischen Computer und Server kopieren. Der Schlüssel dieses Computers liegt geschützt beim Betriebssystem, gilt nur für die Designs und endet mit „Trennen“ oder am Server unter „Verbundene Programme“. Der Server braucht die Schnittstelle [`/api/apps`](https://github.com/Real-TTX/MatCan/blob/main/docs/APPS-API.md).
 
 ## Deine Dateien
 
@@ -33,7 +41,7 @@ Ein Design lässt sich mit seinen Bildern und Schriften als eine Datei exportier
 | `src/MatCanDesktop.Core` | Ablage in Dateien (`Storage`), der lokale Dienst für den Editor (`Editor`), Updates; keine Oberfläche |
 | `src/MatCanDesktop` | Fenster (Avalonia; `MatDesktop/` ist eine Kopie und wird hier nicht geändert) und der Browser darin: WebView2 oder WKWebView |
 
-Der Editor ist die Seite des Servers. Statt des Servers antwortet ihm ein Dienst auf `127.0.0.1`, den nur dieses Fenster erreicht: Ein Schlüssel je Start öffnet ihn, fremde Seiten und andere Herkünfte weist er ab. `desktop.js` ergänzt, was der eingebettete Browser nicht kann: Speichern, Drucken, Dateien wählen, den Weg zurück ins Programm.
+Der Editor ist die Seite des Servers. Statt des Servers antwortet ihm ein Dienst auf `127.0.0.1`, den nur dieses Fenster erreicht: Ein Schlüssel je Start öffnet ihn, fremde Seiten und andere Herkünfte weist er ab. `desktop.js` ergänzt, was der eingebettete Browser nicht kann: Speichern, Drucken, Dateien wählen, den Weg zurück ins Programm. Bei Designs eines Servers steht der Dienst zwischen Fenster und Server: Er setzt die Sitzung dieses Computers ein, die der Browser nie sieht.
 
 ## Bauen und ausprobieren
 
@@ -49,6 +57,8 @@ Mit `MATCAN_DATA_DIR=<Ordner>` bleibt alles in einem eigenen Ordner, auch die De
 | `dotnet test tests/MatCanDesktop.Tests` | Ablage, Updates und der Weg durch alle Seiten ohne Bildschirm. `MATCAN_SHOTS=<Ordner>` legt Bilder ab, `MATCAN_SHOTS_THEME=dark` dunkle. |
 | `dotnet run --project tests/RealWindow -- <leerer Ordner>` | das echte Fenster mit dem Browser des Systems |
 | `node tests/e2e/editor.mjs` (`mac`) | der Editor gegen den lokalen Dienst; vorher `dotnet build tests/EditorHost` und `npm ci` |
+| `node tests/e2e/closing.mjs [Runden]` | schließt das Fenster mitten im Tippen, immer wieder; nichts darf fehlen |
+| `node tests/e2e/server.mjs <Adresse>` | der Weg mit einem echten MatCan, dessen Datenbank leer ist |
 
 Nach einem neuen Stand des Submoduls: `node tests/e2e/previews.mjs` zeichnet die Vorschauen der Vorlagen neu; ein Test meldet, wenn es fällig ist.
 
