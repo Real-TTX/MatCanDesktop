@@ -1,0 +1,15 @@
+# CLAUDE.md
+
+Guidance for working in this repository. What the program is, its map, building, checks and the release are in `README.md`; here is what the code does not tell by itself. Keep both in sync with the code.
+
+## Rules
+
+- **Two copies are never edited here:** `external/MatCan` (the submodule: the editor is that of the server) and `src/MatCanDesktop/MatDesktop`. What the embedded browser needs beside the editor is in `src/MatCanDesktop.Core/Editor/desktop.js`.
+- **Nothing lies above the browser:** it is a native view. Menus are windows of their own (`OverlayPopups` stays off).
+- **The view between browser and window on a Mac stays** (`WebKitBrowser.FrameType`). The page sees a key with ⌘ first, the menu bar only what the page leaves alone, and the editor leaves ⌘C, ⌘X and ⌘V alone:
+  it waits for the events `copy`, `cut` and `paste`, which only the menu "Edit" (`Mac.AddEditMenu`) brings about. WebKit sends a key on when no view above it takes its command (`noop:`), and Avalonia's view takes every
+  command. So that one goes around it to the window; without the view between, ⌘C, ⌘X, ⌘V, ⌘A in a field, ⌘Q and every other key of the menu bar do nothing in the editor. All other commands end in it, as they did in Avalonia's.
+- **One press is one step:** a key the page handles itself (`preventDefault`: ⌘Z, ⌘A and ⌘D at an element) never reaches the menu. After a change of keys, menu or browser run `tests/RealWindow` on a Mac: it presses them for real, also behind a locked screen, and counts.
+- Texts: `T("Deutsch", "English")` side by side. Code and comments in English.
+- The repository is public: no private host names, no links to private things.
+- **Git:** commit under the owner's name only, no co-author trailers and no "generated with" lines. A push to `main` is a release; work goes to `work/…` or `dev`.

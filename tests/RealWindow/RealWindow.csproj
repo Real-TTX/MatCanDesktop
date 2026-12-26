@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The whole program in its real window with the real browser of the system: makes a design, types, prints, leaves and closes. Ends with 0 when all of it worked. -->
+  <!-- The whole program in its real window with the real browser of the system: makes a design, types, uses the keys (on a Mac), prints, leaves and closes. Ends with 0 when all of it worked. -->
   <PropertyGroup>
     <TargetFramework>$(DesktopTargetFramework)</TargetFramework>
     <OutputType>Exe</OutputType>
