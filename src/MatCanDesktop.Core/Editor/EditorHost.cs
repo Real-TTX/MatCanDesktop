@@ -16,7 +16,10 @@ public sealed record EditorState(long Design, string Name, string Save, bool Can
     public bool CanRename => IsDesign && Save != "readonly";
 }
 
-public sealed record EditorCommand(string Label, string? Icon, bool IsDisabled);
+/// <param name="Id">What the entry is called when it is pressed; null in the page of an older server, which has only its place in the menu.</param>
+/// <param name="Label">In the language of the program; from an older server always German.</param>
+/// <param name="Reason">Why it is off, as a sentence.</param>
+public sealed record EditorCommand(string? Id, string Label, string? Icon, bool IsDisabled, string? Reason = null);
 
 public sealed record PickedFile(string Name, byte[] Content);
 

@@ -51,7 +51,7 @@ public sealed class Library
     {
         CheckSize(width, height, unit);
         var design = Designs.Read(id) ?? throw new NotFoundException();
-        var document = DocumentValidator.Parse(design.DocumentJson) ?? throw new BizException("Das Design ist beschädigt.");
+        var document = DocumentValidator.Parse(design.DocumentJson) ?? throw new BizException(T("Das Design ist beschädigt.", "The design is damaged."));
         return Designs.Save(id, design.Revision, DocumentValidator.ToJson(DocumentResize.Resize(document, width, height, unit == "px" ? "px" : "mm", scale)), isAutosave: false);
     }
 
@@ -60,8 +60,8 @@ public sealed class Library
         var kind = unit == "px" ? "px" : "mm";
         var (min, max) = DesignLogic.SizeLimits(kind);
         bool Fits(double? length) => length is { } value && double.IsFinite(value) && value >= min && value <= max;
-        if (!Fits(width)) throw new BizException($"Die Breite liegt zwischen {min} und {max} {kind}.");
-        if (!Fits(height)) throw new BizException($"Die Höhe liegt zwischen {min} und {max} {kind}.");
+        if (!Fits(width)) throw new BizException(T($"Die Breite liegt zwischen {min} und {max} {kind}.", $"The width is between {min} and {max} {kind}."));
+        if (!Fits(height)) throw new BizException(T($"Die Höhe liegt zwischen {min} und {max} {kind}.", $"The height is between {min} and {max} {kind}."));
     }
 
     /// <summary>One file with everything in it: the design, its pictures and the fonts MatCan does not ship. Every MatCan reads it.</summary>
@@ -80,7 +80,7 @@ public sealed class Library
 
     private byte[] Pack(string name, string documentJson)
     {
-        var document = DocumentValidator.Parse(documentJson) ?? throw new BizException("Das Design ist beschädigt.");
+        var document = DocumentValidator.Parse(documentJson) ?? throw new BizException(T("Das Design ist beschädigt.", "The design is damaged."));
         var pictures = AssetRefs.KeysOf(document).Select(key => Pictures.Find(key)).OfType<AssetRow>()
             .Select(picture => (Row: picture, Bytes: Pictures.Read(picture.Key))).Where(picture => picture.Bytes is not null)
             .Select(picture => new PackageAsset(picture.Row.Key, picture.Row.Name, picture.Row.Category, picture.Row.ContentType, picture.Bytes!)).ToList();
@@ -92,7 +92,7 @@ public sealed class Library
     public long Import(byte[] file)
     {
         var read = DesignPackageFormat.Read(file);
-        if (!read.Ok || read.Package is not { } package) throw new BizException(read.Error ?? "Das ist keine gültige Design-Datei.");
+        if (!read.Ok || read.Package is not { } package) throw new BizException(read.Error ?? T("Das ist keine gültige Design-Datei.", "This is no valid design file."));
         foreach (var font in package.Fonts)
             if (Fonts.Add($"{font.Family}-{font.Weight.Split(' ')[^1]}{(font.Style == "italic" ? "-Italic" : "")}.{font.Format}", font.Bytes).Error is { } problem) throw new BizException($"Die Schrift „{font.Family}“: {problem}");
         var keys = new Dictionary<string, string>();
@@ -104,7 +104,7 @@ public sealed class Library
             if (added.Asset is null) throw new BizException($"Das Bild „{picture.Name}“: {added.Error}");
             if (added.Asset.Key != picture.Key) keys[picture.Key] = added.Asset.Key;
         }
-        var document = DocumentValidator.Parse(package.DocumentJson) ?? throw new BizException("Das Dokument in der Datei ist ungültig.");
+        var document = DocumentValidator.Parse(package.DocumentJson) ?? throw new BizException(T("Das Dokument in der Datei ist ungültig.", "The document in the file is not valid."));
         return Designs.Add(package.Name, DocumentValidator.ToJson(DocumentValidator.Normalize(DesignPackageFormat.RewriteAssetKeys(document, keys))));
     }
 }

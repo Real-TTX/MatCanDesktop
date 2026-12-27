@@ -1,5 +1,6 @@
 /* MatCan Desktop, inside the pages of the editor: what a browser would do by itself and an embedded one cannot (saving a file, choosing one, printing), and the line to the
-   program (the state of the design up, "save and leave" down). It comes before the scripts of the editor and changes none of them. */
+   program (the state of the design up, "save and leave" down). It comes before the scripts of the editor and changes none of them. What the two say to each other is written down in MatCan:
+   docs/HOST.md. The page of a server may be older than that; then its head is read from the page itself ("an older page" below). */
 (function () {
   'use strict';
 
@@ -8,6 +9,10 @@
   // The designs of a server: its page says where it comes from (docs/APPS-API.md there).
   var isServer = !!document.documentElement.getAttribute('data-origin');
   var pdfForPrinter = null;
+  // The program fills these in (PageService).
+  var language = '{language}', locale = '{locale}';
+
+  function words(german, english) { return language === 'de' ? german : english; }
 
   function post(path, body, type) {
     return fetch(path, { method: 'POST', body: body, headers: Object.assign({ RequestVerificationToken: token }, type ? { 'Content-Type': type } : {}), credentials: 'same-origin' });
@@ -31,7 +36,7 @@
     if (!blob) { return; }
     Promise.resolve().then(function () {
       return post((forPrinter ? '/app/print' : '/app/save') + '?name=' + encodeURIComponent(name), blob, 'application/octet-stream');
-    }).then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } if (done) { done(); } }).catch(function () { toast('Die Datei konnte nicht gespeichert werden.', 'danger'); });
+    }).then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } if (done) { done(); } }).catch(function () { toast(words('Die Datei konnte nicht gespeichert werden.', 'The file could not be saved.'), 'danger'); });
   }
 
   document.addEventListener('click', function (ev) {
@@ -91,18 +96,28 @@
 
   var ds = document.getElementById('dt-ds');
   var last = '', isReporting = false, isLeaving = false;
+  var described = null, handlers = {};
+
+  window.DtHost = {
+    version: 1, language: language, locale: locale, native: ['head'],
+    send: function (name, value) { if (name === 'head') { described = value; report(); } },
+    on: function (name, handler) { handlers[name] = handler; }
+  };
 
   function byId(id) { return document.getElementById(id); }
 
-  /** The menu "Datei" as the title bar shows it. The credits of photos from a catalogue are left out: there is no catalogue without a server. */
+  /** An older page: the menu "Datei" as the title bar shows it. The credits of photos from a catalogue are left out: there is no catalogue without a server. */
   function fileMenu() {
     var D = window.DtDesigner;
     if (!D || !D.file || !D.app || !D.app.doc) { return []; }
     return D.file.menuItems().filter(function (i) { return isServer || !/^Bildnachweise/.test(i.label || ''); });
   }
 
-  /** What the title bar of the program shows: the head of the page itself is hidden (desktop.css). */
+  /** What the title bar of the program shows: the head of the page itself is hidden (desktop.css). A page that knows the contract describes it, an older one is looked at. */
   function head() {
+    if (described) {
+      return Object.assign({}, described, { file: described.file.map(function (i) { return i && { id: i.id, label: i.label, icon: i.icon, isDisabled: i.disabled, reason: i.reason }; }) });
+    }
     if (!ds) { return { design: 0, name: document.title.replace(/ · MatCan$/, '') }; }
     var people = byId('dt-people'), stack = people && !people.hidden ? people.querySelector('button') : null;
     return {
@@ -132,7 +147,7 @@
   }
   report();
 
-  /** The title bar has been pressed. Like a press in the page it puts the words of an open text field into the document first. */
+  /** An older page, or the view of a print: the title bar has been pressed. Like a press in the page it puts the words of an open text field into the document first. */
   function press(what) {
     var entry = /^file:(\d+)$/.exec(what);
     var button = entry ? byId('dt-file') : what === 'back' ? byId('dt-run-back') : what === 'people' ? document.querySelector('#dt-people button') : byId('dt-' + what);
@@ -164,9 +179,9 @@
 
   var line = new EventSource('/app/commands');
   line.addEventListener('leave', leave);
-  line.addEventListener('press', function (ev) { press(ev.data); });
+  line.addEventListener('press', function (ev) { (handlers.press || press)(ev.data); });
   line.addEventListener('watch', function () { document.addEventListener('pointerdown', touched, { capture: true, once: true }); });
-  line.addEventListener('rename', function (ev) { rename(ev.data); });
+  line.addEventListener('rename', function (ev) { (handlers.rename || rename)(ev.data); });
   line.addEventListener('theme', function (ev) {
     if (ev.data) { document.documentElement.setAttribute('data-theme', ev.data); } else { document.documentElement.removeAttribute('data-theme'); }
   });

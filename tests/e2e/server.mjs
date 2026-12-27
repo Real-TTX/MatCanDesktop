@@ -99,7 +99,7 @@ try {
   });
 
   await step('a picture is uploaded and shown', async () => {
-    await page.click('#dt-rail >> text=Uploads');
+    await page.click('#dt-rail >> text=/^(Uploads|Bilder)$/');
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('.dt-panel__body button >> nth=0')]);
     await chooser.setFiles(path.join(import.meta.dirname, '../EditorHost/pick.png'));
     await page.waitForSelector('.dt-panel__body img[src*="/media/"]');

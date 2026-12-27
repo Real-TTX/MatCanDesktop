@@ -16,12 +16,12 @@ export function browserFile() {
   return path.join(root, newest, 'chrome-headless-shell-win64', 'chrome-headless-shell.exe');
 }
 
-export async function start({ mac = false, keep = null } = {}) {
+export async function start({ mac = false, keep = null, language = 'de' } = {}) {
   const folder = keep ?? fs.mkdtempSync(path.join(os.tmpdir(), 'matcan-e2e-'));
   const bin = path.join(repository, 'tests/EditorHost/bin', process.env.CONFIGURATION ?? 'Debug');
   const framework = fs.readdirSync(bin).find(name => name.startsWith('net10'));
   const library = path.join(folder, 'Designs');
-  const host = spawn('dotnet', [path.join(bin, framework, 'EditorHost.dll'), path.join(folder, 'data'), library]);
+  const host = spawn('dotnet', [path.join(bin, framework, 'EditorHost.dll'), path.join(folder, 'data'), library], { env: { ...process.env, MATCAN_LANGUAGE: language } });
   let output = '', read = 0;
   host.stdout.on('data', data => { output += data; });
   host.stderr.on('data', data => { output += 'ERR ' + data; });
@@ -45,8 +45,14 @@ export async function start({ mac = false, keep = null } = {}) {
       await new Promise(resolve => setTimeout(resolve, 25));
     }
   };
-  /** Presses the title bar: a button, or an entry of its menu by its icon. */
-  const press = async what => host.stdin.write(`press ${what.startsWith('file:') ? 'file:' + (await state(now => now.File.length > 0)).File.findIndex(entry => entry?.Icon === what.slice(5)) : what}\n`);
+  /** Presses the title bar: a button, or an entry of its menu by its icon: with its name, or its place in the page of an older server. */
+  const press = async what => {
+    if (what.startsWith('file:')) {
+      const { File: menu } = await state(now => now.File.length > 0), at = menu.findIndex(entry => entry?.Icon === what.slice(5));
+      what = `file:${menu[at]?.Id ?? at}`;
+    }
+    host.stdin.write(`press ${what}\n`);
+  };
   const ask = async text => { host.stdin.write(text + '\n'); return (await line(/ENTER (\S+)/))[1]; };
   const origin = new URL((await line(/ENTER (\S+)/, 60000))[1]).origin;
   const times = (await line(/TIMES (.*)/))[1];

@@ -5,6 +5,9 @@ Guidance for working in this repository. What the program is, its map, building,
 ## Rules
 
 - **Two copies are never edited here:** `external/MatCan` (the submodule: the editor is that of the server) and `src/MatCanDesktop/MatDesktop`. What the embedded browser needs beside the editor is in `src/MatCanDesktop.Core/Editor/desktop.js`.
+- **What page and program say to each other is `docs/HOST.md` in MatCan** (`window.DtHost` in `desktop.js`, `js/designer.native.js` there): a change begins there, both sides only ever add. The page of an older server knows nothing of it: `desktop.js` then looks at its hidden head, and `EditorBar.WordsOf` has the words. Keep that way.
+- **The editor speaks the language of the program**, with words of its own (Bilder, Exportieren; never Uploads or Herunterladen). Its texts are in MatCan (`say('…')`, `js/dt-text.*.js`); `node tests/e2e/english.mjs` walks through all of it and reports what is still German.
+- What becomes native next, and what stays a page: `docs/SURFACE.md`.
 - **Nothing lies above the browser:** it is a native view. Menus are windows of their own (`OverlayPopups` stays off).
 - **The view between browser and window on a Mac stays** (`WebKitBrowser.FrameType`). The page sees a key with ⌘ first, the menu bar only what the page leaves alone, and the editor leaves ⌘C, ⌘X and ⌘V alone:
   it waits for the events `copy`, `cut` and `paste`, which only the menu "Edit" (`Mac.AddEditMenu`) brings about. WebKit sends a key on when no view above it takes its command (`noop:`), and Avalonia's view takes every

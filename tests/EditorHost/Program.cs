@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using MatCanDesktop.Core.Business;
 using MatCanDesktop.Core.Editor;
 using MatCanDesktop.Core.Infrastructure;
@@ -8,6 +9,9 @@ using MatDesktop;
 // EditorHost <data folder> <design folder>: prints the address to enter and one line for everything the editor asks of the program. Ends with its input.
 var watch = Stopwatch.StartNew();
 Directory.CreateDirectory(args[0]);
+// German wherever it runs, English on request.
+CoreLanguage.IsGerman = Environment.GetEnvironmentVariable("MATCAN_LANGUAGE") != "en";
+CultureInfo.DefaultThreadCurrentCulture = new CultureInfo(CoreLanguage.IsGerman ? "de-DE" : "en-GB");
 await using var app = new MatCanApp(new AppPaths(args[0]) { IsSeparate = true }, "test");
 app.UseFolder(args[1]);
 var host = new ConsoleHost(Path.Combine(args[0], "saved"));
@@ -32,7 +36,7 @@ while (await Console.In.ReadLineAsync() is { } line)
     }
 }
 
-long Number(string text) => long.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+long Number(string text) => long.Parse(text, CultureInfo.InvariantCulture);
 long Template(string key) => app.Templates.Families.SelectMany(family => family.Variants).First(template => template.TemplateKey == key).Id;
 
 async Task RunAsync(string word, string rest)

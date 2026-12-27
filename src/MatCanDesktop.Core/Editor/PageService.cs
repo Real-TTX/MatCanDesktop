@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
+using MatCanDesktop.Core.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -108,7 +109,7 @@ public abstract class PageService : IAsyncDisposable
         return true;
     }
 
-    /// <summary>Presses something of the open page: a button of its hidden head ("undo", "download" …) or an entry of its menu ("file:3").</summary>
+    /// <summary>Presses something of the open page: a button of its hidden head ("undo", "download" …) or an entry of its menu ("file:size", with an older page its place in the menu: "file:3").</summary>
     public void Press(string what) => Tell("press", what);
 
     /// <summary>A menu of the title bar is open: a press in the page closes it (<see cref="IEditorHost.Touch"/>). The window does not see what is pressed in there.</summary>
@@ -159,8 +160,8 @@ public abstract class PageService : IAsyncDisposable
     {
         MatCan.Logic.NotFoundException => (StatusCodes.Status404NotFound, exception.Message),
         MatCan.Logic.BizException => (StatusCodes.Status400BadRequest, exception.Message),
-        JsonException or BadHttpRequestException or InvalidDataException => (StatusCodes.Status400BadRequest, "Die Anfrage ist beschädigt."),
-        _ => (StatusCodes.Status500InternalServerError, "Das hat nicht geklappt.")
+        JsonException or BadHttpRequestException or InvalidDataException => (StatusCodes.Status400BadRequest, T("Die Anfrage ist beschädigt.", "The request is damaged.")),
+        _ => (StatusCodes.Status500InternalServerError, T("Das hat nicht geklappt.", "That did not work."))
     };
 
     protected static bool Same(string given, string wanted) => CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(given), Encoding.UTF8.GetBytes(wanted));
@@ -198,7 +199,7 @@ public abstract class PageService : IAsyncDisposable
 
     private void HasGone() => _hasPage = _isLeaving = false;
 
-    private IResult Empty() => Html($"<!DOCTYPE html><html lang=\"de\"{(_theme is "light" or "dark" ? $" data-theme=\"{_theme}\"" : "")}><head><meta charset=\"utf-8\"><meta name=\"color-scheme\" content=\"{_theme ?? "light dark"}\"><title>MatCan</title><link rel=\"stylesheet\" href=\"/app/desktop.css\"></head><body></body></html>");
+    private IResult Empty() => Html($"<!DOCTYPE html><html lang=\"{CoreLanguage.Name}\"{(_theme is "light" or "dark" ? $" data-theme=\"{_theme}\"" : "")}><head><meta charset=\"utf-8\"><meta name=\"color-scheme\" content=\"{_theme ?? "light dark"}\"><title>MatCan</title><link rel=\"stylesheet\" href=\"/app/desktop.css\"></head><body></body></html>");
 
     private sealed class NoStore(IResult page) : IResult
     {
@@ -234,7 +235,7 @@ public abstract class PageService : IAsyncDisposable
             return to.StartsWith('/') && !to.StartsWith("//", StringComparison.Ordinal) ? Results.LocalRedirect(to) : Results.NotFound();
         });
         app.MapGet("/app/left", () => Leave(EditorExit.Left, null));
-        app.MapGet("/app/desktop.js", (HttpContext http) => Own(http, "desktop.js", "text/javascript; charset=utf-8"));
+        app.MapGet("/app/desktop.js", (HttpContext http) => Own(http, "desktop.js", "text/javascript; charset=utf-8", text => text.Replace("{language}", CoreLanguage.Name, StringComparison.Ordinal).Replace("{locale}", CoreLanguage.Locale, StringComparison.Ordinal)));
         app.MapGet("/app/here.js", (HttpContext http) => Own(http, "here.js", "text/javascript; charset=utf-8"));
         app.MapGet("/app/desktop.css", (HttpContext http) => Own(http, "desktop.css", "text/css; charset=utf-8"));
         app.MapGet("/app/commands", async (HttpContext http) =>
@@ -315,10 +316,11 @@ public abstract class PageService : IAsyncDisposable
         app.MapGet("/app/picked/{id}", (string id) => _picked.TryRemove(id, out var file) ? Results.Bytes(file.Content) : Results.NotFound());
     }
 
-    private static IResult Own(HttpContext http, string name, string type)
+    private static IResult Own(HttpContext http, string name, string type, Func<string, string>? fill = null)
     {
         http.Response.Headers.CacheControl = "no-cache";
-        return Results.Text(Storage.WebContent.Text(name), type);
+        var text = Storage.WebContent.Text(name);
+        return Results.Text(fill?.Invoke(text) ?? text, type);
     }
 
     public virtual async ValueTask DisposeAsync()

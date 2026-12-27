@@ -73,15 +73,27 @@ public sealed class WindowTests
             await browser.ReportAsync("saving");
             await Until(() => head.SaveText.StartsWith(isGerman ? "Wird" : "Saving", StringComparison.Ordinal));
             Press(head, isGerman ? "Rückgängig (Strg+Z)" : "Undo (Ctrl+Z)");
-            Press(head, isGerman ? "Herunterladen" : "Download");
+            Press(head, isGerman ? "Exportieren" : "Export");
             await Until(() => browser.Pressed.SequenceEqual(["undo", "download"]));
             var file = head.GetVisualDescendants().OfType<Button>().Single(button => button.Flyout is FreshMenu);
             var entries = await HasMenu(head, 3);
-            Assert.Equal(isGerman ? ["Neues Design …", "Größe ändern …", "Etwas Neues"] : ["New design …", "Change size …", "Etwas Neues"], entries.OfType<MenuItem>().Select(item => item.Header));
+            // The page speaks the language of the program and names its entries.
+            Assert.Contains("window.DtHost", await browser.TextAsync("/app/desktop.js"));
+            Assert.Contains($"language = '{(isGerman ? "de" : "en")}'", await browser.TextAsync("/app/desktop.js"));
+            Assert.Equal(["Neues Design …", "Größe ändern …", "Etwas Neues"], entries.OfType<MenuItem>().Select(item => item.Header));
             await browser.PostAsync("/app/touch");
             await Until(() => !file.Flyout!.IsOpen);
             ((MenuItem)entries[3]).RaiseEvent(new(MenuItem.ClickEvent));
+            await Until(() => browser.Pressed.LastOrDefault() == "file:stars");
+            // An older server has only German and no names: the program has its own words for what it knows.
+            browser.IsOldPage = true;
+            await browser.ReportAsync("dirty");
+            await Until(() => head.State!.File[0]!.Id is null);
+            entries = await HasMenu(head, 3);
+            Assert.Equal(isGerman ? ["Neues Design …", "Größe ändern …", "Etwas Neues"] : ["New design …", "Change size …", "Etwas Neues"], entries.OfType<MenuItem>().Select(item => item.Header));
+            ((MenuItem)entries[3]).RaiseEvent(new(MenuItem.ClickEvent));
             await Until(() => browser.Pressed.LastOrDefault() == "file:3");
+            browser.IsOldPage = false;
             await browser.ReportAsync("readonly", "3 Personen haben Zugriff", 2, "series", "copy");
             await Until(() => Texts(window).Contains("2"));
             await Shot("3-editor-shared");

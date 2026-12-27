@@ -58,6 +58,7 @@ Mit `MATCAN_DATA_DIR=<Ordner>` bleibt alles in einem eigenen Ordner, auch die De
 | `dotnet run --project tests/RealWindow -- <leerer Ordner>` | das echte Fenster mit dem Browser des Systems; auf dem Mac auch die ⌘-Tasten im Editor, dabei geht der Inhalt der Zwischenablage verloren |
 | `… tests/RealWindow -- <leerer Ordner> --pictures light` (`dark`) | macht die Bilder für README und MatLauncher neu, `docs/images` (Windows) |
 | `node tests/e2e/editor.mjs` (`mac`) | der Editor gegen den lokalen Dienst; vorher `dotnet build tests/EditorHost` und `npm ci` |
+| `node tests/e2e/english.mjs` | geht den Editor auf Englisch durch und meldet jedes deutsche Wort |
 | `node tests/e2e/closing.mjs [Runden]` | schließt das Fenster mitten im Tippen, immer wieder; nichts darf fehlen |
 | `node tests/e2e/server.mjs <Adresse>` | der Weg mit einem echten MatCan, dessen Datenbank leer ist |
 

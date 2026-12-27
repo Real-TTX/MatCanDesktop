@@ -65,7 +65,7 @@ async Task WorkAsync()
     if (OperatingSystem.IsMacOS() && SendBool(View(), Selector("respondsToSelector:"), Selector("_setWindowOcclusionDetectionEnabled:"))) SendVoid(View(), Selector("_setWindowOcclusionDetectionEnabled:"), false);
     string Design() => Directory.Exists(window.Core.Library.Folder.Root) && Directory.GetFiles(window.Core.Library.Folder.Root, "*.dtx.json") is [var only] ? File.ReadAllText(only) : "";
 
-    await TypeAsync(window, "Überschrift hinzufügen", "Aus dem Fenster");
+    await TypeAsync(window, "Überschrift hinzufügen", "Add a heading", "Aus dem Fenster");
     await Task.Delay(500);
     Picture(window, "2-editor");
     await MenuAsync(window);
@@ -94,7 +94,7 @@ async Task WorkAsync()
 
     if (args.Length > 1) await ServerAsync(window, args[1]);
     await window.OpenAsync(window.Core.Library.Designs.List()[0].Id);
-    await TypeAsync(window, "Fließtext hinzufügen", "Beim Beenden getippt");
+    await TypeAsync(window, "Fließtext hinzufügen", "Add body text", "Beim Beenden getippt");
     // On a Mac by its key: that comes out of the page, too.
     if (OperatingSystem.IsMacOS()) await Hand.KeyAsync("q", Hand.With.Command);
     else window.Close();
@@ -122,7 +122,7 @@ async Task PicturesAsync(MainWindow window, string look)
     await Task.Delay(4000);
     browser!.Run("""
         (async () => {
-          [...document.querySelectorAll('#dt-rail button')].find((button) => button.innerText.trim() === 'Elemente')?.click();
+          [...document.querySelectorAll('#dt-rail button')].find((button) => /^(Elemente|Elements)$/.test(button.innerText.trim()))?.click();
           await new Promise((done) => setTimeout(done, 800));
           const page = document.getElementById('dt-page').getBoundingClientRect(), x = page.left + page.width * 0.15, y = page.top + page.height * 0.25;
           for (const kind of ['pointerdown', 'pointerup']) document.elementFromPoint(x, y).dispatchEvent(new PointerEvent(kind, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0, buttons: kind === 'pointerdown' ? 1 : 0 }));
@@ -213,7 +213,7 @@ async Task MacKeysAsync(MainWindow window)
     Task<string> Field() => AskAsync("document.activeElement.id === 'plain-field' ? document.activeElement.value : 'no field is open'");
     await AskAsync("""
         (async () => {
-          [...document.querySelectorAll('#dt-rail button')].find((button) => button.innerText.trim() === 'Elemente').click();
+          [...document.querySelectorAll('#dt-rail button')].find((button) => /^(Elemente|Elements)$/.test(button.innerText.trim())).click();
           await new Promise((done) => setTimeout(done, 800));
           const field = [...document.querySelectorAll('.dt-panel input')].find((one) => one.offsetParent && /search|text/.test(one.type));
           field.id = 'plain-field';
@@ -295,7 +295,7 @@ async Task ServerAsync(MainWindow window, string address)
     var server = window.Core.Server!;
     var place = (await server.ReadPlacesAsync())[0];
     await window.CreateAsync(FormatPresets.Find("business-card")!, new MatCanDesktop.Controls.Target(place.Id, null, place.Name));
-    await TypeAsync(window, "Überschrift hinzufügen", "Vom Fenster zum Server");
+    await TypeAsync(window, "Überschrift hinzufügen", "Add a heading", "Vom Fenster zum Server");
     await Task.Delay(500);
     Picture(window, "4-server-editor");
     await window.GoAsync(MainWindow.Place.Server);
@@ -314,7 +314,8 @@ async Task ServerAsync(MainWindow window, string address)
 }
 
 // Clicks until the page is there, then types.
-async Task TypeAsync(MainWindow window, string button, string text)
+// The page speaks the language of the system; that of an older server only German.
+async Task TypeAsync(MainWindow window, string button, string english, string text)
 {
     var head = window.GetVisualDescendants().OfType<MatCanDesktop.Controls.EditorBar>().Single();
     for (var round = 0; round < 80 && head.State is not { CanUndo: true }; round++)
@@ -323,7 +324,7 @@ async Task TypeAsync(MainWindow window, string button, string text)
             (() => {
               if (window.isTyped) return;
               const named = (name) => [...document.querySelectorAll('button')].find((button) => button.innerText.trim() === name && button.offsetParent);
-              const add = named('{{button}}');
+              const add = named('{{button}}') ?? named('{{english}}');
               if (!add) { named('Text')?.click(); return; }
               add.click();
               window.isTyped = true;

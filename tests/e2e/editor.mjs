@@ -46,7 +46,8 @@ try {
   await step('the head of the page is in the title bar', async () => {
     const now = await e.state(now => now.File.length > 0);
     assert.deepEqual([now.Design, now.Name, now.Save, now.CanUndo, now.CanRedo, now.Offers, now.People], [1, 'Unbenannt – Visitenkarte', 'saved', false, false, [], null]);
-    assert.ok(now.File.every(entry => entry === null || entry.Icon !== 'images'), 'no credits of photos without a server');
+    assert.deepEqual(now.File.filter(Boolean).map(entry => entry.Id), ['new', 'copy', 'size', 'download', 'print', 'pass', 'properties', 'history', 'keys'], 'no credits of photos without a server');
+    assert.deepEqual(now.File.filter(Boolean).slice(3, 6).map(entry => entry.Label), ['Exportieren …', 'Drucken', 'Als Datei weitergeben …']);
     for (const hidden of ['.dt-top', '#dt-back', '#dt-name']) assert.equal(await page.isVisible(hidden), false);
     e.tell('watch');
     await page.waitForTimeout(100);
@@ -100,8 +101,8 @@ try {
     assert.ok(fs.existsSync(path.join(e.library, '.matcan', 'vorschau', 'Hof- Karte-1.png')));
   });
 
-  await step('an uploaded picture lies in "Bilder" and is found again', async () => {
-    await page.click('#dt-rail >> text=Uploads');
+  await step('a picture that was added lies in "Bilder" and is found again', async () => {
+    await page.click('#dt-rail >> text=Bilder');
     if (mac) { await page.click('.dt-panel__body button >> nth=0'); await e.line(/PICK True/); }
     else {
       const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('.dt-panel__body button >> nth=0')]);
@@ -160,7 +161,7 @@ try {
   await step('a download goes through the program', async () => {
     await e.press('download');
     await page.click('[data-fmt="pdf"]');
-    await page.click('.dt-downloaddlg button:has-text("Herunterladen")');
+    await page.click('.dt-downloaddlg button:has-text("Exportieren")');
     const [, size, name] = await e.line(/SAVE (\d+) (.*\.pdf)/, 30000);
     assert.ok(Number(size) > 1000);
     assert.equal(name.trim(), 'Hof- Karte-1.pdf');

@@ -40,8 +40,8 @@ public sealed class FontStore(LibraryFolder folder, WebContent web)
 
     public FontUploadResult Add(string fileName, byte[] bytes)
     {
-        if (bytes.LongLength > FontLogic.MaxFontBytes) return new FontUploadResult(fileName, null, "Die Schrift ist zu groß (höchstens 8 MB).");
-        if (Describe(fileName, bytes) is not { } font) return new FontUploadResult(fileName, null, "Das ist keine Schriftdatei. Erlaubt sind TTF, OTF, WOFF und WOFF2.");
+        if (bytes.LongLength > FontLogic.MaxFontBytes) return new FontUploadResult(fileName, null, T("Die Schrift ist zu groß (höchstens 8 MB).", "The font is too large (8 MB at most)."));
+        if (Describe(fileName, bytes) is not { } font) return new FontUploadResult(fileName, null, T("Das ist keine Schriftdatei. Erlaubt sind TTF, OTF, WOFF und WOFF2.", "This is no font file. TTF, OTF, WOFF and WOFF2 are possible."));
         if (All().FirstOrDefault(other => other.ContentHash == font.ContentHash) is { } same) return new FontUploadResult(fileName, same, null);
         lock (_gate)
         {

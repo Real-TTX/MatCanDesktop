@@ -45,7 +45,7 @@ public sealed partial class EditorPages
     public string Print(long id, string name, string token, string? theme)
         => Page("dt-print", name, ["/css/output.css"], _run.Replace("@d.Id", id.ToString(System.Globalization.CultureInfo.InvariantCulture)).Replace("@d.Name", WebUtility.HtmlEncode(name)), ["/js/dt-engine.js", "/js/dt-pdf.js", "/js/output.js"], token, theme);
 
-    /// <remarks>Without a look (data-look) and in the compact density the page has the colours and sizes of MatDesktop, which are made from the same tokens.</remarks>
+    /// <remarks>The page is made in German; its own scripts say it in the language of the program (docs/HOST.md in MatCan). Without a look (data-look) and in the compact density the page has the colours and sizes of MatDesktop, which are made from the same tokens.</remarks>
     private string Page(string kind, string title, IEnumerable<string> styles, string body, IEnumerable<string> scripts, string token, string? theme) => $"""
         <!DOCTYPE html>
         <html lang="de" data-app="matcan" data-density="compact"{Theme(theme)} class="{kind}-page"
@@ -63,7 +63,7 @@ public sealed partial class EditorPages
         <body class="{kind}-body">
             {_sprite}
             {body}
-            {string.Join("\n    ", new[] { "/app/here.js", "/ui/matui.js", "/js/app.js", "/app/desktop.js" }.Concat(scripts).Select(name => $"<script src=\"{Versioned(name)}\"></script>"))}
+            {string.Join("\n    ", new[] { "/app/here.js", "/ui/matui.js", "/app/desktop.js", "/js/dt-text.js", "/js/dt-text.en.js", "/js/dt-text.program.js", "/js/app.js" }.Concat(scripts).Select(name => $"<script src=\"{Versioned(name)}\"></script>"))}
         </body>
         </html>
         """;

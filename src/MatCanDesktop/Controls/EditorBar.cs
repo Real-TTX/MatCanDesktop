@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -50,7 +51,7 @@ internal sealed class EditorBar : Grid
         _people.Click += (_, _) => Pressed?.Invoke("people");
         _print = Icon("print", T("Drucken", "Print"), "print");
         _series = Labelled("database", T("Serie", "Series"), "series");
-        _download = Labelled("download", T("Herunterladen", "Download"), "download");
+        _download = Labelled("download", T("Exportieren", "Export"), "download");
         _share = Labelled("share", T("Teilen", "Share"), "share");
         _copy = Labelled("copy", T("Kopie erstellen", "Make a copy"), "copy");
         _share.Theme = _copy.Theme = Ui.Theme("MatButton.Primary");
@@ -156,28 +157,34 @@ internal sealed class EditorBar : Grid
         if (State is not { } state) yield break;
         for (var at = 0; at < state.File.Count; at++)
         {
-            var (entry, press) = (state.File[at], $"file:{at}");
+            var entry = state.File[at];
             if (entry is null)
             {
                 yield return new Separator();
                 continue;
             }
+            var press = $"file:{entry.Id ?? at.ToString(CultureInfo.InvariantCulture)}";
             var (icon, words) = WordsOf(entry);
-            var item = Ui.MenuItem(icon, words, () => Pressed?.Invoke(press));
+            var item = Ui.MenuItem(icon, entry.Id is null ? words : entry.Label, () => Pressed?.Invoke(press));
             item.IsEnabled = !entry.IsDisabled;
+            if (entry is { IsDisabled: true, Reason: { } reason })
+            {
+                ToolTip.SetTip(item, reason);
+                ToolTip.SetShowOnDisabled(item, true);
+            }
             yield return item;
         }
     }
 
-    /// <summary>The entry in the icons and in the language of the program; one it does not know keeps the words of the editor.</summary>
+    /// <summary>The entry in the icons of the program. Its words are for the page of an older server, which has them only in German and with a download.</summary>
     private static (string Icon, string Words) WordsOf(EditorCommand entry) => entry.Icon switch
     {
         "file-plus" => ("file-new", T("Neues Design …", "New design …")),
         "copy-plus" => ("copy", T("Kopie erstellen", "Make a copy")),
         "scaling" => ("crop", T("Größe ändern …", "Change size …")),
-        "download" => ("download", T("Herunterladen …", "Download …")),
+        "download" => ("download", T("Exportieren …", "Export …")),
         "printer" => ("print", T("Drucken", "Print")),
-        "file-down" => ("export", T("Exportieren …", "Export …")),
+        "file-down" => ("export", T("Als Datei weitergeben …", "Pass on as a file …")),
         "images" => ("image", T("Bildnachweise …", "Picture credits …")),
         "sliders-horizontal" => ("info", T("Eigenschaften", "Properties")),
         "file-clock" => ("clock", T("Verlauf", "History")),

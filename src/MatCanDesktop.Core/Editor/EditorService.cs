@@ -43,7 +43,7 @@ public sealed class EditorService(Library library, WebContent web, IEditorHost h
     protected override (int Status, string Message) Explain(Exception exception) => exception switch
     {
         RevisionConflictException => (StatusCodes.Status409Conflict, exception.Message),
-        IOException or UnauthorizedAccessException when exception is not BadHttpRequestException => (StatusCodes.Status400BadRequest, Library.Folder.IsThere ? "Der Ordner lässt sich gerade nicht beschreiben: " + exception.Message : "Der Ordner mit deinen Designs ist nicht erreichbar."),
+        IOException or UnauthorizedAccessException when exception is not BadHttpRequestException => (StatusCodes.Status400BadRequest, Library.Folder.IsThere ? T("Der Ordner lässt sich gerade nicht beschreiben: ", "The folder cannot be written to right now: ") + exception.Message : T("Der Ordner mit deinen Designs ist nicht erreichbar.", "The folder with your designs cannot be reached.")),
         _ => base.Explain(exception)
     };
 
@@ -114,7 +114,7 @@ public sealed class EditorService(Library library, WebContent web, IEditorHost h
         app.MapPost("/api/designs/{id:long}/thumbnail", async (long id, HttpContext http) =>
         {
             var png = await BytesAsync(http);
-            if (png.Length > DesignLogic.MaxThumbnailBytes || png is not [0x89, 0x50, 0x4E, 0x47, ..]) throw new BizException("Das ist kein Vorschaubild.");
+            if (png.Length > DesignLogic.MaxThumbnailBytes || png is not [0x89, 0x50, 0x4E, 0x47, ..]) throw new BizException(T("Das ist kein Vorschaubild.", "This is no preview."));
             Library.Designs.SaveThumbnail(id, png);
             return Answer(new { hash = AssetLogic.Sha256Hex(png) });
         });
@@ -149,7 +149,7 @@ public sealed class EditorService(Library library, WebContent web, IEditorHost h
     private object PayloadOf(AdhocRequest request)
     {
         var design = Library.Designs.Read(request.DesignId) ?? throw new NotFoundException();
-        var document = DocumentValidator.Parse(design.DocumentJson) ?? throw new BizException("Das Design ist beschädigt.");
+        var document = DocumentValidator.Parse(design.DocumentJson) ?? throw new BizException(T("Das Design ist beschädigt.", "The design is damaged."));
         var given = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         foreach (var (key, value) in request.Values ?? new Dictionary<string, string>()) given[key] = value;
         var values = document.Fields.ToDictionary(field => field.Key, field => given.TryGetValue(field.Key, out var value) ? value ?? "" : field.Sample, StringComparer.Ordinal);
@@ -167,13 +167,13 @@ public sealed class EditorService(Library library, WebContent web, IEditorHost h
         foreach (var family in Placeholders.FontFamilies(document))
         {
             var faces = all.Where(font => font.Family.Equals(family, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (faces.Count == 0) warnings.Add($"Die Schrift „{family}“ gibt es nicht: es wird eine Ersatzschrift verwendet.");
+            if (faces.Count == 0) warnings.Add(T($"Die Schrift „{family}“ gibt es nicht: es wird eine Ersatzschrift verwendet.", $"There is no font “{family}”: another one is used instead."));
             fonts.AddRange(faces.Select(font => new PayloadFont(font.Family, font.Weight, font.Style, font.Url)));
         }
 
         var copies = Math.Clamp(request.Copies, 1, OutputPlan.MaxCopies);
         var pages = document.Pages.Count;
-        if (OutputPlan.Units(copies, pages) > OutputPlan.MaxUnits) throw new BizException("Das sind zu viele Seiten für einen Druck.");
+        if (OutputPlan.Units(copies, pages) > OutputPlan.MaxUnits) throw new BizException(T("Das sind zu viele Seiten für einen Druck.", "These are too many pages for one print."));
         using var content = JsonDocument.Parse(DocumentValidator.ToJson(document));
         return new
         {
@@ -260,7 +260,7 @@ public sealed class EditorService(Library library, WebContent web, IEditorHost h
             foreach (var file in form.Files)
             {
                 var name = Path.GetFileName(file.FileName);
-                var result = file.Length > AssetLogic.MaxUploadFileBytes ? new AssetUploadResult(name, null, "Die Datei ist zu groß (höchstens 12 MB).", []) : Library.Pictures.Add(name, await ContentOf(file), form["category"]);
+                var result = file.Length > AssetLogic.MaxUploadFileBytes ? new AssetUploadResult(name, null, T("Die Datei ist zu groß (höchstens 12 MB).", "The file is too large (12 MB at most)."), []) : Library.Pictures.Add(name, await ContentOf(file), form["category"]);
                 if (result.Asset is { } picture) uploaded.Add(new { key = picture.Key, name = picture.Name, url = picture.Url, width = picture.Width, height = picture.Height, contentType = picture.ContentType, fileName = name, cleaned = result.Cleaned });
                 else errors.Add(new { fileName = name, error = result.Error });
             }

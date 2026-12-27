@@ -93,15 +93,22 @@ internal sealed class FakeBrowser : IBrowser
         catch (Exception exception) when (exception is OperationCanceledException or IOException or HttpRequestException) { }
     }
 
-    /// <summary>What the title bar has pressed in the page: "undo", "file:3" …</summary>
+    /// <summary>What the title bar has pressed in the page: "undo", "file:size" …</summary>
     public List<string> Pressed { get; } = [];
     public string Name { get; private set; } = "";
+
+    /// <summary>A server from before the contract: its menu has no ids and speaks only German.</summary>
+    public bool IsOldPage { get; set; }
 
     /// <summary>What desktop.js tells the program about the page.</summary>
     public Task ReportAsync(string save = "saved", string? people = null, int editors = 0, params string[] offers) => PostAsync("/app/state", new StringContent(JsonSerializer.Serialize(new
     {
         design = long.Parse(Regex.Match(Html, "data-design-id=\"(\\d+)\"").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), name = Name, save, canUndo = save != "saved", canRedo = false,
-        file = new object?[] { new { label = "Neues Design …", icon = "file-plus", isDisabled = false }, new { label = "Größe ändern …", icon = "scaling", isDisabled = save == "readonly" }, null, new { label = "Etwas Neues", icon = "star", isDisabled = false } }, offers, people, editors
+        file = new object?[]
+        {
+            new { id = IsOldPage ? null : "new", label = "Neues Design …", icon = "file-plus", isDisabled = false }, new { id = IsOldPage ? null : "size", label = "Größe ändern …", icon = "scaling", isDisabled = save == "readonly" }, null,
+            new { id = IsOldPage ? null : "stars", label = "Etwas Neues", icon = "star", isDisabled = false }
+        }, offers, people, editors
     }), Encoding.UTF8, "application/json"));
 
     /// <summary>What went wrong in the page.</summary>
@@ -112,6 +119,9 @@ internal sealed class FakeBrowser : IBrowser
         try { await OnLeave(this); }
         catch (Exception exception) { Problem = exception; }
     }
+
+    /// <summary>A file of the page.</summary>
+    public Task<string> TextAsync(string path) => _http.GetStringAsync(new Uri(Address!, path));
 
     /// <summary>A link of the page.</summary>
     public Task GetAsync(string path) => LoadAsync(new Uri(Address!, path));

@@ -109,7 +109,7 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
     public (int Revision, DocumentResult Result) Save(long id, int revision, string documentJson, bool isAutosave)
     {
         var result = DocumentValidator.Validate(documentJson);
-        if (!result.Ok || result.Json is null) throw new BizException(result.Error ?? "Das Dokument ist ungültig.");
+        if (!result.Ok || result.Json is null) throw new BizException(result.Error ?? T("Das Dokument ist ungültig.", "The document is not valid."));
         int next;
         lock (_gate)
         {
@@ -138,7 +138,7 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
     /// <returns>The name it has now: signs a file name cannot have are replaced.</returns>
     public string Rename(long id, string? wish)
     {
-        if (string.IsNullOrWhiteSpace(wish)) throw new BizException("Bitte gib den Namen ein.");
+        if (string.IsNullOrWhiteSpace(wish)) throw new BizException(T("Bitte gib den Namen ein.", "Please enter the name."));
         var name = LibraryFolder.FileName(wish, "Design");
         lock (_gate)
         {
@@ -150,7 +150,7 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
                 if (FileOf(id) is not { } file || !File.Exists(file)) throw new NotFoundException();
                 if (name == NameOf(file)) return name;
                 var target = Path.Combine(Path.GetDirectoryName(file)!, name + LibraryFolder.Ending);
-                if (File.Exists(target) && !string.Equals(target, file, StringComparison.OrdinalIgnoreCase)) throw new BizException($"Ein Design mit dem Namen „{name}“ gibt es hier schon.");
+                if (File.Exists(target) && !string.Equals(target, file, StringComparison.OrdinalIgnoreCase)) throw new BizException(T($"Ein Design mit dem Namen „{name}“ gibt es hier schon.", $"There is already a design named “{name}” here."));
                 Move(file, target);
             }
         }
@@ -165,7 +165,7 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
         if (documentJson is not null)
         {
             var result = DocumentValidator.Validate(documentJson);
-            documentJson = result.Ok && result.Json is not null ? result.Json : throw new BizException(result.Error ?? "Das Dokument ist ungültig.");
+            documentJson = result.Ok && result.Json is not null ? result.Json : throw new BizException(result.Error ?? T("Das Dokument ist ungültig.", "The document is not valid."));
         }
         var entry = Find(id);
         return Add(source.Name + " (Kopie)", documentJson ?? source.DocumentJson, entry?.Thumbnail, entry?.Folder);
@@ -330,7 +330,7 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
     {
         var bytes = File.ReadAllBytes(file);
         var read = DesignPackageFormat.Read(bytes);
-        if (!read.Ok || read.Package is null) throw new BizException(read.Error ?? "Das Design ist beschädigt.");
+        if (!read.Ok || read.Package is null) throw new BizException(read.Error ?? T("Das Design ist beschädigt.", "The design is damaged."));
         using var parsed = JsonDocument.Parse(bytes.AsMemory(bytes is [0xEF, 0xBB, 0xBF, ..] ? 3 : 0));
         var revision = parsed.RootElement.TryGetProperty("revision", out var value) && value.TryGetInt32(out var number) ? number : 1;
         return new DesignContent(id, NameOf(file), revision, read.Package.DocumentJson);
