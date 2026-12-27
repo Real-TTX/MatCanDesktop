@@ -26,7 +26,7 @@ internal sealed class PlaceChooser : Button
         (HorizontalAlignment, VerticalAlignment) = (HorizontalAlignment.Center, VerticalAlignment.Center);
         _name.Use(TextBlock.ForegroundProperty, "Mat.Text");
         Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { _dot, _name, new MatIcon { Icon = "chevron-down", Size = 14 } } };
-        Flyout = new FreshMenu(menu) { Placement = PlacementMode.Bottom };
+        Flyout = new MatFreshMenu(menu) { Placement = PlacementMode.Bottom };
     }
 
     protected override Type StyleKeyOverride => typeof(Button);

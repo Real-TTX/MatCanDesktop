@@ -26,14 +26,14 @@ internal sealed class EditorBar : Grid
     private readonly Ellipse _dot = new() { Width = 8, Height = 8, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _title = Ui.Text("", wraps: false), _save = Ui.Text("", "MatText.Muted", wraps: false), _editors = Ui.Text("", wraps: false);
     private readonly StackPanel _left, _right;
-    private readonly FreshMenu _menu;
+    private readonly MatFreshMenu _menu;
 
     public EditorBar()
     {
         ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto");
         var chevron = new MatIcon { Icon = "chevron-down", Size = 14 };
         _file = Ghost(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new TextBlock { Text = T("Datei", "File"), VerticalAlignment = VerticalAlignment.Center }, chevron } }, T("Datei", "File"));
-        _file.Flyout = _menu = new FreshMenu(FileEntries) { Placement = PlacementMode.BottomEdgeAlignedLeft };
+        _file.Flyout = _menu = new MatFreshMenu(FileEntries) { Placement = PlacementMode.BottomEdgeAlignedLeft };
         _menu.Opening += (_, _) => MenuOpened?.Invoke();
         _undo = Icon("undo", T("Rückgängig (Strg+Z)", "Undo (Ctrl+Z)"), "undo");
         _redo = Icon("redo", T("Wiederholen (Strg+Y)", "Redo (Ctrl+Y)"), "redo");

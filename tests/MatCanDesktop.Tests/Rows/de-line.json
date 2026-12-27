@@ -1,0 +1,951 @@
+{
+ "row": {
+  "n": 34,
+  "kind": "line",
+  "mode": false,
+  "row": [
+   {
+    "key": "Linienfarbe",
+    "kind": "colour",
+    "label": "Linienfarbe",
+    "title": "Linienfarbe",
+    "icon": "paintbrush",
+    "word": "Farbe",
+    "text": "Farbe",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false,
+    "value": "#000000",
+    "glyph": null
+   },
+   {
+    "key": "Linienstärke und -art",
+    "kind": "button",
+    "label": "Linienstärke und -art",
+    "title": "Linienstärke und -art",
+    "icon": "minus",
+    "word": "Linie",
+    "text": "Linie",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   },
+   {
+    "key": "Linienenden",
+    "kind": "button",
+    "label": "Linienenden",
+    "title": "Anfang und Ende der Linie",
+    "icon": "arrow-right",
+    "word": "Enden",
+    "text": "Enden",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   },
+   null,
+   {
+    "key": "Position",
+    "kind": "button",
+    "label": "Position",
+    "title": "Position, Ausrichtung und Ebenen",
+    "icon": "move",
+    "word": "Position",
+    "text": "Position",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   }
+  ],
+  "leave": [
+   "Position",
+   "Linienenden",
+   "Linienstärke und -art"
+  ],
+  "rest": [
+   {
+    "key": "Transparenz",
+    "kind": "button",
+    "label": "Transparenz",
+    "title": "Transparenz",
+    "icon": "blend",
+    "word": "Transparenz",
+    "text": "Transparenz",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   }
+  ],
+  "form": null,
+  "menu": null
+ },
+ "opened": {
+  "Linienfarbe": {
+   "n": 35,
+   "kind": "line",
+   "mode": false,
+   "row": [
+    {
+     "key": "Linienfarbe",
+     "kind": "colour",
+     "label": "Linienfarbe",
+     "title": "Linienfarbe",
+     "icon": "paintbrush",
+     "word": "Farbe",
+     "text": "Farbe",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": "#000000",
+     "glyph": null
+    },
+    {
+     "key": "Linienstärke und -art",
+     "kind": "button",
+     "label": "Linienstärke und -art",
+     "title": "Linienstärke und -art",
+     "icon": "minus",
+     "word": "Linie",
+     "text": "Linie",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Linienenden",
+     "kind": "button",
+     "label": "Linienenden",
+     "title": "Anfang und Ende der Linie",
+     "icon": "arrow-right",
+     "word": "Enden",
+     "text": "Enden",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    null,
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Position",
+    "Linienenden",
+    "Linienstärke und -art"
+   ],
+   "rest": [
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p18",
+    "key": "Linienfarbe",
+    "title": "Linienfarbe",
+    "width": 296,
+    "fields": [
+     {
+      "kind": "paint",
+      "key": "Linienfarbe",
+      "label": "",
+      "title": "Linienfarbe",
+      "none": null,
+      "sets": [
+       {
+        "text": "Dokumentfarben",
+        "colors": [
+         "#ffffff",
+         "#000000",
+         "#1fb3d6"
+        ]
+       },
+       {
+        "text": "Standardfarben",
+        "colors": [
+         "#000000",
+         "#374151",
+         "#6b7280",
+         "#9ca3af",
+         "#d1d5db",
+         "#ffffff",
+         "#7f1d1d",
+         "#e5484d",
+         "#f97316",
+         "#f5a524",
+         "#facc15",
+         "#a3e635",
+         "#2e9d5b",
+         "#14532d",
+         "#0d9488",
+         "#1fb3d6",
+         "#2f86f6",
+         "#1e3a8a",
+         "#6d28d9",
+         "#a855f7",
+         "#db2777",
+         "#f472b6",
+         "#78350f",
+         "#a16207",
+         "#fde68a",
+         "#bbf7d0",
+         "#bae6fd",
+         "#c7d2fe",
+         "#fbcfe8",
+         "#fff7ed"
+        ]
+       }
+      ],
+      "gradients": null,
+      "takes": true
+     }
+    ],
+    "values": {
+     "Linienfarbe": "#000000"
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  },
+  "Linienstärke und -art": {
+   "n": 37,
+   "kind": "line",
+   "mode": false,
+   "row": [
+    {
+     "key": "Linienfarbe",
+     "kind": "colour",
+     "label": "Linienfarbe",
+     "title": "Linienfarbe",
+     "icon": "paintbrush",
+     "word": "Farbe",
+     "text": "Farbe",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": "#000000",
+     "glyph": null
+    },
+    {
+     "key": "Linienstärke und -art",
+     "kind": "button",
+     "label": "Linienstärke und -art",
+     "title": "Linienstärke und -art",
+     "icon": "minus",
+     "word": "Linie",
+     "text": "Linie",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Linienenden",
+     "kind": "button",
+     "label": "Linienenden",
+     "title": "Anfang und Ende der Linie",
+     "icon": "arrow-right",
+     "word": "Enden",
+     "text": "Enden",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    null,
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Position",
+    "Linienenden",
+    "Linienstärke und -art"
+   ],
+   "rest": [
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p19",
+    "key": "Linienstärke und -art",
+    "title": "Linienstärke und -art",
+    "width": 280,
+    "fields": [
+     {
+      "kind": "number",
+      "key": "Stärke",
+      "label": "Stärke",
+      "title": "Stärke",
+      "min": 0,
+      "max": 1000,
+      "step": 0.25,
+      "digits": 2,
+      "unit": "pt"
+     },
+     {
+      "kind": "choice",
+      "key": "Linienart",
+      "label": "Art",
+      "title": "Linienart",
+      "options": [
+       {
+        "value": "solid",
+        "text": "Durchgezogen"
+       },
+       {
+        "value": "dashed",
+        "text": "Gestrichelt"
+       },
+       {
+        "value": "dotted",
+        "text": "Gepunktet"
+       }
+      ]
+     }
+    ],
+    "values": {
+     "Stärke": 2.6,
+     "Linienart": "solid"
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  },
+  "Linienenden": {
+   "n": 39,
+   "kind": "line",
+   "mode": false,
+   "row": [
+    {
+     "key": "Linienfarbe",
+     "kind": "colour",
+     "label": "Linienfarbe",
+     "title": "Linienfarbe",
+     "icon": "paintbrush",
+     "word": "Farbe",
+     "text": "Farbe",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": "#000000",
+     "glyph": null
+    },
+    {
+     "key": "Linienstärke und -art",
+     "kind": "button",
+     "label": "Linienstärke und -art",
+     "title": "Linienstärke und -art",
+     "icon": "minus",
+     "word": "Linie",
+     "text": "Linie",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Linienenden",
+     "kind": "button",
+     "label": "Linienenden",
+     "title": "Anfang und Ende der Linie",
+     "icon": "arrow-right",
+     "word": "Enden",
+     "text": "Enden",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    null,
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Position",
+    "Linienenden",
+    "Linienstärke und -art"
+   ],
+   "rest": [
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p20",
+    "key": "Linienenden",
+    "title": "Linienenden",
+    "width": 320,
+    "fields": [
+     {
+      "kind": "choice",
+      "key": "Anfang der Linie",
+      "label": "Anfang",
+      "title": "Anfang der Linie",
+      "options": [
+       {
+        "value": "none",
+        "text": "Keine"
+       },
+       {
+        "value": "arrow",
+        "text": "Pfeil"
+       },
+       {
+        "value": "circle",
+        "text": "Kreis"
+       },
+       {
+        "value": "square",
+        "text": "Quadrat"
+       }
+      ]
+     },
+     {
+      "kind": "choice",
+      "key": "Ende der Linie",
+      "label": "Ende",
+      "title": "Ende der Linie",
+      "options": [
+       {
+        "value": "none",
+        "text": "Keine"
+       },
+       {
+        "value": "arrow",
+        "text": "Pfeil"
+       },
+       {
+        "value": "circle",
+        "text": "Kreis"
+       },
+       {
+        "value": "square",
+        "text": "Quadrat"
+       }
+      ]
+     }
+    ],
+    "values": {
+     "Anfang der Linie": "none",
+     "Ende der Linie": "none"
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  },
+  "Position": {
+   "n": 41,
+   "kind": "line",
+   "mode": false,
+   "row": [
+    {
+     "key": "Linienfarbe",
+     "kind": "colour",
+     "label": "Linienfarbe",
+     "title": "Linienfarbe",
+     "icon": "paintbrush",
+     "word": "Farbe",
+     "text": "Farbe",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": "#000000",
+     "glyph": null
+    },
+    {
+     "key": "Linienstärke und -art",
+     "kind": "button",
+     "label": "Linienstärke und -art",
+     "title": "Linienstärke und -art",
+     "icon": "minus",
+     "word": "Linie",
+     "text": "Linie",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Linienenden",
+     "kind": "button",
+     "label": "Linienenden",
+     "title": "Anfang und Ende der Linie",
+     "icon": "arrow-right",
+     "word": "Enden",
+     "text": "Enden",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    null,
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Position",
+    "Linienenden",
+    "Linienstärke und -art"
+   ],
+   "rest": [
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p21",
+    "key": "Position",
+    "title": "Position",
+    "width": 320,
+    "fields": [
+     {
+      "kind": "heading",
+      "key": "Anordnen",
+      "label": "Anordnen",
+      "title": "Anordnen"
+     },
+     {
+      "kind": "buttons",
+      "key": "Nach vorne",
+      "label": "",
+      "title": "Nach vorne",
+      "columns": 2,
+      "options": [
+       {
+        "value": "0",
+        "text": "Nach vorne",
+        "icon": "arrow-up",
+        "detail": null
+       },
+       {
+        "value": "1",
+        "text": "Ganz nach vorne",
+        "icon": "bring-to-front",
+        "detail": null
+       },
+       {
+        "value": "2",
+        "text": "Nach hinten",
+        "icon": "arrow-down",
+        "detail": null
+       },
+       {
+        "value": "3",
+        "text": "Ganz nach hinten",
+        "icon": "send-to-back",
+        "detail": null
+       }
+      ]
+     },
+     {
+      "kind": "heading",
+      "key": "Ausrichten",
+      "label": "Ausrichten",
+      "title": "Ausrichten"
+     },
+     {
+      "kind": "buttons",
+      "key": "Ausrichten 2",
+      "label": "",
+      "title": "Ausrichten",
+      "columns": 0,
+      "options": [
+       {
+        "value": "0",
+        "text": "Links ausrichten",
+        "icon": "align-start-vertical",
+        "detail": "Links ausrichten"
+       },
+       {
+        "value": "1",
+        "text": "Horizontal zentrieren",
+        "icon": "align-center-vertical",
+        "detail": "Horizontal zentrieren"
+       },
+       {
+        "value": "2",
+        "text": "Rechts ausrichten",
+        "icon": "align-end-vertical",
+        "detail": "Rechts ausrichten"
+       },
+       {
+        "value": "3",
+        "text": "Oben ausrichten",
+        "icon": "align-start-horizontal",
+        "detail": "Oben ausrichten"
+       },
+       {
+        "value": "4",
+        "text": "Vertikal zentrieren",
+        "icon": "align-center-horizontal",
+        "detail": "Vertikal zentrieren"
+       },
+       {
+        "value": "5",
+        "text": "Unten ausrichten",
+        "icon": "align-end-horizontal",
+        "detail": "Unten ausrichten"
+       }
+      ]
+     },
+     {
+      "kind": "heading",
+      "key": "Größe und Position",
+      "label": "Größe und Position",
+      "title": "Größe und Position"
+     },
+     {
+      "kind": "number",
+      "key": "Breite",
+      "label": "Breite",
+      "title": "Breite",
+      "pair": true,
+      "min": 0,
+      "step": 0.5,
+      "digits": 2,
+      "unit": "mm",
+      "max": 100000
+     },
+     {
+      "kind": "number",
+      "key": "Höhe",
+      "label": "Höhe",
+      "title": "Höhe",
+      "pair": true,
+      "min": 0,
+      "step": 0.5,
+      "digits": 2,
+      "unit": "mm",
+      "max": 100000
+     },
+     {
+      "kind": "number",
+      "key": "X",
+      "label": "X",
+      "title": "X",
+      "pair": true,
+      "step": 0.5,
+      "digits": 2,
+      "unit": "mm",
+      "min": -100000,
+      "max": 100000
+     },
+     {
+      "kind": "number",
+      "key": "Y",
+      "label": "Y",
+      "title": "Y",
+      "pair": true,
+      "step": 0.5,
+      "digits": 2,
+      "unit": "mm",
+      "min": -100000,
+      "max": 100000
+     },
+     {
+      "kind": "number",
+      "key": "Drehung",
+      "label": "Drehung",
+      "title": "Drehung",
+      "pair": true,
+      "step": 1,
+      "digits": 1,
+      "unit": "°",
+      "min": -100000,
+      "max": 100000
+     },
+     {
+      "kind": "toggle",
+      "key": "Proportionen beibehalten",
+      "label": "Proportionen beibehalten",
+      "title": "Proportionen beibehalten"
+     }
+    ],
+    "values": {
+     "Nach vorne": null,
+     "Ausrichten 2": null,
+     "Breite": 84,
+     "Höhe": 0,
+     "X": 63,
+     "Y": 148.5,
+     "Drehung": 0,
+     "Proportionen beibehalten": false
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  },
+  "Transparenz": {
+   "n": 43,
+   "kind": "line",
+   "mode": false,
+   "row": [
+    {
+     "key": "Linienfarbe",
+     "kind": "colour",
+     "label": "Linienfarbe",
+     "title": "Linienfarbe",
+     "icon": "paintbrush",
+     "word": "Farbe",
+     "text": "Farbe",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": "#000000",
+     "glyph": null
+    },
+    {
+     "key": "Linienstärke und -art",
+     "kind": "button",
+     "label": "Linienstärke und -art",
+     "title": "Linienstärke und -art",
+     "icon": "minus",
+     "word": "Linie",
+     "text": "Linie",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Linienenden",
+     "kind": "button",
+     "label": "Linienenden",
+     "title": "Anfang und Ende der Linie",
+     "icon": "arrow-right",
+     "word": "Enden",
+     "text": "Enden",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    null,
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Position",
+    "Linienenden",
+    "Linienstärke und -art"
+   ],
+   "rest": [
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p22",
+    "key": "Transparenz",
+    "title": "Transparenz",
+    "width": 260,
+    "fields": [
+     {
+      "kind": "hint",
+      "key": "100 % ist voll sichtbar, 0 % unsichtbar.",
+      "label": "100 % ist voll sichtbar, 0 % unsichtbar.",
+      "title": "100 % ist voll sichtbar, 0 % unsichtbar."
+     },
+     {
+      "kind": "slider",
+      "key": "Transparenz",
+      "label": "",
+      "title": "Transparenz",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "digits": 0,
+      "unit": "%",
+      "exact": true
+     }
+    ],
+    "values": {
+     "Transparenz": 100
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  }
+ },
+ "pictures": {}
+}

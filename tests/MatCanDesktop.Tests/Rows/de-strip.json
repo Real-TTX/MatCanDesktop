@@ -1,0 +1,1309 @@
+{
+ "row": {
+  "n": 60,
+  "kind": "strip",
+  "mode": false,
+  "row": [
+   {
+    "key": "Plätze der Bildleiste",
+    "kind": "slots",
+    "label": "Plätze der Bildleiste",
+    "title": "Plätze der Bildleiste",
+    "icon": "ellipsis",
+    "word": "",
+    "text": null,
+    "opens": false,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false,
+    "slots": [
+     {
+      "title": "Platz 1: icon-angebot – Bild wählen",
+      "more": "Platz 1: mehr",
+      "icon": null,
+      "picture": "asset:icon-angebot",
+      "off": false
+     },
+     {
+      "title": "Platz 2: deko-baender-rosette-bordeaux – Bild wählen",
+      "more": "Platz 2: mehr",
+      "icon": null,
+      "picture": "asset:deko-baender-rosette-bordeaux",
+      "off": false
+     },
+     {
+      "title": "Platz 3: leer – Bild wählen",
+      "more": "Platz 3: mehr",
+      "icon": "plus",
+      "picture": null,
+      "off": false
+     }
+    ]
+   },
+   {
+    "key": "Platz hinzufügen",
+    "kind": "button",
+    "label": "Platz hinzufügen",
+    "title": "Platz hinzufügen",
+    "icon": "plus",
+    "word": "Neuer Platz",
+    "text": null,
+    "opens": false,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   },
+   null,
+   {
+    "key": "Abstand und Ausrichtung",
+    "kind": "button",
+    "label": "Abstand und Ausrichtung",
+    "title": "Abstand und Ausrichtung",
+    "icon": "move-horizontal",
+    "word": "Abstand",
+    "text": "Abstand",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   },
+   {
+    "key": "Form",
+    "kind": "button",
+    "label": "Form",
+    "title": "Form des Bildes",
+    "icon": "frame",
+    "word": "Form",
+    "text": "Form",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   },
+   {
+    "key": "Rand",
+    "kind": "colour",
+    "label": "Rand",
+    "title": "Rand",
+    "icon": "square-dashed",
+    "word": "Rand",
+    "text": "Rand",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false,
+    "value": null,
+    "glyph": null
+   },
+   {
+    "key": "Position",
+    "kind": "button",
+    "label": "Position",
+    "title": "Position, Ausrichtung und Ebenen",
+    "icon": "move",
+    "word": "Position",
+    "text": "Position",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   }
+  ],
+  "leave": [
+   "Rand",
+   "Form",
+   "Abstand und Ausrichtung",
+   "Position",
+   "Platz hinzufügen"
+  ],
+  "rest": [
+   {
+    "key": "Transparenz",
+    "kind": "button",
+    "label": "Transparenz",
+    "title": "Transparenz",
+    "icon": "blend",
+    "word": "Transparenz",
+    "text": "Transparenz",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   }
+  ],
+  "form": null,
+  "menu": null
+ },
+ "opened": {
+  "Abstand und Ausrichtung": {
+   "n": 61,
+   "kind": "strip",
+   "mode": false,
+   "row": [
+    {
+     "key": "Plätze der Bildleiste",
+     "kind": "slots",
+     "label": "Plätze der Bildleiste",
+     "title": "Plätze der Bildleiste",
+     "icon": "ellipsis",
+     "word": "",
+     "text": null,
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "slots": [
+      {
+       "title": "Platz 1: icon-angebot – Bild wählen",
+       "more": "Platz 1: mehr",
+       "icon": null,
+       "picture": "asset:icon-angebot",
+       "off": false
+      },
+      {
+       "title": "Platz 2: deko-baender-rosette-bordeaux – Bild wählen",
+       "more": "Platz 2: mehr",
+       "icon": null,
+       "picture": "asset:deko-baender-rosette-bordeaux",
+       "off": false
+      },
+      {
+       "title": "Platz 3: leer – Bild wählen",
+       "more": "Platz 3: mehr",
+       "icon": "plus",
+       "picture": null,
+       "off": false
+      }
+     ]
+    },
+    {
+     "key": "Platz hinzufügen",
+     "kind": "button",
+     "label": "Platz hinzufügen",
+     "title": "Platz hinzufügen",
+     "icon": "plus",
+     "word": "Neuer Platz",
+     "text": null,
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    null,
+    {
+     "key": "Abstand und Ausrichtung",
+     "kind": "button",
+     "label": "Abstand und Ausrichtung",
+     "title": "Abstand und Ausrichtung",
+     "icon": "move-horizontal",
+     "word": "Abstand",
+     "text": "Abstand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Form",
+     "kind": "button",
+     "label": "Form",
+     "title": "Form des Bildes",
+     "icon": "frame",
+     "word": "Form",
+     "text": "Form",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Rand",
+     "kind": "colour",
+     "label": "Rand",
+     "title": "Rand",
+     "icon": "square-dashed",
+     "word": "Rand",
+     "text": "Rand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": null,
+     "glyph": null
+    },
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Rand",
+    "Form",
+    "Abstand und Ausrichtung",
+    "Position",
+    "Platz hinzufügen"
+   ],
+   "rest": [
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p31",
+    "key": "Abstand und Ausrichtung",
+    "title": "Abstand und Ausrichtung",
+    "width": 280,
+    "fields": [
+     {
+      "kind": "number",
+      "key": "Abstand",
+      "label": "Abstand",
+      "title": "Abstand",
+      "min": 0,
+      "step": 0.5,
+      "digits": 2,
+      "unit": "mm",
+      "max": 100000
+     },
+     {
+      "kind": "choice",
+      "key": "Ausrichtung",
+      "label": "Ausrichtung",
+      "title": "Ausrichtung",
+      "options": [
+       {
+        "value": "left",
+        "text": "Links",
+        "icon": "text-align-start"
+       },
+       {
+        "value": "center",
+        "text": "Mitte",
+        "icon": "text-align-center"
+       },
+       {
+        "value": "right",
+        "text": "Rechts",
+        "icon": "text-align-end"
+       }
+      ]
+     },
+     {
+      "kind": "hint",
+      "key": "Leere Plätze rücken auf: die übrigen Bilder wandern nach links (oder zur Mitte, zum rechten Rand).",
+      "label": "Leere Plätze rücken auf: die übrigen Bilder wandern nach links (oder zur Mitte, zum rechten Rand).",
+      "title": "Leere Plätze rücken auf: die übrigen Bilder wandern nach links (oder zur Mitte, zum rechten Rand)."
+     }
+    ],
+    "values": {
+     "Abstand": 4.72,
+     "Ausrichtung": "left"
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  },
+  "Form": {
+   "n": 63,
+   "kind": "strip",
+   "mode": false,
+   "row": [
+    {
+     "key": "Plätze der Bildleiste",
+     "kind": "slots",
+     "label": "Plätze der Bildleiste",
+     "title": "Plätze der Bildleiste",
+     "icon": "ellipsis",
+     "word": "",
+     "text": null,
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "slots": [
+      {
+       "title": "Platz 1: icon-angebot – Bild wählen",
+       "more": "Platz 1: mehr",
+       "icon": null,
+       "picture": "asset:icon-angebot",
+       "off": false
+      },
+      {
+       "title": "Platz 2: deko-baender-rosette-bordeaux – Bild wählen",
+       "more": "Platz 2: mehr",
+       "icon": null,
+       "picture": "asset:deko-baender-rosette-bordeaux",
+       "off": false
+      },
+      {
+       "title": "Platz 3: leer – Bild wählen",
+       "more": "Platz 3: mehr",
+       "icon": "plus",
+       "picture": null,
+       "off": false
+      }
+     ]
+    },
+    {
+     "key": "Platz hinzufügen",
+     "kind": "button",
+     "label": "Platz hinzufügen",
+     "title": "Platz hinzufügen",
+     "icon": "plus",
+     "word": "Neuer Platz",
+     "text": null,
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    null,
+    {
+     "key": "Abstand und Ausrichtung",
+     "kind": "button",
+     "label": "Abstand und Ausrichtung",
+     "title": "Abstand und Ausrichtung",
+     "icon": "move-horizontal",
+     "word": "Abstand",
+     "text": "Abstand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Form",
+     "kind": "button",
+     "label": "Form",
+     "title": "Form des Bildes",
+     "icon": "frame",
+     "word": "Form",
+     "text": "Form",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Rand",
+     "kind": "colour",
+     "label": "Rand",
+     "title": "Rand",
+     "icon": "square-dashed",
+     "word": "Rand",
+     "text": "Rand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": null,
+     "glyph": null
+    },
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Rand",
+    "Form",
+    "Abstand und Ausrichtung",
+    "Position",
+    "Platz hinzufügen"
+   ],
+   "rest": [
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p32",
+    "key": "Form",
+    "title": "Form",
+    "width": 300,
+    "fields": [
+     {
+      "kind": "tiles",
+      "key": "Masken",
+      "label": "",
+      "title": "Masken",
+      "columns": 4,
+      "options": [
+       {
+        "value": "none",
+        "text": "Keine",
+        "outline": "M3,3h18v18h-18v-18Z"
+       },
+       {
+        "value": "rounded",
+        "text": "Abgerundet",
+        "outline": "M8,5h8a5,5 0 0 1 5,5v4a5,5 0 0 1 -5,5h-8a5,5 0 0 1 -5,-5v-4a5,5 0 0 1 5,-5Z"
+       },
+       {
+        "value": "circle",
+        "text": "Kreis",
+        "outline": "M3,12a9,9 0 1 1 18,0a9,9 0 1 1 -18,0Z"
+       },
+       {
+        "value": "heart",
+        "text": "Herz",
+        "outline": "M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"
+       },
+       {
+        "value": "star",
+        "text": "Stern",
+        "outline": "M12,2L14.65,8.36L21.51,8.91L16.28,13.39L17.88,20.09L12,16.5L6.12,20.09L7.72,13.39L2.49,8.91L9.35,8.36Z"
+       },
+       {
+        "value": "hexagon",
+        "text": "Sechseck",
+        "outline": "M12,2L21,7L21,17L12,22L3,17L3,7Z"
+       },
+       {
+        "value": "triangle",
+        "text": "Dreieck",
+        "outline": "M12,3L22,21L2,21Z"
+       }
+      ]
+     }
+    ],
+    "values": {
+     "Masken": "none"
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  },
+  "Rand": {
+   "n": 65,
+   "kind": "strip",
+   "mode": false,
+   "row": [
+    {
+     "key": "Plätze der Bildleiste",
+     "kind": "slots",
+     "label": "Plätze der Bildleiste",
+     "title": "Plätze der Bildleiste",
+     "icon": "ellipsis",
+     "word": "",
+     "text": null,
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "slots": [
+      {
+       "title": "Platz 1: icon-angebot – Bild wählen",
+       "more": "Platz 1: mehr",
+       "icon": null,
+       "picture": "asset:icon-angebot",
+       "off": false
+      },
+      {
+       "title": "Platz 2: deko-baender-rosette-bordeaux – Bild wählen",
+       "more": "Platz 2: mehr",
+       "icon": null,
+       "picture": "asset:deko-baender-rosette-bordeaux",
+       "off": false
+      },
+      {
+       "title": "Platz 3: leer – Bild wählen",
+       "more": "Platz 3: mehr",
+       "icon": "plus",
+       "picture": null,
+       "off": false
+      }
+     ]
+    },
+    {
+     "key": "Platz hinzufügen",
+     "kind": "button",
+     "label": "Platz hinzufügen",
+     "title": "Platz hinzufügen",
+     "icon": "plus",
+     "word": "Neuer Platz",
+     "text": null,
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    null,
+    {
+     "key": "Abstand und Ausrichtung",
+     "kind": "button",
+     "label": "Abstand und Ausrichtung",
+     "title": "Abstand und Ausrichtung",
+     "icon": "move-horizontal",
+     "word": "Abstand",
+     "text": "Abstand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Form",
+     "kind": "button",
+     "label": "Form",
+     "title": "Form des Bildes",
+     "icon": "frame",
+     "word": "Form",
+     "text": "Form",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Rand",
+     "kind": "colour",
+     "label": "Rand",
+     "title": "Rand",
+     "icon": "square-dashed",
+     "word": "Rand",
+     "text": "Rand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": null,
+     "glyph": null
+    },
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Rand",
+    "Form",
+    "Abstand und Ausrichtung",
+    "Position",
+    "Platz hinzufügen"
+   ],
+   "rest": [
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p33",
+    "key": "Rand",
+    "title": "Rand",
+    "width": 300,
+    "fields": [
+     {
+      "kind": "colour",
+      "key": "Randfarbe",
+      "label": "Farbe",
+      "title": "Randfarbe",
+      "none": "Kein Rand",
+      "sets": [
+       {
+        "text": "Dokumentfarben",
+        "colors": [
+         "#ffffff",
+         "#000000",
+         "#1fb3d6"
+        ]
+       },
+       {
+        "text": "Standardfarben",
+        "colors": [
+         "#000000",
+         "#374151",
+         "#6b7280",
+         "#9ca3af",
+         "#d1d5db",
+         "#ffffff",
+         "#7f1d1d",
+         "#e5484d",
+         "#f97316",
+         "#f5a524",
+         "#facc15",
+         "#a3e635",
+         "#2e9d5b",
+         "#14532d",
+         "#0d9488",
+         "#1fb3d6",
+         "#2f86f6",
+         "#1e3a8a",
+         "#6d28d9",
+         "#a855f7",
+         "#db2777",
+         "#f472b6",
+         "#78350f",
+         "#a16207",
+         "#fde68a",
+         "#bbf7d0",
+         "#bae6fd",
+         "#c7d2fe",
+         "#fbcfe8",
+         "#fff7ed"
+        ]
+       }
+      ],
+      "gradients": null,
+      "takes": true
+     },
+     {
+      "kind": "slider",
+      "key": "Randstärke",
+      "label": "Stärke",
+      "title": "Randstärke",
+      "min": 0,
+      "max": 24,
+      "step": 0.5,
+      "digits": 1,
+      "unit": "pt",
+      "exact": true
+     }
+    ],
+    "values": {
+     "Randfarbe": null,
+     "Randstärke": 0
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  },
+  "Position": {
+   "n": 67,
+   "kind": "strip",
+   "mode": false,
+   "row": [
+    {
+     "key": "Plätze der Bildleiste",
+     "kind": "slots",
+     "label": "Plätze der Bildleiste",
+     "title": "Plätze der Bildleiste",
+     "icon": "ellipsis",
+     "word": "",
+     "text": null,
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "slots": [
+      {
+       "title": "Platz 1: icon-angebot – Bild wählen",
+       "more": "Platz 1: mehr",
+       "icon": null,
+       "picture": "asset:icon-angebot",
+       "off": false
+      },
+      {
+       "title": "Platz 2: deko-baender-rosette-bordeaux – Bild wählen",
+       "more": "Platz 2: mehr",
+       "icon": null,
+       "picture": "asset:deko-baender-rosette-bordeaux",
+       "off": false
+      },
+      {
+       "title": "Platz 3: leer – Bild wählen",
+       "more": "Platz 3: mehr",
+       "icon": "plus",
+       "picture": null,
+       "off": false
+      }
+     ]
+    },
+    {
+     "key": "Platz hinzufügen",
+     "kind": "button",
+     "label": "Platz hinzufügen",
+     "title": "Platz hinzufügen",
+     "icon": "plus",
+     "word": "Neuer Platz",
+     "text": null,
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    null,
+    {
+     "key": "Abstand und Ausrichtung",
+     "kind": "button",
+     "label": "Abstand und Ausrichtung",
+     "title": "Abstand und Ausrichtung",
+     "icon": "move-horizontal",
+     "word": "Abstand",
+     "text": "Abstand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Form",
+     "kind": "button",
+     "label": "Form",
+     "title": "Form des Bildes",
+     "icon": "frame",
+     "word": "Form",
+     "text": "Form",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Rand",
+     "kind": "colour",
+     "label": "Rand",
+     "title": "Rand",
+     "icon": "square-dashed",
+     "word": "Rand",
+     "text": "Rand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": null,
+     "glyph": null
+    },
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Rand",
+    "Form",
+    "Abstand und Ausrichtung",
+    "Position",
+    "Platz hinzufügen"
+   ],
+   "rest": [
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p34",
+    "key": "Position",
+    "title": "Position",
+    "width": 320,
+    "fields": [
+     {
+      "kind": "heading",
+      "key": "Anordnen",
+      "label": "Anordnen",
+      "title": "Anordnen"
+     },
+     {
+      "kind": "buttons",
+      "key": "Nach vorne",
+      "label": "",
+      "title": "Nach vorne",
+      "columns": 2,
+      "options": [
+       {
+        "value": "0",
+        "text": "Nach vorne",
+        "icon": "arrow-up",
+        "detail": null
+       },
+       {
+        "value": "1",
+        "text": "Ganz nach vorne",
+        "icon": "bring-to-front",
+        "detail": null
+       },
+       {
+        "value": "2",
+        "text": "Nach hinten",
+        "icon": "arrow-down",
+        "detail": null
+       },
+       {
+        "value": "3",
+        "text": "Ganz nach hinten",
+        "icon": "send-to-back",
+        "detail": null
+       }
+      ]
+     },
+     {
+      "kind": "heading",
+      "key": "Ausrichten",
+      "label": "Ausrichten",
+      "title": "Ausrichten"
+     },
+     {
+      "kind": "buttons",
+      "key": "Ausrichten 2",
+      "label": "",
+      "title": "Ausrichten",
+      "columns": 0,
+      "options": [
+       {
+        "value": "0",
+        "text": "Links ausrichten",
+        "icon": "align-start-vertical",
+        "detail": "Links ausrichten"
+       },
+       {
+        "value": "1",
+        "text": "Horizontal zentrieren",
+        "icon": "align-center-vertical",
+        "detail": "Horizontal zentrieren"
+       },
+       {
+        "value": "2",
+        "text": "Rechts ausrichten",
+        "icon": "align-end-vertical",
+        "detail": "Rechts ausrichten"
+       },
+       {
+        "value": "3",
+        "text": "Oben ausrichten",
+        "icon": "align-start-horizontal",
+        "detail": "Oben ausrichten"
+       },
+       {
+        "value": "4",
+        "text": "Vertikal zentrieren",
+        "icon": "align-center-horizontal",
+        "detail": "Vertikal zentrieren"
+       },
+       {
+        "value": "5",
+        "text": "Unten ausrichten",
+        "icon": "align-end-horizontal",
+        "detail": "Unten ausrichten"
+       }
+      ]
+     },
+     {
+      "kind": "heading",
+      "key": "Größe und Position",
+      "label": "Größe und Position",
+      "title": "Größe und Position"
+     },
+     {
+      "kind": "number",
+      "key": "Breite",
+      "label": "Breite",
+      "title": "Breite",
+      "pair": true,
+      "min": 0,
+      "step": 0.5,
+      "digits": 2,
+      "unit": "mm",
+      "max": 100000
+     },
+     {
+      "kind": "number",
+      "key": "Höhe",
+      "label": "Höhe",
+      "title": "Höhe",
+      "pair": true,
+      "min": 0,
+      "step": 0.5,
+      "digits": 2,
+      "unit": "mm",
+      "max": 100000
+     },
+     {
+      "kind": "number",
+      "key": "X",
+      "label": "X",
+      "title": "X",
+      "pair": true,
+      "step": 0.5,
+      "digits": 2,
+      "unit": "mm",
+      "min": -100000,
+      "max": 100000
+     },
+     {
+      "kind": "number",
+      "key": "Y",
+      "label": "Y",
+      "title": "Y",
+      "pair": true,
+      "step": 0.5,
+      "digits": 2,
+      "unit": "mm",
+      "min": -100000,
+      "max": 100000
+     },
+     {
+      "kind": "number",
+      "key": "Drehung",
+      "label": "Drehung",
+      "title": "Drehung",
+      "pair": true,
+      "step": 1,
+      "digits": 1,
+      "unit": "°",
+      "min": -100000,
+      "max": 100000
+     },
+     {
+      "kind": "toggle",
+      "key": "Proportionen beibehalten",
+      "label": "Proportionen beibehalten",
+      "title": "Proportionen beibehalten"
+     }
+    ],
+    "values": {
+     "Nach vorne": null,
+     "Ausrichten 2": null,
+     "Breite": 126,
+     "Höhe": 31.5,
+     "X": 42,
+     "Y": 132.75,
+     "Drehung": 0,
+     "Proportionen beibehalten": false
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  },
+  "Transparenz": {
+   "n": 69,
+   "kind": "strip",
+   "mode": false,
+   "row": [
+    {
+     "key": "Plätze der Bildleiste",
+     "kind": "slots",
+     "label": "Plätze der Bildleiste",
+     "title": "Plätze der Bildleiste",
+     "icon": "ellipsis",
+     "word": "",
+     "text": null,
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "slots": [
+      {
+       "title": "Platz 1: icon-angebot – Bild wählen",
+       "more": "Platz 1: mehr",
+       "icon": null,
+       "picture": "asset:icon-angebot",
+       "off": false
+      },
+      {
+       "title": "Platz 2: deko-baender-rosette-bordeaux – Bild wählen",
+       "more": "Platz 2: mehr",
+       "icon": null,
+       "picture": "asset:deko-baender-rosette-bordeaux",
+       "off": false
+      },
+      {
+       "title": "Platz 3: leer – Bild wählen",
+       "more": "Platz 3: mehr",
+       "icon": "plus",
+       "picture": null,
+       "off": false
+      }
+     ]
+    },
+    {
+     "key": "Platz hinzufügen",
+     "kind": "button",
+     "label": "Platz hinzufügen",
+     "title": "Platz hinzufügen",
+     "icon": "plus",
+     "word": "Neuer Platz",
+     "text": null,
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    null,
+    {
+     "key": "Abstand und Ausrichtung",
+     "kind": "button",
+     "label": "Abstand und Ausrichtung",
+     "title": "Abstand und Ausrichtung",
+     "icon": "move-horizontal",
+     "word": "Abstand",
+     "text": "Abstand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Form",
+     "kind": "button",
+     "label": "Form",
+     "title": "Form des Bildes",
+     "icon": "frame",
+     "word": "Form",
+     "text": "Form",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Rand",
+     "kind": "colour",
+     "label": "Rand",
+     "title": "Rand",
+     "icon": "square-dashed",
+     "word": "Rand",
+     "text": "Rand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": null,
+     "glyph": null
+    },
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Rand",
+    "Form",
+    "Abstand und Ausrichtung",
+    "Position",
+    "Platz hinzufügen"
+   ],
+   "rest": [
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p35",
+    "key": "Transparenz",
+    "title": "Transparenz",
+    "width": 260,
+    "fields": [
+     {
+      "kind": "hint",
+      "key": "100 % ist voll sichtbar, 0 % unsichtbar.",
+      "label": "100 % ist voll sichtbar, 0 % unsichtbar.",
+      "title": "100 % ist voll sichtbar, 0 % unsichtbar."
+     },
+     {
+      "kind": "slider",
+      "key": "Transparenz",
+      "label": "",
+      "title": "Transparenz",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "digits": 0,
+      "unit": "%",
+      "exact": true
+     }
+    ],
+    "values": {
+     "Transparenz": 100
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  }
+ },
+ "pictures": {
+  "asset:icon-angebot": {
+   "png": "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",
+   "scale": 2,
+   "isMask": false
+  },
+  "asset:deko-baender-rosette-bordeaux": {
+   "png": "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",
+   "scale": 2,
+   "isMask": false
+  }
+ }
+}

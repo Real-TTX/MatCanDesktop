@@ -6,6 +6,8 @@ Guidance for working in this repository. What the program is, its map, building,
 
 - **Two copies are never edited here:** `external/MatCan` (the submodule: the editor is that of the server) and `src/MatCanDesktop/MatDesktop`. What the embedded browser needs beside the editor is in `src/MatCanDesktop.Core/Editor/desktop.js`.
 - **What page and program say to each other is `docs/HOST.md` in MatCan** (`window.DtHost` in `desktop.js`, `js/designer.native.js` there): a change begins there, both sides only ever add. The page of an older server knows nothing of it: `desktop.js` then looks at its hidden head, and `EditorBar.WordsOf` has the words. Keep that way.
+- **The row above the design is `OptionRow`, but the editor says what is in it** (`js/designer.options.js` in MatCan): a new control is made there, not here. After a change of it `node tests/e2e/options.mjs --record` writes the rows anew that `OptionRowTests` draws.
+  The generic parts (`MatFormView`, `MatOrders`, `MatPictures`, `MatFreshMenu` …) are in MatDesktop, for MatPixel too: a mistake in them is mended in MatDesign.
 - **The editor speaks the language of the program**, with words of its own (Bilder, Exportieren; never Uploads or Herunterladen). Its texts are in MatCan (`say('…')`, `js/dt-text.*.js`); `node tests/e2e/english.mjs` walks through all of it and reports what is still German.
 - What becomes native next, and what stays a page: `docs/SURFACE.md`.
 - **Nothing lies above the browser:** it is a native view. Menus are windows of their own (`OverlayPopups` stays off).

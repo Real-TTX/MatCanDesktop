@@ -19,6 +19,12 @@ internal interface IBrowser
     /// <summary>The keys go to the page.</summary>
     void TakeFocus();
 
+    /// <summary>The keys go to the window around it.</summary>
+    void GiveFocus();
+
+    /// <summary>A script that counts as the press of a person. Only where the page can do more with one (WebView2: a colour from the screen).</summary>
+    void Press(string script);
+
     /// <summary>A script in the page, for tests/RealWindow: it works in the editor like a person.</summary>
     void Run(string script);
 }

@@ -1,0 +1,2265 @@
+{
+ "row": {
+  "n": 44,
+  "kind": "image",
+  "mode": false,
+  "row": [
+   {
+    "key": "Bild ersetzen",
+    "kind": "button",
+    "label": "Bild ersetzen",
+    "title": "Bild ersetzen",
+    "icon": "replace",
+    "word": "Ersetzen",
+    "text": "Ersetzen",
+    "opens": false,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   },
+   {
+    "key": "Zuschneiden",
+    "kind": "button",
+    "label": "Zuschneiden",
+    "title": "Zuschneiden (Doppelklick)",
+    "icon": "crop",
+    "word": "Zuschneiden",
+    "text": "Zuschneiden",
+    "opens": false,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   },
+   {
+    "key": "Anpassen",
+    "kind": "button",
+    "label": "Anpassen",
+    "title": "Helligkeit, Kontrast, Sättigung, Unschärfe",
+    "icon": "sliders-horizontal",
+    "word": "Anpassen",
+    "text": "Anpassen",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   },
+   {
+    "key": "Form",
+    "kind": "button",
+    "label": "Form",
+    "title": "Form des Bildes",
+    "icon": "frame",
+    "word": "Form",
+    "text": "Form",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   },
+   {
+    "key": "Rand",
+    "kind": "colour",
+    "label": "Rand",
+    "title": "Rand",
+    "icon": "square-dashed",
+    "word": "Rand",
+    "text": "Rand",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false,
+    "value": null,
+    "glyph": null
+   },
+   null,
+   {
+    "key": "Position",
+    "kind": "button",
+    "label": "Position",
+    "title": "Position, Ausrichtung und Ebenen",
+    "icon": "move",
+    "word": "Position",
+    "text": "Position",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   }
+  ],
+  "leave": [
+   "Rand",
+   "Form",
+   "Position",
+   "Anpassen",
+   "Zuschneiden"
+  ],
+  "rest": [
+   {
+    "key": "Ecken",
+    "kind": "button",
+    "label": "Ecken",
+    "title": "Eckenradius",
+    "icon": "square-round-corner",
+    "word": "Ecken",
+    "text": "Ecken",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   },
+   {
+    "key": "Einpassen",
+    "kind": "button",
+    "label": "Einpassen",
+    "title": "Wie das Bild in den Rahmen passt",
+    "icon": "expand",
+    "word": "Einpassen",
+    "text": "Einpassen",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   },
+   {
+    "key": "Spiegeln",
+    "kind": "button",
+    "label": "Spiegeln",
+    "title": "Spiegeln",
+    "icon": "arrow-left-right",
+    "word": "Spiegeln",
+    "text": "Spiegeln",
+    "opens": true,
+    "chevron": true,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   },
+   {
+    "key": "Als Hintergrund festlegen",
+    "kind": "button",
+    "label": "Als Hintergrund festlegen",
+    "title": "Das Bild wird der Hintergrund der Seite",
+    "icon": "image-down",
+    "word": "Als Hintergrund",
+    "text": "Als Hintergrund",
+    "opens": false,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   },
+   {
+    "key": "Transparenz",
+    "kind": "button",
+    "label": "Transparenz",
+    "title": "Transparenz",
+    "icon": "blend",
+    "word": "Transparenz",
+    "text": "Transparenz",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   }
+  ],
+  "form": null,
+  "menu": null
+ },
+ "opened": {
+  "Anpassen": {
+   "n": 45,
+   "kind": "image",
+   "mode": false,
+   "row": [
+    {
+     "key": "Bild ersetzen",
+     "kind": "button",
+     "label": "Bild ersetzen",
+     "title": "Bild ersetzen",
+     "icon": "replace",
+     "word": "Ersetzen",
+     "text": "Ersetzen",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Zuschneiden",
+     "kind": "button",
+     "label": "Zuschneiden",
+     "title": "Zuschneiden (Doppelklick)",
+     "icon": "crop",
+     "word": "Zuschneiden",
+     "text": "Zuschneiden",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Anpassen",
+     "kind": "button",
+     "label": "Anpassen",
+     "title": "Helligkeit, Kontrast, Sättigung, Unschärfe",
+     "icon": "sliders-horizontal",
+     "word": "Anpassen",
+     "text": "Anpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Form",
+     "kind": "button",
+     "label": "Form",
+     "title": "Form des Bildes",
+     "icon": "frame",
+     "word": "Form",
+     "text": "Form",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Rand",
+     "kind": "colour",
+     "label": "Rand",
+     "title": "Rand",
+     "icon": "square-dashed",
+     "word": "Rand",
+     "text": "Rand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": null,
+     "glyph": null
+    },
+    null,
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Rand",
+    "Form",
+    "Position",
+    "Anpassen",
+    "Zuschneiden"
+   ],
+   "rest": [
+    {
+     "key": "Ecken",
+     "kind": "button",
+     "label": "Ecken",
+     "title": "Eckenradius",
+     "icon": "square-round-corner",
+     "word": "Ecken",
+     "text": "Ecken",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Einpassen",
+     "kind": "button",
+     "label": "Einpassen",
+     "title": "Wie das Bild in den Rahmen passt",
+     "icon": "expand",
+     "word": "Einpassen",
+     "text": "Einpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Spiegeln",
+     "kind": "button",
+     "label": "Spiegeln",
+     "title": "Spiegeln",
+     "icon": "arrow-left-right",
+     "word": "Spiegeln",
+     "text": "Spiegeln",
+     "opens": true,
+     "chevron": true,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Als Hintergrund festlegen",
+     "kind": "button",
+     "label": "Als Hintergrund festlegen",
+     "title": "Das Bild wird der Hintergrund der Seite",
+     "icon": "image-down",
+     "word": "Als Hintergrund",
+     "text": "Als Hintergrund",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p23",
+    "key": "Anpassen",
+    "title": "Anpassen",
+    "width": 320,
+    "fields": [
+     {
+      "kind": "heading",
+      "key": "Looks",
+      "label": "Looks",
+      "title": "Looks"
+     },
+     {
+      "kind": "buttons",
+      "key": "Looks 2",
+      "label": "",
+      "title": "Looks",
+      "columns": 0,
+      "options": [
+       {
+        "value": "0",
+        "text": "Original",
+        "icon": null,
+        "detail": null
+       },
+       {
+        "value": "1",
+        "text": "Schwarzweiß",
+        "icon": null,
+        "detail": null
+       },
+       {
+        "value": "2",
+        "text": "Sepia",
+        "icon": null,
+        "detail": null
+       },
+       {
+        "value": "3",
+        "text": "Lebhaft",
+        "icon": null,
+        "detail": null
+       },
+       {
+        "value": "4",
+        "text": "Matt",
+        "icon": null,
+        "detail": null
+       },
+       {
+        "value": "5",
+        "text": "Weich",
+        "icon": null,
+        "detail": null
+       }
+      ]
+     },
+     {
+      "kind": "heading",
+      "key": "Anpassen",
+      "label": "Anpassen",
+      "title": "Anpassen"
+     },
+     {
+      "kind": "slider",
+      "key": "Helligkeit",
+      "label": "Helligkeit",
+      "title": "Helligkeit",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "digits": 0,
+      "unit": "",
+      "exact": true
+     },
+     {
+      "kind": "slider",
+      "key": "Kontrast",
+      "label": "Kontrast",
+      "title": "Kontrast",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "digits": 0,
+      "unit": "",
+      "exact": true
+     },
+     {
+      "kind": "slider",
+      "key": "Sättigung",
+      "label": "Sättigung",
+      "title": "Sättigung",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "digits": 0,
+      "unit": "",
+      "exact": true
+     },
+     {
+      "kind": "slider",
+      "key": "Unschärfe",
+      "label": "Unschärfe",
+      "title": "Unschärfe",
+      "min": 0,
+      "max": 20,
+      "step": 0.5,
+      "digits": 1,
+      "unit": "",
+      "exact": true
+     },
+     {
+      "kind": "toggle",
+      "key": "Schwarzweiß",
+      "label": "Schwarzweiß",
+      "title": "Schwarzweiß"
+     },
+     {
+      "kind": "toggle",
+      "key": "Sepia",
+      "label": "Sepia",
+      "title": "Sepia"
+     },
+     {
+      "kind": "buttons",
+      "key": "Zurücksetzen",
+      "label": "",
+      "title": "Zurücksetzen",
+      "columns": 0,
+      "options": [
+       {
+        "value": "0",
+        "text": "Zurücksetzen",
+        "icon": "rotate-ccw",
+        "detail": null
+       }
+      ]
+     },
+     {
+      "kind": "hint",
+      "key": "Die Anpassungen gelten nur hier, das Original bleibt unverändert.",
+      "label": "Die Anpassungen gelten nur hier, das Original bleibt unverändert.",
+      "title": "Die Anpassungen gelten nur hier, das Original bleibt unverändert."
+     }
+    ],
+    "values": {
+     "Looks 2": null,
+     "Helligkeit": 0,
+     "Kontrast": 0,
+     "Sättigung": 0,
+     "Unschärfe": 0,
+     "Schwarzweiß": false,
+     "Sepia": false,
+     "Zurücksetzen": null
+    },
+    "hidden": [],
+    "off": [
+     "Zurücksetzen"
+    ]
+   },
+   "menu": null
+  },
+  "Form": {
+   "n": 47,
+   "kind": "image",
+   "mode": false,
+   "row": [
+    {
+     "key": "Bild ersetzen",
+     "kind": "button",
+     "label": "Bild ersetzen",
+     "title": "Bild ersetzen",
+     "icon": "replace",
+     "word": "Ersetzen",
+     "text": "Ersetzen",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Zuschneiden",
+     "kind": "button",
+     "label": "Zuschneiden",
+     "title": "Zuschneiden (Doppelklick)",
+     "icon": "crop",
+     "word": "Zuschneiden",
+     "text": "Zuschneiden",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Anpassen",
+     "kind": "button",
+     "label": "Anpassen",
+     "title": "Helligkeit, Kontrast, Sättigung, Unschärfe",
+     "icon": "sliders-horizontal",
+     "word": "Anpassen",
+     "text": "Anpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Form",
+     "kind": "button",
+     "label": "Form",
+     "title": "Form des Bildes",
+     "icon": "frame",
+     "word": "Form",
+     "text": "Form",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Rand",
+     "kind": "colour",
+     "label": "Rand",
+     "title": "Rand",
+     "icon": "square-dashed",
+     "word": "Rand",
+     "text": "Rand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": null,
+     "glyph": null
+    },
+    null,
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Rand",
+    "Form",
+    "Position",
+    "Anpassen",
+    "Zuschneiden"
+   ],
+   "rest": [
+    {
+     "key": "Ecken",
+     "kind": "button",
+     "label": "Ecken",
+     "title": "Eckenradius",
+     "icon": "square-round-corner",
+     "word": "Ecken",
+     "text": "Ecken",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Einpassen",
+     "kind": "button",
+     "label": "Einpassen",
+     "title": "Wie das Bild in den Rahmen passt",
+     "icon": "expand",
+     "word": "Einpassen",
+     "text": "Einpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Spiegeln",
+     "kind": "button",
+     "label": "Spiegeln",
+     "title": "Spiegeln",
+     "icon": "arrow-left-right",
+     "word": "Spiegeln",
+     "text": "Spiegeln",
+     "opens": true,
+     "chevron": true,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Als Hintergrund festlegen",
+     "kind": "button",
+     "label": "Als Hintergrund festlegen",
+     "title": "Das Bild wird der Hintergrund der Seite",
+     "icon": "image-down",
+     "word": "Als Hintergrund",
+     "text": "Als Hintergrund",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p24",
+    "key": "Form",
+    "title": "Form",
+    "width": 300,
+    "fields": [
+     {
+      "kind": "tiles",
+      "key": "Masken",
+      "label": "",
+      "title": "Masken",
+      "columns": 4,
+      "options": [
+       {
+        "value": "none",
+        "text": "Keine",
+        "outline": "M3,3h18v18h-18v-18Z"
+       },
+       {
+        "value": "rounded",
+        "text": "Abgerundet",
+        "outline": "M8,5h8a5,5 0 0 1 5,5v4a5,5 0 0 1 -5,5h-8a5,5 0 0 1 -5,-5v-4a5,5 0 0 1 5,-5Z"
+       },
+       {
+        "value": "circle",
+        "text": "Kreis",
+        "outline": "M3,12a9,9 0 1 1 18,0a9,9 0 1 1 -18,0Z"
+       },
+       {
+        "value": "heart",
+        "text": "Herz",
+        "outline": "M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"
+       },
+       {
+        "value": "star",
+        "text": "Stern",
+        "outline": "M12,2L14.65,8.36L21.51,8.91L16.28,13.39L17.88,20.09L12,16.5L6.12,20.09L7.72,13.39L2.49,8.91L9.35,8.36Z"
+       },
+       {
+        "value": "hexagon",
+        "text": "Sechseck",
+        "outline": "M12,2L21,7L21,17L12,22L3,17L3,7Z"
+       },
+       {
+        "value": "triangle",
+        "text": "Dreieck",
+        "outline": "M12,3L22,21L2,21Z"
+       }
+      ]
+     }
+    ],
+    "values": {
+     "Masken": "none"
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  },
+  "Rand": {
+   "n": 49,
+   "kind": "image",
+   "mode": false,
+   "row": [
+    {
+     "key": "Bild ersetzen",
+     "kind": "button",
+     "label": "Bild ersetzen",
+     "title": "Bild ersetzen",
+     "icon": "replace",
+     "word": "Ersetzen",
+     "text": "Ersetzen",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Zuschneiden",
+     "kind": "button",
+     "label": "Zuschneiden",
+     "title": "Zuschneiden (Doppelklick)",
+     "icon": "crop",
+     "word": "Zuschneiden",
+     "text": "Zuschneiden",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Anpassen",
+     "kind": "button",
+     "label": "Anpassen",
+     "title": "Helligkeit, Kontrast, Sättigung, Unschärfe",
+     "icon": "sliders-horizontal",
+     "word": "Anpassen",
+     "text": "Anpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Form",
+     "kind": "button",
+     "label": "Form",
+     "title": "Form des Bildes",
+     "icon": "frame",
+     "word": "Form",
+     "text": "Form",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Rand",
+     "kind": "colour",
+     "label": "Rand",
+     "title": "Rand",
+     "icon": "square-dashed",
+     "word": "Rand",
+     "text": "Rand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": null,
+     "glyph": null
+    },
+    null,
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Rand",
+    "Form",
+    "Position",
+    "Anpassen",
+    "Zuschneiden"
+   ],
+   "rest": [
+    {
+     "key": "Ecken",
+     "kind": "button",
+     "label": "Ecken",
+     "title": "Eckenradius",
+     "icon": "square-round-corner",
+     "word": "Ecken",
+     "text": "Ecken",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Einpassen",
+     "kind": "button",
+     "label": "Einpassen",
+     "title": "Wie das Bild in den Rahmen passt",
+     "icon": "expand",
+     "word": "Einpassen",
+     "text": "Einpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Spiegeln",
+     "kind": "button",
+     "label": "Spiegeln",
+     "title": "Spiegeln",
+     "icon": "arrow-left-right",
+     "word": "Spiegeln",
+     "text": "Spiegeln",
+     "opens": true,
+     "chevron": true,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Als Hintergrund festlegen",
+     "kind": "button",
+     "label": "Als Hintergrund festlegen",
+     "title": "Das Bild wird der Hintergrund der Seite",
+     "icon": "image-down",
+     "word": "Als Hintergrund",
+     "text": "Als Hintergrund",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p25",
+    "key": "Rand",
+    "title": "Rand",
+    "width": 300,
+    "fields": [
+     {
+      "kind": "colour",
+      "key": "Randfarbe",
+      "label": "Farbe",
+      "title": "Randfarbe",
+      "none": "Kein Rand",
+      "sets": [
+       {
+        "text": "Dokumentfarben",
+        "colors": [
+         "#ffffff",
+         "#000000",
+         "#1fb3d6"
+        ]
+       },
+       {
+        "text": "Standardfarben",
+        "colors": [
+         "#000000",
+         "#374151",
+         "#6b7280",
+         "#9ca3af",
+         "#d1d5db",
+         "#ffffff",
+         "#7f1d1d",
+         "#e5484d",
+         "#f97316",
+         "#f5a524",
+         "#facc15",
+         "#a3e635",
+         "#2e9d5b",
+         "#14532d",
+         "#0d9488",
+         "#1fb3d6",
+         "#2f86f6",
+         "#1e3a8a",
+         "#6d28d9",
+         "#a855f7",
+         "#db2777",
+         "#f472b6",
+         "#78350f",
+         "#a16207",
+         "#fde68a",
+         "#bbf7d0",
+         "#bae6fd",
+         "#c7d2fe",
+         "#fbcfe8",
+         "#fff7ed"
+        ]
+       }
+      ],
+      "gradients": null,
+      "takes": true
+     },
+     {
+      "kind": "slider",
+      "key": "Randstärke",
+      "label": "Stärke",
+      "title": "Randstärke",
+      "min": 0,
+      "max": 24,
+      "step": 0.5,
+      "digits": 1,
+      "unit": "pt",
+      "exact": true
+     }
+    ],
+    "values": {
+     "Randfarbe": null,
+     "Randstärke": 0
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  },
+  "Position": {
+   "n": 51,
+   "kind": "image",
+   "mode": false,
+   "row": [
+    {
+     "key": "Bild ersetzen",
+     "kind": "button",
+     "label": "Bild ersetzen",
+     "title": "Bild ersetzen",
+     "icon": "replace",
+     "word": "Ersetzen",
+     "text": "Ersetzen",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Zuschneiden",
+     "kind": "button",
+     "label": "Zuschneiden",
+     "title": "Zuschneiden (Doppelklick)",
+     "icon": "crop",
+     "word": "Zuschneiden",
+     "text": "Zuschneiden",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Anpassen",
+     "kind": "button",
+     "label": "Anpassen",
+     "title": "Helligkeit, Kontrast, Sättigung, Unschärfe",
+     "icon": "sliders-horizontal",
+     "word": "Anpassen",
+     "text": "Anpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Form",
+     "kind": "button",
+     "label": "Form",
+     "title": "Form des Bildes",
+     "icon": "frame",
+     "word": "Form",
+     "text": "Form",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Rand",
+     "kind": "colour",
+     "label": "Rand",
+     "title": "Rand",
+     "icon": "square-dashed",
+     "word": "Rand",
+     "text": "Rand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": null,
+     "glyph": null
+    },
+    null,
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Rand",
+    "Form",
+    "Position",
+    "Anpassen",
+    "Zuschneiden"
+   ],
+   "rest": [
+    {
+     "key": "Ecken",
+     "kind": "button",
+     "label": "Ecken",
+     "title": "Eckenradius",
+     "icon": "square-round-corner",
+     "word": "Ecken",
+     "text": "Ecken",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Einpassen",
+     "kind": "button",
+     "label": "Einpassen",
+     "title": "Wie das Bild in den Rahmen passt",
+     "icon": "expand",
+     "word": "Einpassen",
+     "text": "Einpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Spiegeln",
+     "kind": "button",
+     "label": "Spiegeln",
+     "title": "Spiegeln",
+     "icon": "arrow-left-right",
+     "word": "Spiegeln",
+     "text": "Spiegeln",
+     "opens": true,
+     "chevron": true,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Als Hintergrund festlegen",
+     "kind": "button",
+     "label": "Als Hintergrund festlegen",
+     "title": "Das Bild wird der Hintergrund der Seite",
+     "icon": "image-down",
+     "word": "Als Hintergrund",
+     "text": "Als Hintergrund",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p26",
+    "key": "Position",
+    "title": "Position",
+    "width": 320,
+    "fields": [
+     {
+      "kind": "heading",
+      "key": "Anordnen",
+      "label": "Anordnen",
+      "title": "Anordnen"
+     },
+     {
+      "kind": "buttons",
+      "key": "Nach vorne",
+      "label": "",
+      "title": "Nach vorne",
+      "columns": 2,
+      "options": [
+       {
+        "value": "0",
+        "text": "Nach vorne",
+        "icon": "arrow-up",
+        "detail": null
+       },
+       {
+        "value": "1",
+        "text": "Ganz nach vorne",
+        "icon": "bring-to-front",
+        "detail": null
+       },
+       {
+        "value": "2",
+        "text": "Nach hinten",
+        "icon": "arrow-down",
+        "detail": null
+       },
+       {
+        "value": "3",
+        "text": "Ganz nach hinten",
+        "icon": "send-to-back",
+        "detail": null
+       }
+      ]
+     },
+     {
+      "kind": "heading",
+      "key": "Ausrichten",
+      "label": "Ausrichten",
+      "title": "Ausrichten"
+     },
+     {
+      "kind": "buttons",
+      "key": "Ausrichten 2",
+      "label": "",
+      "title": "Ausrichten",
+      "columns": 0,
+      "options": [
+       {
+        "value": "0",
+        "text": "Links ausrichten",
+        "icon": "align-start-vertical",
+        "detail": "Links ausrichten"
+       },
+       {
+        "value": "1",
+        "text": "Horizontal zentrieren",
+        "icon": "align-center-vertical",
+        "detail": "Horizontal zentrieren"
+       },
+       {
+        "value": "2",
+        "text": "Rechts ausrichten",
+        "icon": "align-end-vertical",
+        "detail": "Rechts ausrichten"
+       },
+       {
+        "value": "3",
+        "text": "Oben ausrichten",
+        "icon": "align-start-horizontal",
+        "detail": "Oben ausrichten"
+       },
+       {
+        "value": "4",
+        "text": "Vertikal zentrieren",
+        "icon": "align-center-horizontal",
+        "detail": "Vertikal zentrieren"
+       },
+       {
+        "value": "5",
+        "text": "Unten ausrichten",
+        "icon": "align-end-horizontal",
+        "detail": "Unten ausrichten"
+       }
+      ]
+     },
+     {
+      "kind": "heading",
+      "key": "Größe und Position",
+      "label": "Größe und Position",
+      "title": "Größe und Position"
+     },
+     {
+      "kind": "number",
+      "key": "Breite",
+      "label": "Breite",
+      "title": "Breite",
+      "pair": true,
+      "min": 0,
+      "step": 0.5,
+      "digits": 2,
+      "unit": "mm",
+      "max": 100000
+     },
+     {
+      "kind": "number",
+      "key": "Höhe",
+      "label": "Höhe",
+      "title": "Höhe",
+      "pair": true,
+      "min": 0,
+      "step": 0.5,
+      "digits": 2,
+      "unit": "mm",
+      "max": 100000
+     },
+     {
+      "kind": "number",
+      "key": "X",
+      "label": "X",
+      "title": "X",
+      "pair": true,
+      "step": 0.5,
+      "digits": 2,
+      "unit": "mm",
+      "min": -100000,
+      "max": 100000
+     },
+     {
+      "kind": "number",
+      "key": "Y",
+      "label": "Y",
+      "title": "Y",
+      "pair": true,
+      "step": 0.5,
+      "digits": 2,
+      "unit": "mm",
+      "min": -100000,
+      "max": 100000
+     },
+     {
+      "kind": "number",
+      "key": "Drehung",
+      "label": "Drehung",
+      "title": "Drehung",
+      "pair": true,
+      "step": 1,
+      "digits": 1,
+      "unit": "°",
+      "min": -100000,
+      "max": 100000
+     },
+     {
+      "kind": "toggle",
+      "key": "Proportionen beibehalten",
+      "label": "Proportionen beibehalten",
+      "title": "Proportionen beibehalten"
+     }
+    ],
+    "values": {
+     "Nach vorne": null,
+     "Ausrichten 2": null,
+     "Breite": 63,
+     "Höhe": 63,
+     "X": 73.5,
+     "Y": 117,
+     "Drehung": 0,
+     "Proportionen beibehalten": false
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  },
+  "Ecken": {
+   "n": 53,
+   "kind": "image",
+   "mode": false,
+   "row": [
+    {
+     "key": "Bild ersetzen",
+     "kind": "button",
+     "label": "Bild ersetzen",
+     "title": "Bild ersetzen",
+     "icon": "replace",
+     "word": "Ersetzen",
+     "text": "Ersetzen",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Zuschneiden",
+     "kind": "button",
+     "label": "Zuschneiden",
+     "title": "Zuschneiden (Doppelklick)",
+     "icon": "crop",
+     "word": "Zuschneiden",
+     "text": "Zuschneiden",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Anpassen",
+     "kind": "button",
+     "label": "Anpassen",
+     "title": "Helligkeit, Kontrast, Sättigung, Unschärfe",
+     "icon": "sliders-horizontal",
+     "word": "Anpassen",
+     "text": "Anpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Form",
+     "kind": "button",
+     "label": "Form",
+     "title": "Form des Bildes",
+     "icon": "frame",
+     "word": "Form",
+     "text": "Form",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Rand",
+     "kind": "colour",
+     "label": "Rand",
+     "title": "Rand",
+     "icon": "square-dashed",
+     "word": "Rand",
+     "text": "Rand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": null,
+     "glyph": null
+    },
+    null,
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Rand",
+    "Form",
+    "Position",
+    "Anpassen",
+    "Zuschneiden"
+   ],
+   "rest": [
+    {
+     "key": "Ecken",
+     "kind": "button",
+     "label": "Ecken",
+     "title": "Eckenradius",
+     "icon": "square-round-corner",
+     "word": "Ecken",
+     "text": "Ecken",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Einpassen",
+     "kind": "button",
+     "label": "Einpassen",
+     "title": "Wie das Bild in den Rahmen passt",
+     "icon": "expand",
+     "word": "Einpassen",
+     "text": "Einpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Spiegeln",
+     "kind": "button",
+     "label": "Spiegeln",
+     "title": "Spiegeln",
+     "icon": "arrow-left-right",
+     "word": "Spiegeln",
+     "text": "Spiegeln",
+     "opens": true,
+     "chevron": true,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Als Hintergrund festlegen",
+     "kind": "button",
+     "label": "Als Hintergrund festlegen",
+     "title": "Das Bild wird der Hintergrund der Seite",
+     "icon": "image-down",
+     "word": "Als Hintergrund",
+     "text": "Als Hintergrund",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p27",
+    "key": "Ecken",
+    "title": "Ecken",
+    "width": 260,
+    "fields": [
+     {
+      "kind": "slider",
+      "key": "Eckenradius",
+      "label": "",
+      "title": "Eckenradius",
+      "min": 0,
+      "max": 31.5,
+      "step": 0.5,
+      "digits": 1,
+      "unit": "mm",
+      "exact": true
+     }
+    ],
+    "values": {
+     "Eckenradius": 0
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  },
+  "Einpassen": {
+   "n": 55,
+   "kind": "image",
+   "mode": false,
+   "row": [
+    {
+     "key": "Bild ersetzen",
+     "kind": "button",
+     "label": "Bild ersetzen",
+     "title": "Bild ersetzen",
+     "icon": "replace",
+     "word": "Ersetzen",
+     "text": "Ersetzen",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Zuschneiden",
+     "kind": "button",
+     "label": "Zuschneiden",
+     "title": "Zuschneiden (Doppelklick)",
+     "icon": "crop",
+     "word": "Zuschneiden",
+     "text": "Zuschneiden",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Anpassen",
+     "kind": "button",
+     "label": "Anpassen",
+     "title": "Helligkeit, Kontrast, Sättigung, Unschärfe",
+     "icon": "sliders-horizontal",
+     "word": "Anpassen",
+     "text": "Anpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Form",
+     "kind": "button",
+     "label": "Form",
+     "title": "Form des Bildes",
+     "icon": "frame",
+     "word": "Form",
+     "text": "Form",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Rand",
+     "kind": "colour",
+     "label": "Rand",
+     "title": "Rand",
+     "icon": "square-dashed",
+     "word": "Rand",
+     "text": "Rand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": null,
+     "glyph": null
+    },
+    null,
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Rand",
+    "Form",
+    "Position",
+    "Anpassen",
+    "Zuschneiden"
+   ],
+   "rest": [
+    {
+     "key": "Ecken",
+     "kind": "button",
+     "label": "Ecken",
+     "title": "Eckenradius",
+     "icon": "square-round-corner",
+     "word": "Ecken",
+     "text": "Ecken",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Einpassen",
+     "kind": "button",
+     "label": "Einpassen",
+     "title": "Wie das Bild in den Rahmen passt",
+     "icon": "expand",
+     "word": "Einpassen",
+     "text": "Einpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Spiegeln",
+     "kind": "button",
+     "label": "Spiegeln",
+     "title": "Spiegeln",
+     "icon": "arrow-left-right",
+     "word": "Spiegeln",
+     "text": "Spiegeln",
+     "opens": true,
+     "chevron": true,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Als Hintergrund festlegen",
+     "kind": "button",
+     "label": "Als Hintergrund festlegen",
+     "title": "Das Bild wird der Hintergrund der Seite",
+     "icon": "image-down",
+     "word": "Als Hintergrund",
+     "text": "Als Hintergrund",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p28",
+    "key": "Einpassen",
+    "title": "Einpassen",
+    "width": 280,
+    "fields": [
+     {
+      "kind": "choice",
+      "key": "Einpassen",
+      "label": "Das Bild im Rahmen",
+      "title": "Einpassen",
+      "options": [
+       {
+        "value": "contain",
+        "text": "Ganz zeigen"
+       },
+       {
+        "value": "cover",
+        "text": "Füllen"
+       },
+       {
+        "value": "fill",
+        "text": "Strecken"
+       }
+      ]
+     }
+    ],
+    "values": {
+     "Einpassen": "contain"
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  },
+  "Spiegeln": {
+   "n": 57,
+   "kind": "image",
+   "mode": false,
+   "row": [
+    {
+     "key": "Bild ersetzen",
+     "kind": "button",
+     "label": "Bild ersetzen",
+     "title": "Bild ersetzen",
+     "icon": "replace",
+     "word": "Ersetzen",
+     "text": "Ersetzen",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Zuschneiden",
+     "kind": "button",
+     "label": "Zuschneiden",
+     "title": "Zuschneiden (Doppelklick)",
+     "icon": "crop",
+     "word": "Zuschneiden",
+     "text": "Zuschneiden",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Anpassen",
+     "kind": "button",
+     "label": "Anpassen",
+     "title": "Helligkeit, Kontrast, Sättigung, Unschärfe",
+     "icon": "sliders-horizontal",
+     "word": "Anpassen",
+     "text": "Anpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Form",
+     "kind": "button",
+     "label": "Form",
+     "title": "Form des Bildes",
+     "icon": "frame",
+     "word": "Form",
+     "text": "Form",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Rand",
+     "kind": "colour",
+     "label": "Rand",
+     "title": "Rand",
+     "icon": "square-dashed",
+     "word": "Rand",
+     "text": "Rand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": null,
+     "glyph": null
+    },
+    null,
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Rand",
+    "Form",
+    "Position",
+    "Anpassen",
+    "Zuschneiden"
+   ],
+   "rest": [
+    {
+     "key": "Ecken",
+     "kind": "button",
+     "label": "Ecken",
+     "title": "Eckenradius",
+     "icon": "square-round-corner",
+     "word": "Ecken",
+     "text": "Ecken",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Einpassen",
+     "kind": "button",
+     "label": "Einpassen",
+     "title": "Wie das Bild in den Rahmen passt",
+     "icon": "expand",
+     "word": "Einpassen",
+     "text": "Einpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Spiegeln",
+     "kind": "button",
+     "label": "Spiegeln",
+     "title": "Spiegeln",
+     "icon": "arrow-left-right",
+     "word": "Spiegeln",
+     "text": "Spiegeln",
+     "opens": true,
+     "chevron": true,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Als Hintergrund festlegen",
+     "kind": "button",
+     "label": "Als Hintergrund festlegen",
+     "title": "Das Bild wird der Hintergrund der Seite",
+     "icon": "image-down",
+     "word": "Als Hintergrund",
+     "text": "Als Hintergrund",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": null,
+   "menu": {
+    "id": "m29",
+    "key": "Spiegeln",
+    "items": [
+     {
+      "label": "Horizontal spiegeln",
+      "header": false,
+      "icon": "arrow-left-right",
+      "checked": false,
+      "disabled": false,
+      "reason": null,
+      "danger": false,
+      "items": null
+     },
+     {
+      "label": "Vertikal spiegeln",
+      "header": false,
+      "icon": "arrow-up-down",
+      "checked": false,
+      "disabled": false,
+      "reason": null,
+      "danger": false,
+      "items": null
+     }
+    ]
+   }
+  },
+  "Transparenz": {
+   "n": 59,
+   "kind": "image",
+   "mode": false,
+   "row": [
+    {
+     "key": "Bild ersetzen",
+     "kind": "button",
+     "label": "Bild ersetzen",
+     "title": "Bild ersetzen",
+     "icon": "replace",
+     "word": "Ersetzen",
+     "text": "Ersetzen",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Zuschneiden",
+     "kind": "button",
+     "label": "Zuschneiden",
+     "title": "Zuschneiden (Doppelklick)",
+     "icon": "crop",
+     "word": "Zuschneiden",
+     "text": "Zuschneiden",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Anpassen",
+     "kind": "button",
+     "label": "Anpassen",
+     "title": "Helligkeit, Kontrast, Sättigung, Unschärfe",
+     "icon": "sliders-horizontal",
+     "word": "Anpassen",
+     "text": "Anpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Form",
+     "kind": "button",
+     "label": "Form",
+     "title": "Form des Bildes",
+     "icon": "frame",
+     "word": "Form",
+     "text": "Form",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Rand",
+     "kind": "colour",
+     "label": "Rand",
+     "title": "Rand",
+     "icon": "square-dashed",
+     "word": "Rand",
+     "text": "Rand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": null,
+     "glyph": null
+    },
+    null,
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Rand",
+    "Form",
+    "Position",
+    "Anpassen",
+    "Zuschneiden"
+   ],
+   "rest": [
+    {
+     "key": "Ecken",
+     "kind": "button",
+     "label": "Ecken",
+     "title": "Eckenradius",
+     "icon": "square-round-corner",
+     "word": "Ecken",
+     "text": "Ecken",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Einpassen",
+     "kind": "button",
+     "label": "Einpassen",
+     "title": "Wie das Bild in den Rahmen passt",
+     "icon": "expand",
+     "word": "Einpassen",
+     "text": "Einpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Spiegeln",
+     "kind": "button",
+     "label": "Spiegeln",
+     "title": "Spiegeln",
+     "icon": "arrow-left-right",
+     "word": "Spiegeln",
+     "text": "Spiegeln",
+     "opens": true,
+     "chevron": true,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Als Hintergrund festlegen",
+     "kind": "button",
+     "label": "Als Hintergrund festlegen",
+     "title": "Das Bild wird der Hintergrund der Seite",
+     "icon": "image-down",
+     "word": "Als Hintergrund",
+     "text": "Als Hintergrund",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p30",
+    "key": "Transparenz",
+    "title": "Transparenz",
+    "width": 260,
+    "fields": [
+     {
+      "kind": "hint",
+      "key": "100 % ist voll sichtbar, 0 % unsichtbar.",
+      "label": "100 % ist voll sichtbar, 0 % unsichtbar.",
+      "title": "100 % ist voll sichtbar, 0 % unsichtbar."
+     },
+     {
+      "kind": "slider",
+      "key": "Transparenz",
+      "label": "",
+      "title": "Transparenz",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "digits": 0,
+      "unit": "%",
+      "exact": true
+     }
+    ],
+    "values": {
+     "Transparenz": 100
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  }
+ },
+ "pictures": {}
+}

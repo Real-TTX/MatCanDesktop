@@ -70,6 +70,13 @@ internal sealed class WebView2Browser : NativeControlHost, IBrowser
 
     public void TakeFocus() => _controller?.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
 
+    public void GiveFocus()
+    {
+        if (_topLevel?.TryGetPlatformHandle() is { } window) SetFocus(window.Handle);
+    }
+
+    public void Press(string script) => _ = _controller?.CoreWebView2.CallDevToolsProtocolMethodAsync("Runtime.evaluate", System.Text.Json.JsonSerializer.Serialize(new { expression = script, userGesture = true }));
+
     public void Run(string script) => _ = _controller?.CoreWebView2.ExecuteScriptAsync(script);
 
     /// <summary>Before a page has drawn anything it is as light or as dark as the window.</summary>
@@ -128,6 +135,9 @@ internal sealed class WebView2Browser : NativeControlHost, IBrowser
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr CreateWindowEx(int exStyle, string className, string windowName, int style, int x, int y, int width, int height, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr param);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SetFocus(IntPtr hwnd);
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

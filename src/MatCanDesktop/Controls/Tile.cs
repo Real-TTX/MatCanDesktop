@@ -35,7 +35,7 @@ internal sealed class Tile : Button
         var foot = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(12, 9, 6, 9), Children = { words } };
         if (menu is not null)
         {
-            var flyout = new FreshMenu(menu) { Placement = PlacementMode.BottomEdgeAlignedRight };
+            var flyout = new MatFreshMenu(menu) { Placement = PlacementMode.BottomEdgeAlignedRight };
             var more = Ui.IconButton("more-horizontal", T("Aktionen", "Actions"));
             more.Flyout = flyout;
             Grid.SetColumn(more, 1);

@@ -12,6 +12,12 @@ internal sealed class EditorView(string dataFolder) : Panel
     /// <summary>The keys belong to the design again, after something of the window was pressed.</summary>
     public void TakeFocus() => _browser?.TakeFocus();
 
+    /// <summary>The keys belong to the window: something of it has opened.</summary>
+    public void GiveFocus() => _browser?.GiveFocus();
+
+    /// <summary>A script the page takes for the press of a person.</summary>
+    public void Press(string script) => _browser?.Press(script);
+
     public async Task OpenAsync(Uri address)
     {
         Children.RemoveAll(Children.OfType<MatEmptyState>().ToList());

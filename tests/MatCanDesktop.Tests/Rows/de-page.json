@@ -1,0 +1,603 @@
+{
+ "row": {
+  "n": 0,
+  "kind": "page",
+  "mode": false,
+  "row": [
+   {
+    "key": "Hintergrundfarbe",
+    "kind": "colour",
+    "label": "Hintergrundfarbe",
+    "title": "Hintergrundfarbe",
+    "icon": "palette",
+    "word": "Hintergrund",
+    "text": "Hintergrund",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false,
+    "value": "#ffffff",
+    "glyph": null
+   },
+   {
+    "key": "Hintergrundbild",
+    "kind": "button",
+    "label": "Hintergrundbild",
+    "title": "Hintergrundbild wählen",
+    "icon": "image",
+    "word": "Bild",
+    "text": "Bild",
+    "opens": false,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   },
+   {
+    "key": "Hintergrundbild entfernen",
+    "kind": "button",
+    "label": "Hintergrundbild entfernen",
+    "title": "Hintergrundbild entfernen",
+    "icon": "x",
+    "word": "Bild entfernen",
+    "text": "Bild entfernen",
+    "opens": false,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": true,
+    "main": false
+   },
+   {
+    "key": "Einpassen",
+    "kind": "button",
+    "label": "Einpassen",
+    "title": "Hintergrundbild einpassen",
+    "icon": "expand",
+    "word": "Einpassen",
+    "text": "Einpassen",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": true,
+    "main": false
+   },
+   null,
+   {
+    "key": "Falz (Klappkarte)",
+    "kind": "button",
+    "label": "Falz (Klappkarte)",
+    "title": "Klappkarte: Falzlinie und Rand als Hilfslinien einblenden",
+    "icon": "layout-template",
+    "word": "Falz",
+    "text": "Falz",
+    "opens": true,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   },
+   {
+    "key": "Größe ändern",
+    "kind": "button",
+    "label": "Größe ändern",
+    "title": "Format der Seite ändern",
+    "icon": "scaling",
+    "word": "Größe ändern",
+    "text": "Größe ändern",
+    "opens": false,
+    "chevron": false,
+    "on": null,
+    "off": false,
+    "hidden": false,
+    "main": false
+   }
+  ],
+  "leave": [
+   "Einpassen",
+   "Hintergrundbild entfernen",
+   "Falz (Klappkarte)",
+   "Hintergrundbild",
+   "Größe ändern"
+  ],
+  "rest": [],
+  "form": null,
+  "menu": null
+ },
+ "opened": {
+  "Hintergrundfarbe": {
+   "n": 1,
+   "kind": "page",
+   "mode": false,
+   "row": [
+    {
+     "key": "Hintergrundfarbe",
+     "kind": "colour",
+     "label": "Hintergrundfarbe",
+     "title": "Hintergrundfarbe",
+     "icon": "palette",
+     "word": "Hintergrund",
+     "text": "Hintergrund",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": "#ffffff",
+     "glyph": null
+    },
+    {
+     "key": "Hintergrundbild",
+     "kind": "button",
+     "label": "Hintergrundbild",
+     "title": "Hintergrundbild wählen",
+     "icon": "image",
+     "word": "Bild",
+     "text": "Bild",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Hintergrundbild entfernen",
+     "kind": "button",
+     "label": "Hintergrundbild entfernen",
+     "title": "Hintergrundbild entfernen",
+     "icon": "x",
+     "word": "Bild entfernen",
+     "text": "Bild entfernen",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": true,
+     "main": false
+    },
+    {
+     "key": "Einpassen",
+     "kind": "button",
+     "label": "Einpassen",
+     "title": "Hintergrundbild einpassen",
+     "icon": "expand",
+     "word": "Einpassen",
+     "text": "Einpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": true,
+     "main": false
+    },
+    null,
+    {
+     "key": "Falz (Klappkarte)",
+     "kind": "button",
+     "label": "Falz (Klappkarte)",
+     "title": "Klappkarte: Falzlinie und Rand als Hilfslinien einblenden",
+     "icon": "layout-template",
+     "word": "Falz",
+     "text": "Falz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Größe ändern",
+     "kind": "button",
+     "label": "Größe ändern",
+     "title": "Format der Seite ändern",
+     "icon": "scaling",
+     "word": "Größe ändern",
+     "text": "Größe ändern",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Einpassen",
+    "Hintergrundbild entfernen",
+    "Falz (Klappkarte)",
+    "Hintergrundbild",
+    "Größe ändern"
+   ],
+   "rest": [],
+   "form": {
+    "id": "p1",
+    "key": "Hintergrundfarbe",
+    "title": "Hintergrundfarbe",
+    "width": 296,
+    "fields": [
+     {
+      "kind": "paint",
+      "key": "Hintergrundfarbe",
+      "label": "",
+      "title": "Hintergrundfarbe",
+      "none": null,
+      "sets": [
+       {
+        "text": "Dokumentfarben",
+        "colors": [
+         "#ffffff",
+         "#000000",
+         "#1fb3d6"
+        ]
+       },
+       {
+        "text": "Standardfarben",
+        "colors": [
+         "#000000",
+         "#374151",
+         "#6b7280",
+         "#9ca3af",
+         "#d1d5db",
+         "#ffffff",
+         "#7f1d1d",
+         "#e5484d",
+         "#f97316",
+         "#f5a524",
+         "#facc15",
+         "#a3e635",
+         "#2e9d5b",
+         "#14532d",
+         "#0d9488",
+         "#1fb3d6",
+         "#2f86f6",
+         "#1e3a8a",
+         "#6d28d9",
+         "#a855f7",
+         "#db2777",
+         "#f472b6",
+         "#78350f",
+         "#a16207",
+         "#fde68a",
+         "#bbf7d0",
+         "#bae6fd",
+         "#c7d2fe",
+         "#fbcfe8",
+         "#fff7ed"
+        ]
+       }
+      ],
+      "gradients": [
+       {
+        "text": "Sonnenuntergang",
+        "angle": 90,
+        "stops": [
+         {
+          "offset": 0,
+          "color": "#ff7e5f"
+         },
+         {
+          "offset": 1,
+          "color": "#feb47b"
+         }
+        ]
+       },
+       {
+        "text": "Ozean",
+        "angle": 180,
+        "stops": [
+         {
+          "offset": 0,
+          "color": "#1fb3d6"
+         },
+         {
+          "offset": 1,
+          "color": "#1e3a8a"
+         }
+        ]
+       },
+       {
+        "text": "Wald",
+        "angle": 160,
+        "stops": [
+         {
+          "offset": 0,
+          "color": "#2e9d5b"
+         },
+         {
+          "offset": 1,
+          "color": "#14532d"
+         }
+        ]
+       },
+       {
+        "text": "Himbeere",
+        "angle": 135,
+        "stops": [
+         {
+          "offset": 0,
+          "color": "#f472b6"
+         },
+         {
+          "offset": 1,
+          "color": "#db2777"
+         }
+        ]
+       },
+       {
+        "text": "Nacht",
+        "angle": 180,
+        "stops": [
+         {
+          "offset": 0,
+          "color": "#1e3a8a"
+         },
+         {
+          "offset": 1,
+          "color": "#111827"
+         }
+        ]
+       },
+       {
+        "text": "Minze",
+        "angle": 90,
+        "stops": [
+         {
+          "offset": 0,
+          "color": "#bbf7d0"
+         },
+         {
+          "offset": 1,
+          "color": "#bae6fd"
+         }
+        ]
+       },
+       {
+        "text": "Gold",
+        "angle": 135,
+        "stops": [
+         {
+          "offset": 0,
+          "color": "#fde68a"
+         },
+         {
+          "offset": 0.5,
+          "color": "#f5a524"
+         },
+         {
+          "offset": 1,
+          "color": "#a16207"
+         }
+        ]
+       },
+       {
+        "text": "Regenbogen",
+        "angle": 90,
+        "stops": [
+         {
+          "offset": 0,
+          "color": "#e5484d"
+         },
+         {
+          "offset": 0.25,
+          "color": "#facc15"
+         },
+         {
+          "offset": 0.5,
+          "color": "#2e9d5b"
+         },
+         {
+          "offset": 0.75,
+          "color": "#2f86f6"
+         },
+         {
+          "offset": 1,
+          "color": "#a855f7"
+         }
+        ]
+       },
+       {
+        "text": "Pfirsich",
+        "angle": 160,
+        "stops": [
+         {
+          "offset": 0,
+          "color": "#fff7ed"
+         },
+         {
+          "offset": 1,
+          "color": "#f97316"
+         }
+        ]
+       },
+       {
+        "text": "Schiefer",
+        "angle": 180,
+        "stops": [
+         {
+          "offset": 0,
+          "color": "#9ca3af"
+         },
+         {
+          "offset": 1,
+          "color": "#374151"
+         }
+        ]
+       }
+      ],
+      "takes": true
+     }
+    ],
+    "values": {
+     "Hintergrundfarbe": "#ffffff"
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  },
+  "Falz (Klappkarte)": {
+   "n": 3,
+   "kind": "page",
+   "mode": false,
+   "row": [
+    {
+     "key": "Hintergrundfarbe",
+     "kind": "colour",
+     "label": "Hintergrundfarbe",
+     "title": "Hintergrundfarbe",
+     "icon": "palette",
+     "word": "Hintergrund",
+     "text": "Hintergrund",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": "#ffffff",
+     "glyph": null
+    },
+    {
+     "key": "Hintergrundbild",
+     "kind": "button",
+     "label": "Hintergrundbild",
+     "title": "Hintergrundbild wählen",
+     "icon": "image",
+     "word": "Bild",
+     "text": "Bild",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Hintergrundbild entfernen",
+     "kind": "button",
+     "label": "Hintergrundbild entfernen",
+     "title": "Hintergrundbild entfernen",
+     "icon": "x",
+     "word": "Bild entfernen",
+     "text": "Bild entfernen",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": true,
+     "main": false
+    },
+    {
+     "key": "Einpassen",
+     "kind": "button",
+     "label": "Einpassen",
+     "title": "Hintergrundbild einpassen",
+     "icon": "expand",
+     "word": "Einpassen",
+     "text": "Einpassen",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": true,
+     "main": false
+    },
+    null,
+    {
+     "key": "Falz (Klappkarte)",
+     "kind": "button",
+     "label": "Falz (Klappkarte)",
+     "title": "Klappkarte: Falzlinie und Rand als Hilfslinien einblenden",
+     "icon": "layout-template",
+     "word": "Falz",
+     "text": "Falz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Größe ändern",
+     "kind": "button",
+     "label": "Größe ändern",
+     "title": "Format der Seite ändern",
+     "icon": "scaling",
+     "word": "Größe ändern",
+     "text": "Größe ändern",
+     "opens": false,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Einpassen",
+    "Hintergrundbild entfernen",
+    "Falz (Klappkarte)",
+    "Hintergrundbild",
+    "Größe ändern"
+   ],
+   "rest": [],
+   "form": {
+    "id": "p2",
+    "key": "Falz (Klappkarte)",
+    "title": "Falz (Klappkarte)",
+    "width": 300,
+    "fields": [
+     {
+      "kind": "choice",
+      "key": "Falz",
+      "label": "",
+      "title": "Falz",
+      "options": [
+       {
+        "value": "none",
+        "text": "Keiner"
+       },
+       {
+        "value": "vertical",
+        "text": "Senkrecht"
+       },
+       {
+        "value": "horizontal",
+        "text": "Waagerecht"
+       }
+      ]
+     },
+     {
+      "kind": "hint",
+      "key": "Der aufgeklappte Bogen, die Falz liegt in der Mitte. Falzlinie und Rand siehst du nur im Editor.",
+      "label": "Der aufgeklappte Bogen, die Falz liegt in der Mitte. Falzlinie und Rand siehst du nur im Editor.",
+      "title": "Der aufgeklappte Bogen, die Falz liegt in der Mitte. Falzlinie und Rand siehst du nur im Editor."
+     },
+     {
+      "kind": "toggle",
+      "key": "Hilfslinien zeigen",
+      "label": "Hilfslinien zeigen",
+      "title": "Hilfslinien zeigen"
+     }
+    ],
+    "values": {
+     "Falz": "none",
+     "Hilfslinien zeigen": true
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  }
+ },
+ "pictures": {}
+}

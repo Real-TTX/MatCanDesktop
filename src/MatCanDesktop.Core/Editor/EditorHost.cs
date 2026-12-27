@@ -35,7 +35,13 @@ public interface IEditorHost
     /// <param name="save">Why, as in <see cref="EditorState.Save"/>: "offline", "error", or "conflict" when the page has asked what to do and the person wants to stay.</param>
     void Stay(string save);
     void Report(EditorState state);
-    /// <summary>The page was pressed while a menu of the title bar was open.</summary>
+    /// <summary>The row of options is another one now. A page from before the contract says nothing and keeps its own.</summary>
+    void Describe(EditorOptions options);
+    /// <summary>A picture the row has asked for (<see cref="PageService.AskForPicture"/>).</summary>
+    /// <param name="scale">So many of its points are one px.</param>
+    /// <param name="isMask">Only its shape counts.</param>
+    void Picture(string name, byte[] png, double scale, bool isMask);
+    /// <summary>The page was pressed while something of the window was open over it.</summary>
     void Touch();
     /// <summary>Asks where a file goes and writes it.</summary>
     Task SaveAsync(string name, byte[] content);

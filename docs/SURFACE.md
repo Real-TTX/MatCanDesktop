@@ -1,6 +1,6 @@
 # A native surface around the design
 
-Plan of 27 December 2026. **Step 1 is built** (branch `feature/native-surface`, not released); the next one begins on the word of the owner.
+Plan of 27 December 2026. **Steps 1 and 2 are built** (branch `feature/native-surface`, not released); the next one begins on the word of the owner.
 
 The program draws everything around the design itself, as MatPixel Desktop does (its `docs/SURFACE.md` has what we learned there). The design stays the page in the browser of the system: one engine draws it on screen, on paper and at a server. The editor in a browser keeps its own surface.
 
@@ -11,7 +11,7 @@ What belongs to the design and moves with it stays in the page: selection, handl
 | Part (`native` in the configuration) | Program | Today in the editor |
 | --- | --- | --- |
 | `head` | Title bar with Datei, undo, name, saving, export, print | native (`EditorBar`), described by `designer.native.js` |
-| `options` | The row above the design: font, size, colours, border …, and the pages Position, Effekte, Anpassen | `designer.toolbar.js`, `-toolbar-parts`, `-colors`, `-gradient`, `-effects`, `-panel-position` |
+| `options` | The row above the design: font, size, colours, border …, and the pages Position, Effekte, Anpassen | native (`OptionRow`), described by `designer.options.js` |
 | `side` | The left column: Vorlagen, Elemente, Text, Bilder, Marke, Ebenen, Daten | `designer.panels.js`, `designer.panel-*.js` |
 | `foot` | Pages, zoom, snapping | `designer.pages.js` |
 | `dialogs` | Size, new design, export, choosing a picture, conflict, keys, questions, the context menu, the print view | `designer.file.js`, `-menu`, `-save`, `-shortcuts`, `dt-media.js`, `output.js` |
@@ -79,7 +79,7 @@ They lie in MatCan (`js/dt-text.program.js`), beside the texts they replace: one
 After each one the whole program works and could be released. `main` only on the word of the owner.
 
 1. **Words, language, line** (built). The contract in `docs/HOST.md` of MatCan, every text of the editor in German and English, the words above, the head on the new line, the keys with ⌘ from `work/mac-keys`. Still German: the names of templates and motifs, and messages of the validator and of a server.
-2. **The row of options.** First the parts of MatPixel go into MatDesktop; then the row with Position, Effekte, Anpassen, colours and gradients, fonts, cropping.
+2. **The row of options.** First the parts of MatPixel go into MatDesktop; then the row with Position, Effekte, Anpassen, colours and gradients, fonts, cropping (built, see below).
 3. **The column, first half:** dragging, then Elemente, Text, Bilder, Vorlagen, Marke. A picture dropped on the start page begins a design with it.
 4. **The column, second half, and the foot:** Ebenen, Daten, pages, zoom.
 5. **Dialogs**, the context menu and the print view.
@@ -87,8 +87,21 @@ After each one the whole program works and could be released. `main` only on the
 
 **KI, Kommentare and Fotos stay a page** in the place of the column: they exist only at a server, they are conversations and results that change all the time, and the assistant alone has 1,200 lines. Their entries in the areas are native. They can follow later without changing anything else.
 
+## The row of options, as it is built
+
+- **The page still builds its toolbar, hidden, and reads the description from it** (`designer.options.js` in MatCan). A control is written once, and a new one is in the window without a change here.
+- `OptionRow` decides what stands where: what has no room goes into "Mehr", what opens hangs on the button that was pressed. `OptionParts` draws the controls, `MatFormView` of MatDesktop the flyouts. A control keeps its button as long as it is the same, a flyout as long as its form has the same id.
+- **Every order has a number** (`MatOrders`): what the page says about something older is not shown, so a slider never jumps back. While something moves, one value is on its way.
+- **The keys.** A press on the row keeps them in the window until the page has answered, because a flyout may follow. Then, or when it is closed, they go back to the design. What opens without a press ("Hintergrundfarbe …" in the menu of the page) fetches them (`IBrowser.GiveFocus`).
+- **Pictures** (fonts in their own letters, effects, a strip) are made by the page when the window asks, once for each name.
+- **Still drawn by the page:** the icons of "Icon ersetzen", below the button of the window; and every dialog.
+- **Position, Effekte and Anpassen are flyouts at their button for now.** In step 3 they move into the native column, where they were before.
+- **A colour from the screen** exists on Windows only: WKWebView has none. There the order is run as the press of a person (`IBrowser.Press`).
+- An older server describes no row: then its page keeps its own, and the one of the window stays away.
+
 ## Tests
 
 - In MatCan: a page that hides each part, and one without the list that looks the same as before. Every control of the row is in the description; every text has an English one.
-- Headless: every control sends the right order; pictures of every part, light and dark, German and English.
+- `tests/e2e/options.mjs`: the real page with the real service, German and English. With `--record` it writes what the page says into `tests/MatCanDesktop.Tests/Rows`: run it when the row of the editor has changed.
+- Headless (`OptionRowTests`, with those files): every control sends the right order; pictures of every part, light and dark, German and English.
 - `RealWindow` in the CI on both systems: an open text while the window has the keys, a tile dragged with a real pointer, menus above the page.

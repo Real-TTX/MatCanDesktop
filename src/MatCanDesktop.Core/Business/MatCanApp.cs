@@ -35,6 +35,8 @@ public sealed class MatCanApp : IAsyncDisposable
     public JsonFile<AppSettings> Settings { get; }
     public Library Library { get; private set; }
     public TemplateStore Templates => _templates;
+    /// <summary>A file of the editor as it is packed into this program; null for one there is not.</summary>
+    public byte[]? WebFile(string name) => _web.Read(name);
     public EditorService Editor => _editor ?? throw new InvalidOperationException("The editor has not been started.");
 
     /// <summary>"light", "dark" or empty for the one of the system. The window and both editors have the same.</summary>

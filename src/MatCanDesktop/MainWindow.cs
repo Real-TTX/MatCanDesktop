@@ -35,6 +35,8 @@ internal sealed class MainWindow : MatWindow
     /// <summary>The middle of the title bar: of the pages, and of an open design.</summary>
     private readonly PlaceChooser _chooser;
     private readonly EditorBar _head = new();
+    /// <summary>Below the title bar while a design is open.</summary>
+    private readonly OptionRow _options;
     private readonly PlaceWatch _places;
     private readonly PlaceLine _hereLine, _serverLine;
     private readonly EditorHost _host;
@@ -93,12 +95,22 @@ internal sealed class MainWindow : MatWindow
         var content = new Panel { Children = { _pageHost, _editor } }.Use(BackgroundProperty, "Mat.Surface");
         Grid.SetColumn(content, 1);
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { _nav, content } };
-        Grid.SetRow(body, 1);
-        Content = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Children = { _bar, body } };
+        _options = new OptionRow(order => _service?.Order(order) == true);
+        Grid.SetRow(_options, 1);
+        Grid.SetRow(body, 2);
+        Content = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*"), Children = { _bar, _options, body } };
         _head.BackAsked += () => _ = LeaveHeadAsync();
         _head.Pressed += what => ToPage(service => service.Press(what));
         _head.RenameAsked += () => _ = RenameOpenAsync();
         _head.MenuOpened += () => _service?.WatchPresses();
+        _options.Done += GiveKeysBack;
+        _options.Opened += () =>
+        {
+            _editor.GiveFocus();
+            _service?.WatchPresses();
+        };
+        _options.Taking += order => _editor.Press(PageService.AsPress(order));
+        _options.Pictures.Asked += name => _service?.AskForPicture(name);
         if (OperatingSystem.IsMacOS()) Mac.AddEditMenu(this, () => IsEditing);
 
         _host = new EditorHost(this);
@@ -299,6 +311,7 @@ internal sealed class MainWindow : MatWindow
         if (IsEditing == isShown) return;
         IsEditing = isShown;
         _head.Show(null);
+        _options.Clear();
         // A window with one document has no menu (DESK-11): the title bar belongs to the design, the way back is at its left.
         _bar.Center = isShown ? _head : _chooser;
         (_nav.IsVisible, _nav.TitleBar) = (!isShown, isShown ? null : _bar);
@@ -314,7 +327,27 @@ internal sealed class MainWindow : MatWindow
         if (IsEditing) _head.Show(state);
     }
 
-    public void OnPagePressed() => _head.CloseMenu();
+    /// <summary>What can be done with what is chosen in the open design.</summary>
+    public void OnDescribed(EditorOptions options)
+    {
+        if (!IsEditing) return;
+        MatCanIcons.Load(Core);
+        _options.Show(options);
+    }
+
+    public void OnPicture(string name, byte[] png, double scale, bool isMask) => _options.Pictures.Set(name, png, scale, isMask);
+
+    public void OnPagePressed()
+    {
+        _head.CloseMenu();
+        _options.Close();
+    }
+
+    /// <summary>The design gets the keys again, unless somebody types in the row of options or something of it is open.</summary>
+    private void GiveKeysBack() => Dispatcher.UIThread.Post(() =>
+    {
+        if (IsEditing && IsActive && !_options.HasKeys) _editor.TakeFocus();
+    }, DispatcherPriority.Background);
 
     private void ToPage(Action<PageService> tell)
     {
@@ -425,6 +458,7 @@ internal sealed class MainWindow : MatWindow
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (!e.Handled && IsEditing && _options.IsOpen && KeyOfOptions(e)) e.Handled = true;
         if (e.Handled || !e.KeyModifiers.HasFlag(OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control)) return;
         e.Handled = true;
         switch (e.Key)
@@ -436,6 +470,16 @@ internal sealed class MainWindow : MatWindow
             case Key.OemComma: _ = GoAsync(Place.Settings); break;
             default: e.Handled = false; break;
         }
+    }
+
+    /// <summary>While a flyout is open the page does not hear the keys. What one does with them all the time works on.</summary>
+    private bool KeyOfOptions(KeyEventArgs e)
+    {
+        var isCommand = e.KeyModifiers.HasFlag(OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control);
+        if (e.Key == Key.Escape) _options.Close();
+        else if (isCommand && !_options.IsTyping && e.Key is Key.Z or Key.Y) _service?.Press(e.Key == Key.Y || e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? "redo" : "undo");
+        else return false;
+        return true;
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)

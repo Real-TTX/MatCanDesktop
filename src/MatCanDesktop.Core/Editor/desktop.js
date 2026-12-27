@@ -97,11 +97,18 @@
   var ds = document.getElementById('dt-ds');
   var last = '', isReporting = false, isLeaving = false;
   var described = null, handlers = {};
+  var options = null, lastOptions = '', isTelling = false;
 
   window.DtHost = {
-    version: 1, language: language, locale: locale, native: ['head'],
-    send: function (name, value) { if (name === 'head') { described = value; report(); } },
-    on: function (name, handler) { handlers[name] = handler; }
+    version: 1, language: language, locale: locale, native: ['head', 'options'],
+    send: function (name, value) {
+      if (name === 'head') { described = value; report(); }
+      else if (name === 'options') { options = value; tellOptions(); }
+      else if (name === 'picture') { post('/app/picture?name=' + encodeURIComponent(value.name) + '&scale=' + (value.scale || 1) + '&mask=' + !!value.mask, value.blob, 'image/png'); }
+    },
+    on: function (name, handler) { handlers[name] = handler; },
+    /** For the program: an order it runs as a press of a person (a colour from the screen needs one). */
+    order: function (data) { if (handlers.option) { handlers.option(data); } }
   };
 
   function byId(id) { return document.getElementById(id); }
@@ -137,6 +144,17 @@
     last = now;
     isReporting = true;
     post('/app/state', now, 'application/json').then(function () { isReporting = false; report(); }, function () { isReporting = false; last = ''; });
+  }
+
+  /** The row of options, in the same way. While somebody drags a slider the last one is enough. */
+  function tellOptions() {
+    if (isTelling || !options) { return; }
+    var now = JSON.stringify(options);
+    options = null;
+    if (now === lastOptions) { return; }
+    lastOptions = now;
+    isTelling = true;
+    post('/app/options', now, 'application/json').then(function () { isTelling = false; tellOptions(); }, function () { isTelling = false; lastOptions = ''; });
   }
 
   var watch = new MutationObserver(report);
@@ -182,6 +200,7 @@
   line.addEventListener('press', function (ev) { (handlers.press || press)(ev.data); });
   line.addEventListener('watch', function () { document.addEventListener('pointerdown', touched, { capture: true, once: true }); });
   line.addEventListener('rename', function (ev) { (handlers.rename || rename)(ev.data); });
+  ['option', 'picture'].forEach(function (name) { line.addEventListener(name, function (ev) { if (handlers[name]) { handlers[name](ev.data); } }); });
   line.addEventListener('theme', function (ev) {
     if (ev.data) { document.documentElement.setAttribute('data-theme', ev.data); } else { document.documentElement.removeAttribute('data-theme'); }
   });

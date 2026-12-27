@@ -48,6 +48,8 @@ async Task RunAsync(string word, string rest)
         case "open": Here(Number(rest)); break;
         case "leave": Console.WriteLine($"ASKED {service.AskToLeave()}"); break;
         case "press": service.Press(rest); break;
+        case "option": service.Order(System.Text.Json.JsonSerializer.Deserialize<OptionOrder>(rest, System.Text.Json.JsonSerializerOptions.Web)!); break;
+        case "picture": service.AskForPicture(rest); break;
         case "rename": service.Rename(rest); break;
         case "watch": service.WatchPresses(); break;
         case "theme": service.Theme = rest is "system" ? null : rest; break;
@@ -97,6 +99,14 @@ internal sealed class ConsoleHost(string saved) : IEditorHost
     public void Open(Uri address) => Console.WriteLine($"OPEN {address}");
     public void Stay(string save) => Console.WriteLine($"STAY {save}");
     public void Report(EditorState state) => Console.WriteLine("STATE " + System.Text.Json.JsonSerializer.Serialize(state));
+    public void Describe(EditorOptions options) => Console.WriteLine($"OPTIONS {options.N} {options.Kind} {options.Row?.Count} {options.Form?.Fields?.Count} {options.Menu?.Items?.Count}");
+    public void Picture(string name, byte[] png, double scale, bool isMask)
+    {
+        var file = Path.Combine(Directory.CreateDirectory(saved).FullName, Guid.NewGuid().ToString("N") + ".png");
+        File.WriteAllBytes(file, png);
+        Console.WriteLine("PICTURE " + System.Text.Json.JsonSerializer.Serialize(new { name, scale, isMask, file }, System.Text.Json.JsonSerializerOptions.Web));
+    }
+
     public void Touch() => Console.WriteLine("TOUCH");
     public Task SaveAsync(string name, byte[] content) => WriteAsync("SAVE", name, content);
     public Task PrintAsync(string name, byte[] pdf) => WriteAsync("PRINT", name, pdf);

@@ -41,7 +41,12 @@ internal sealed class FakeBrowser : IBrowser
     }
 
     public void TakeFocus() { }
+    public void GiveFocus() { }
     public void Run(string script) { }
+    public void Press(string script) => Scripts.Add(script);
+
+    /// <summary>What was to count as a press in the page.</summary>
+    public List<string> Scripts { get; } = [];
 
     private async Task LoadAsync(Uri address)
     {

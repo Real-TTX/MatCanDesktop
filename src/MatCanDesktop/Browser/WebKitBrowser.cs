@@ -34,6 +34,14 @@ internal sealed class WebKitBrowser : NativeControlHost, IBrowser
         if (window != IntPtr.Zero) Send(window, Selector("makeFirstResponder:"), _view);
     }
 
+    public void GiveFocus()
+    {
+        var window = _view == IntPtr.Zero ? IntPtr.Zero : Send(_view, Selector("window"));
+        if (window != IntPtr.Zero && TopLevel.GetTopLevel(this)?.TryGetPlatformHandle() is IMacOSTopLevelPlatformHandle handle) Send(window, Selector("makeFirstResponder:"), handle.NSView);
+    }
+
+    public void Press(string script) => Run(script);
+
     public void Run(string script)
     {
         if (_view != IntPtr.Zero) Send(_view, Selector("evaluateJavaScript:completionHandler:"), Text(script), IntPtr.Zero);

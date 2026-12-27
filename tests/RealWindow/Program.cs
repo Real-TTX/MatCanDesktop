@@ -65,9 +65,10 @@ async Task WorkAsync()
     if (OperatingSystem.IsMacOS() && SendBool(View(), Selector("respondsToSelector:"), Selector("_setWindowOcclusionDetectionEnabled:"))) SendVoid(View(), Selector("_setWindowOcclusionDetectionEnabled:"), false);
     string Design() => Directory.Exists(window.Core.Library.Folder.Root) && Directory.GetFiles(window.Core.Library.Folder.Root, "*.dtx.json") is [var only] ? File.ReadAllText(only) : "";
 
-    await TypeAsync(window, "Überschrift hinzufügen", "Add a heading", "Aus dem Fenster");
+    await TypeAsync(window, "Überschrift hinzufügen", "Add a heading", "Noch nicht aus dem Fenster");
     await Task.Delay(500);
     Picture(window, "2-editor");
+    await OptionsAsync(window);
     await MenuAsync(window);
     if (OperatingSystem.IsMacOS())
     {
@@ -79,6 +80,7 @@ async Task WorkAsync()
     await window.GoAsync(MainWindow.Place.Designs);
     var expected = OperatingSystem.IsMacOS() ? "Eingesetzt" : "Aus dem Fenster";
     Check(!window.IsEditing && Design().Contains(expected), "leaving in the middle of typing saves");
+    Check(!Design().Contains("Noch nicht"), "the text stayed open with its marked words while the window had the keys");
     await Until(() => window.Core.Library.Designs.List() is [{ Thumbnail: not null }], "the design has a picture");
     await Task.Delay(700);
     Picture(window, "3-designs");
@@ -145,8 +147,8 @@ async Task PicturesAsync(MainWindow window, string look)
 // The menu of the title bar lies above the page: as a window of its own, since nothing of this one can.
 async Task MenuAsync(MainWindow window)
 {
-    var button = window.GetVisualDescendants().OfType<MatCanDesktop.Controls.EditorBar>().Single().GetVisualDescendants().OfType<Button>().Single(item => item.Flyout is MatCanDesktop.Controls.FreshMenu);
-    var menu = (MatCanDesktop.Controls.FreshMenu)button.Flyout!;
+    var button = window.GetVisualDescendants().OfType<MatCanDesktop.Controls.EditorBar>().Single().GetVisualDescendants().OfType<Button>().Single(item => item.Flyout is MatDesktop.MatFreshMenu);
+    var menu = (MatDesktop.MatFreshMenu)button.Flyout!;
     await Until(() => button.IsEnabled, "the page has told its menu");
     menu.ShowAt(button);
     await Task.Delay(700);
@@ -155,6 +157,50 @@ async Task MenuAsync(MainWindow window)
     Check(over is not null && over != window && entry.Bounds is { Width: > 100, Height: > 20 }, $"the menu lies above the page ({over?.GetType().Name}, {entry.Bounds})");
     Picture(over!, "2-menu");
     menu.Hide();
+}
+
+// The row above the design belongs to the window, the text to the page. It stays open with its marked words while the window has the keys, and gets them back.
+async Task OptionsAsync(MainWindow window)
+{
+    var row = window.GetVisualDescendants().OfType<MatCanDesktop.Controls.OptionRow>().Single();
+    MatCanDesktop.Core.Editor.EditorControl? Of(Func<MatCanDesktop.Core.Editor.EditorControl, bool> which) => row.Options?.Row?.FirstOrDefault(control => control is not null && which(control));
+    MatCanDesktop.Core.Editor.EditorControl? Bold() => Of(control => control.Icon == "bold");
+    MatCanDesktop.Core.Editor.EditorControl? Color() => Of(control => control.Kind == "colour");
+    MatCanDesktop.Core.Editor.EditorControl? Size() => Of(control => control.Kind == "size");
+    Button Shown(string name) => row.GetVisualDescendants().OfType<Button>().First(button => Avalonia.Automation.AutomationProperties.GetName(button) == name);
+    await Until(() => row.IsVisible && Bold() is not null && Color() is not null && Size() is not null, "the row of a text is in the window");
+    browser!.Run("document.execCommand('selectAll')");
+    await Task.Delay(300);
+
+    var before = Bold()!.On;
+    Shown(Bold()!.Name).RaiseEvent(new(Button.ClickEvent));
+    await Until(() => Bold() is { On: "true" or "false" } now && now.On != before, "the marked words change their weight");
+
+    Shown(Color()!.Name).RaiseEvent(new(Button.ClickEvent));
+    await Until(() => row.Form is not null, "the colours open");
+    await Task.Delay(500);
+    var over = TopLevel.GetTopLevel(row.Form!);
+    Check(over is not null && over != window && row.Form!.Bounds is { Width: > 200, Height: > 100 }, $"they lie above the page ({over?.GetType().Name}, {row.Form!.Bounds.Size})");
+    row.Form!.Fill(row.Form.Form.Fields[0].Key, "#c81e1e");
+    await Until(() => Color()!.Value.ToString() == "#c81e1e", "the marked words have the colour");
+    Picture(over!, "2-colours");
+    row.Close();
+    await Until(() => !row.IsOpen && !row.HasKeys, "the colours close");
+
+    // A number typed in the window: every letter counts at once, Enter gives the keys back.
+    var size = row.GetVisualDescendants().OfType<MatDesktop.MatNumberField>().Single();
+    size.Focus();
+    Check(row.IsTyping, "the size has the keys");
+    size.Text = "21";
+    await Until(() => Size()!.Value.ToString() == "21", "the marked words have the size");
+    size.RaiseEvent(new Avalonia.Input.KeyEventArgs { RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = Avalonia.Input.Key.Enter });
+    await Until(() => !row.HasKeys, "Enter gives the keys back");
+    await Task.Delay(300);
+    Picture(window, "2-options");
+    // Only a text that is still open, with its words still marked, takes this in their place. That it did, the design says in the end.
+    browser!.Run("document.activeElement.isContentEditable && document.execCommand('insertText', false, 'Aus dem Fenster')");
+    await Task.Delay(700);
+    Picture(window, "2-replaced");
 }
 
 // The page has every key with Cmd first, the menu bar only what the page leaves alone. Both together must do it, and only once. A text is open in the editor before and after.

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.VisualTree;
 using MatCan.Core.Documents;
+using MatDesktop;
 using MatCanDesktop.Browser;
 using MatCanDesktop.Controls;
 using MatCanDesktop.Pages;
@@ -75,7 +76,7 @@ public sealed class WindowTests
             Press(head, isGerman ? "Rückgängig (Strg+Z)" : "Undo (Ctrl+Z)");
             Press(head, isGerman ? "Exportieren" : "Export");
             await Until(() => browser.Pressed.SequenceEqual(["undo", "download"]));
-            var file = head.GetVisualDescendants().OfType<Button>().Single(button => button.Flyout is FreshMenu);
+            var file = head.GetVisualDescendants().OfType<Button>().Single(button => button.Flyout is MatFreshMenu);
             var entries = await HasMenu(head, 3);
             // The page speaks the language of the program and names its entries.
             Assert.Contains("window.DtHost", await browser.TextAsync("/app/desktop.js"));
@@ -507,8 +508,8 @@ public sealed class WindowTests
     /// <summary>Opens the menu of a button; the entries stand in it, not only in its list.</summary>
     private static async Task<IReadOnlyList<Control>> HasMenu(Control owner, int least)
     {
-        var button = owner.GetSelfAndVisualDescendants().OfType<Button>().Single(item => item.Flyout is FreshMenu);
-        var menu = (FreshMenu)button.Flyout!;
+        var button = owner.GetSelfAndVisualDescendants().OfType<Button>().Single(item => item.Flyout is MatFreshMenu);
+        var menu = (MatFreshMenu)button.Flyout!;
         menu.ShowAt(button);
         await Pause();
         Assert.True(menu.Entries.OfType<MenuItem>().Count() >= least, $"{menu.Entries.Count} entries");

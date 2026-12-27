@@ -240,6 +240,8 @@ public sealed class ServerTests
         public void Open(Uri address) => _said.Enqueue(("open", address.ToString()));
         public void Stay(string save) { }
         public void Report(EditorState state) { }
+        public void Describe(EditorOptions options) { }
+        public void Picture(string name, byte[] png, double scale, bool isMask) { }
         public void Touch() { }
         public Task SaveAsync(string name, byte[] content) => Task.CompletedTask;
         public Task<IReadOnlyList<PickedFile>> PickAsync(string accept, bool isMultiple) => Task.FromResult<IReadOnlyList<PickedFile>>([]);

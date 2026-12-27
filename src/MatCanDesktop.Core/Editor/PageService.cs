@@ -24,6 +24,7 @@ namespace MatCanDesktop.Core.Editor;
 public abstract class PageService : IAsyncDisposable
 {
     protected static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Orders = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
     protected static readonly FileExtensionContentTypeProvider ContentTypes = new();
     private readonly string _cookie, _key = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
     private readonly ConcurrentDictionary<Guid, Channel<(string Name, string Data)>> _lines = new();
@@ -112,7 +113,24 @@ public abstract class PageService : IAsyncDisposable
     /// <summary>Presses something of the open page: a button of its hidden head ("undo", "download" …) or an entry of its menu ("file:size", with an older page its place in the menu: "file:3").</summary>
     public void Press(string what) => Tell("press", what);
 
-    /// <summary>A menu of the title bar is open: a press in the page closes it (<see cref="IEditorHost.Touch"/>). The window does not see what is pressed in there.</summary>
+    /// <summary>Something of the row of options was pressed or has another value.</summary>
+    /// <returns>False when no page is open.</returns>
+    public bool Order(OptionOrder order)
+    {
+        if (!_hasPage) return false;
+        Tell("option", Write(order));
+        return true;
+    }
+
+    /// <summary>An order that counts as a press of a person in the page, as a script for the browser: a colour from the screen is only given to one.</summary>
+    public static string AsPress(OptionOrder order) => $"window.DtHost.order({JsonSerializer.Serialize(Write(order))})";
+
+    private static string Write(OptionOrder order) => JsonSerializer.Serialize(order, Orders);
+
+    /// <summary>The row needs a picture it cannot make: the letters of a font, an effect. <see cref="IEditorHost.Picture"/> follows, or nothing.</summary>
+    public void AskForPicture(string name) => Tell("picture", name.ReplaceLineEndings(" "));
+
+    /// <summary>Something of the window is open over the page: a press in the page closes it (<see cref="IEditorHost.Touch"/>). The window does not see what is pressed in there.</summary>
     public void WatchPresses() => Tell("watch", "");
 
     public void Rename(string name) => Tell("rename", name.ReplaceLineEndings(" "));
@@ -266,6 +284,16 @@ public abstract class PageService : IAsyncDisposable
         {
             var body = await BodyAsync<StateBody>(http);
             Host.Report(new EditorState(body.Design, body.Name ?? "", body.Save ?? "", body.CanUndo, body.CanRedo, body.File ?? [], body.Offers ?? [], body.People, body.Editors));
+            return Results.NoContent();
+        });
+        app.MapPost("/app/options", async (HttpContext http) =>
+        {
+            Host.Describe(await BodyAsync<EditorOptions>(http));
+            return Results.NoContent();
+        });
+        app.MapPost("/app/picture", async (string name, double scale, bool mask, HttpContext http) =>
+        {
+            Host.Picture(name, await BytesAsync(http), scale, mask);
             return Results.NoContent();
         });
         app.MapPost("/app/touch", () =>
