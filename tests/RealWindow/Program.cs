@@ -509,6 +509,7 @@ async Task MacKeysAsync(MainWindow window)
     await See("Cmd+Z takes back one step", "Stern,", Field);
     await Hand.KeyAsync("z", Hand.With.Command | Hand.With.Shift);
     await See("Shift+Cmd+Z brings it back", "Stern,Stern,", Field);
+    await AskAsync("(() => { document.getElementById('plain-field').remove(); return 'gone'; })()");
     await Heard("copy 1, cut 1, paste 2");
 
     // An element of the design.
