@@ -59,6 +59,9 @@ async function run(language) {
   try {
     // As the window is: beside the column there is little room, and it is no tablet for that.
     await page.setViewportSize({ width: 816, height: 700 });
+    // A list, as only a server has one.
+    await page.route(/\/api\/datalists$/, route => route.fulfill({ json: [{ id: 7, name: say('Sorten', 'Kinds'), rowCount: 2 }] }));
+    await page.route(/\/api\/datalists\/7\/rows$/, route => route.fulfill({ json: { id: 7, name: 'x', columns: [], assets: {}, rows: [{ id: 1, values: { Name: 'Apfel' }, copies: 1, isActive: true }, { id: 2, values: { Name: 'Birne' }, copies: 2, isActive: true }] } }));
     await page.goto(await e.ask('new a4-portrait'));
     await page.waitForSelector('#dt-ds:not(.is-loading)');
     await until(now => now.panel?.blocks?.some(one => one.kind === 'tiles'), 'the first area');
@@ -208,13 +211,65 @@ async function run(language) {
     await order('back');
     ok(!said.panel?.back, 'back to the area');
 
-    // ---- what stays a page stands beside the areas
-    await order('area', { id: 'layers' });
-    await until(one => one.panel?.isPage, 'a page');
-    ok(await page.evaluate(() => { const at = document.getElementById('dt-panel').getBoundingClientRect(); return at.left === 0 && at.width > 300; }), 'where the column was');
-    equal(await page.evaluate(() => document.getElementById('dt-rail').getClientRects().length), 0);
+    // ---- the layers
+    const made = await page.evaluate(() => {
+      const { app } = window.DtDesigner;
+      app.page().elements.map(one => one.id).forEach(id => { app.select([id]); app.deleteSelection(); });
+      const ids = ['rect', 'ellipse', 'text', 'line'].map(kind => { app.addElement(kind); return app.page().elements.at(-1).id; });
+      app.select(ids.slice(0, 2));
+      app.group();
+      const all = { rect: ids[0], ellipse: ids[1], text: ids[2], line: ids[3], group: app.sel[0] };
+      app.select([all.text]);
+      return all;
+    });
+    const tree = () => page.evaluate(() => { const of = list => list.map(one => one.id + (one.children ? '(' + of(one.children) + ')' : '')).join(' '); return of(window.DtDesigner.app.page().elements); });
+    const layers = () => block('layers').rows;
+    await open('layers');
+    await until(() => blocks('layers')[0]?.rows.length === 5, 'the layers');
+    equal(layers().map(row => row.id), [made.line, made.text, made.group, made.ellipse, made.rect], 'the front one first');
+    await order('press', { key: 'layers', item: made.line, part: 'eye' });
+    await order('press', { key: 'layers', item: made.rect, part: 'lock' });
+    ok(layers()[0].hidden && layers()[4].locked && layers()[1].selected, 'hidden, locked and chosen');
+    await keep('layers');
+    await order('fill', { key: 'layers', item: made.text, value: say('Überschrift', 'Headline – big') });
+    equal(layers()[1].title, say('Überschrift', 'Headline – big'));
+    await order('move', { key: 'layers', item: made.line, to: made.group, where: 'into' });
+    equal(await tree(), `${made.group}(${made.rect} ${made.ellipse} ${made.line}) ${made.text}`, 'into the group');
+    await order('press', { key: 'layers', item: made.group, part: 'fold' });
+    equal(layers().length, 2, 'the group is closed');
     await order('area', { id: 'layers' });
     ok(said.panel === null && said.current === null, 'a second press closes it');
+
+    // ---- the fields
+    await open('data');
+    await order('press', { key: blocks('heading').find(one => one.action).key });
+    await until(() => blocks('form').some(one => one.first), 'the form of a field');
+    const form = block('form');
+    await order('fill', { key: form.key, item: form.form.fields[0].key, value: '1 x', moving: true });
+    await order('press', { key: form.key, part: 'enter' });
+    await until(() => blocks('form')[0]?.wrong, 'a key that is none');
+    await keep('newfield');
+    await order('fill', { key: form.key, item: form.form.fields[0].key, value: 'Name', moving: true });
+    await order('press', { key: form.key, part: 'enter' });
+    await until(() => blocks('card').length === 1, 'the field is there');
+    await page.evaluate(() => { const { app } = window.DtDesigner; app.addField({ key: 'Preis', label: 'Preis', type: 'price', sample: '2.99' }); app.addField({ key: 'Hinweis', label: 'Hinweis', type: 'multiline', sample: 'Frisch vom Feld\nJeden Tag' }); app.addField({ key: 'Bild', label: 'Bild', type: 'image', sample: '' }); });
+    await until(() => blocks('card').length === 4, 'four fields');
+    await order('press', { key: blocks('card')[1].key });
+    await page.evaluate(() => { const { app } = window.DtDesigner; app.addElement('text', { text: '{{Fehlt}}' }); });
+    await until(() => blocks('alert').length === 1 && blocks('card').some(one => one.open), 'a card is open, a field is missing');
+    await keep('data');
+    const sample = blocks('card')[0].blocks.find(one => one.kind === 'form');
+    await order('fill', { key: sample.key, item: sample.form.fields[0].key, value: 'Käse', moving: false });
+    equal(await page.evaluate(() => window.DtDesigner.app.doc.fields[0].sample), 'Käse', 'a sample');
+    await order('press', { key: block('alert').key, part: '0' });
+    await until(() => !blocks('alert').length && blocks('card').length === 5, 'the missing field is made');
+    if (blocks('list')[0]?.options.length > 1) {
+      await order('fill', { key: blocks('list')[0].key, value: blocks('list')[0].options[1].value });
+      await until(() => blocks('step').length === 1, 'the rows of the list');
+      await keep('preview');
+      await order('press', { key: 'step', part: 'on' });
+      await until(() => blocks('step')[0].on.off || blocks('step')[0].text.includes('2'), 'the second row');
+    } else throw new Error('no list: ' + JSON.stringify(blocks('list')));
     await open('elements');
     await order('close');
     equal(said.panel, null, 'closed');

@@ -27,6 +27,7 @@ internal sealed class EditorHost(MainWindow window) : IEditorHost
     public void Report(EditorState state) => Ui.Post(() => window.OnReported(state));
     public void Describe(EditorOptions options) => Ui.Post(() => window.OnDescribed(options));
     public void Describe(EditorSide side) => Ui.Post(() => window.OnDescribed(side));
+    public void Describe(EditorFoot foot) => Ui.Post(() => window.OnDescribed(foot));
     public void Picture(string name, byte[] png, double scale, bool isMask) => Ui.Post(() => window.OnPicture(name, png, scale, isMask));
     public void Touch() => Ui.Post(window.OnPagePressed);
 

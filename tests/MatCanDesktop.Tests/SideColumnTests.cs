@@ -154,6 +154,7 @@ public sealed class SideColumnTests
             var blocks = side.Panel.Blocks!.OfType<EditorBlock>().ToList();
             // Everything the page described has been understood.
             Assert.Equal(blocks.Count, SideParts.Rows(blocks).Sum(block => block.Pairs?.Count ?? 1));
+            Assert.All(blocks, block => Assert.True(SideParts.IsWhole(block), $"{block.Kind} {block.Key}"));
             Assert.Equal(blocks.Count(block => block.Kind == "tiles"), stage.Grids.Count);
         }
         // Nothing sticks out of the column, and nothing lies over what follows.
@@ -414,5 +415,253 @@ public sealed class SideColumnTests
         // While the page asks something nothing here can be used.
         stage.Say(Read("de-uploads").Side with { Off = true });
         Assert.False(stage.Grids[0].IsEffectivelyEnabled);
+    });
+
+    // ---------------------------------------------------------------------------------------- layers
+
+    private static LayerList Layers(Stage stage) => stage.Column.GetVisualDescendants().OfType<LayerList>().Single();
+    private static LayerRow Row(Stage stage, int at) => Layers(stage).Made.Single(row => row.Layer!.Id == Layers(stage).Layers[at].Id);
+
+    [Fact]
+    public Task Layers_are_chosen_hidden_locked_and_folded() => Run("de-layers", stage =>
+    {
+        var layers = Layers(stage).Layers;
+        Assert.Equal(5, layers.Count);
+        stage.Press(Row(stage, 1), 0.5);
+        Assert.Equal(("press", "layers", layers[1].Id, "pick"), (stage.Told("do"), stage.Told("key"), stage.Told("item"), stage.Told("part")));
+        var done = stage.Done;
+        stage.Answer();
+        Assert.True(stage.Done > done && !stage.Column.HasKeys, "the keys go back to the design");
+        foreach (var more in new[] { RawInputModifiers.Shift, RawInputModifiers.Control, RawInputModifiers.Meta })
+        {
+            var place = stage.Middle(Row(stage, 0));
+            stage.Window.MouseDown(place, MouseButton.Left, more);
+            stage.Window.MouseUp(place, MouseButton.Left, more);
+            Assert.Equal((layers[0].Id, "more"), (stage.Told("item"), stage.Told("part")));
+        }
+        // The buttons of a row are not a press on the row.
+        foreach (var (at, name, part) in new[] { (0, "Einblenden", "eye"), (1, "Ausblenden", "eye"), (4, "Entsperren", "lock"), (1, "Sperren", "lock"), (2, "Einklappen", "fold") })
+        {
+            var before = stage.Orders.Count;
+            stage.Press(stage.Named<Button>($"{name}: {layers[at].Title}"));
+            Assert.Equal((before + 1, layers[at].Id, part), (stage.Orders.Count, stage.Told("item"), stage.Told("part")));
+        }
+        // The page closes the group.
+        stage.Say(stage.With("layers", block => block with { Rows = [block.Rows![0], block.Rows[1], block.Rows[2]! with { Open = false }] }));
+        Assert.Equal(3, Layers(stage).Made.Count());
+        Assert.NotNull(stage.Named<Button>($"Aufklappen: {layers[2].Title}"));
+        // While the page works nothing can be changed, but chosen.
+        stage.Say(stage.With("layers", block => block with { Off = true }));
+        Assert.False(stage.Named<Button>($"Sperren: {layers[1].Title}").IsEffectivelyEnabled);
+        stage.Press(Row(stage, 1));
+        Assert.Equal("pick", stage.Told("part"));
+    });
+
+    [Fact]
+    public Task A_layer_is_pulled_to_another_place() => Run("de-layers", stage =>
+    {
+        // line, text, group (ellipse, rect)
+        var layers = Layers(stage).Layers;
+        void Pull(int from, double to, string shot = "")
+        {
+            var list = Layers(stage);
+            // At the dots: a second press on the name would write it.
+            var start = Row(stage, from).TranslatePoint(new Point(12, 18), stage.Window)!.Value;
+            var end = list.TranslatePoint(new Point(150, to * LayerList.RowHeight), stage.Window)!.Value;
+            stage.Window.MouseDown(start, MouseButton.Left);
+            for (var step = 1; step <= 5; step++) stage.Window.MouseMove(start + (end - start) * step / 5);
+            if (shot.Length > 0) stage.Shot(shot);
+            stage.Window.MouseUp(end, MouseButton.Left);
+            stage.Settle();
+        }
+        Pull(0, 2.5, "de-layers-into");
+        Assert.Equal(("move", layers[0].Id, layers[2].Id, "into"), (stage.Told("do"), stage.Told("item"), stage.Told("to"), stage.Told("where")));
+        Pull(0, 1.8, "de-layers-below");
+        Assert.Equal((layers[0].Id, layers[1].Id, "below"), (stage.Told("item"), stage.Told("to"), stage.Told("where")));
+        Pull(4, 0.2);
+        Assert.Equal((layers[4].Id, layers[0].Id, "above"), (stage.Told("item"), stage.Told("to"), stage.Told("where")));
+        // Below everything it leaves the group, too.
+        Pull(3, 7);
+        Assert.Equal((layers[3].Id, layers[2].Id, "below"), (stage.Told("item"), stage.Told("to"), stage.Told("where")));
+        var before = stage.Orders.Count;
+        // A group does not go into itself.
+        Pull(2, 3.5);
+        Assert.Equal(before, stage.Orders.Count);
+        // Escape and an answer of the page without the layer let go of it.
+        var at = stage.Middle(Row(stage, 0));
+        stage.Window.MouseDown(at, MouseButton.Left);
+        stage.Window.MouseMove(at + new Vector(0, 80));
+        Assert.NotNull(Layers(stage).Target);
+        stage.Say(stage.With("layers", block => block with { Rows = [.. block.Rows!.Skip(1)] }));
+        Assert.Null(Layers(stage).Target);
+        stage.Window.MouseUp(at, MouseButton.Left);
+        Assert.Equal(before, stage.Orders.Count);
+    });
+
+    [Fact]
+    public Task A_layer_gets_a_name_in_its_row() => Run("de-layers", stage =>
+    {
+        var layers = Layers(stage).Layers;
+        void Twice(int row)
+        {
+            var name = Row(stage, row).GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == layers[row].Title);
+            var place = stage.Middle(name);
+            for (var time = 0; time < 2; time++)
+            {
+                stage.Window.MouseDown(place, MouseButton.Left);
+                stage.Window.MouseUp(place, MouseButton.Left);
+            }
+            stage.Answer();
+        }
+        MatTextField? Box() => Layers(stage).Children.OfType<MatTextField>().SingleOrDefault();
+        Twice(1);
+        Assert.True(Box() is { IsFocused: true } open && open.Text == layers[1].Title && stage.Column.IsTyping);
+        stage.Shot("de-layers-name");
+        // It is chosen on the way, and the answer to that leaves the field alone.
+        stage.Say(stage.Kept.Side);
+        Assert.NotNull(Box());
+        Box()!.Text = " Dach ";
+        stage.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        stage.Settle();
+        Assert.Equal(("fill", "layers", layers[1].Id, "Dach"), (stage.Told("do"), stage.Told("key"), stage.Told("item"), stage.Told("value")));
+        Assert.Null(Box());
+        Twice(1);
+        var pressed = stage.Orders.Count;
+        Box()!.Text = "Nein";
+        stage.Window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        stage.Settle();
+        Assert.True(Box() is null && stage.Orders.Count == pressed, "Escape leaves the old one");
+        Assert.False(stage.Column.HasKeys);
+    });
+
+    [Fact]
+    public Task With_the_keys_one_goes_through_the_layers() => Run("de-layers", stage =>
+    {
+        var layers = Layers(stage).Layers;
+        Layers(stage).Focus(NavigationMethod.Tab);
+        void Press(PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None) { stage.Window.KeyPressQwerty(key, modifiers); stage.Settle(); }
+        // The chosen one is the second.
+        Press(PhysicalKey.ArrowDown);
+        Assert.Equal((layers[2].Id, "pick"), (stage.Told("item"), stage.Told("part")));
+        stage.Answer();
+        Assert.True(stage.Column.HasKeys, "whoever works with the keys stays");
+        stage.Shot("de-layers-keys");
+        Press(PhysicalKey.ArrowRight);
+        Assert.Equal("pick", stage.Told("part"));
+        Press(PhysicalKey.ArrowLeft);
+        Assert.Equal((layers[2].Id, "fold"), (stage.Told("item"), stage.Told("part")));
+        Press(PhysicalKey.ArrowUp, RawInputModifiers.Alt);
+        Assert.Equal((layers[2].Id, "up"), (stage.Told("item"), stage.Told("part")));
+        Press(PhysicalKey.End, RawInputModifiers.Shift);
+        Assert.Equal((layers[4].Id, "more"), (stage.Told("item"), stage.Told("part")));
+        Press(PhysicalKey.F2);
+        Assert.True(stage.Column.IsTyping);
+        Press(PhysicalKey.Escape);
+        Assert.True(Layers(stage).IsFocused);
+        Press(PhysicalKey.Tab);
+        Assert.False(Layers(stage).IsFocused);
+    });
+
+    [Fact]
+    public Task Two_thousand_layers_are_a_few() => Run("de-layers", stage =>
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        stage.Say(stage.With("layers", block => block with { Rows = [.. Enumerable.Range(0, 2000).Select(at => block.Rows![0]! with { Id = "l" + at, Title = "Ebene " + at })] }));
+        Assert.True(watch.ElapsedMilliseconds < 1500, $"{watch.ElapsedMilliseconds} ms");
+        Assert.True(Layers(stage).Made.Count() < 60, $"{Layers(stage).Made.Count()}");
+        var scroll = Layers(stage).FindAncestorOfType<ScrollViewer>()!;
+        scroll.Offset = new Vector(0, scroll.Extent.Height / 2);
+        stage.Settle();
+        Assert.True(Layers(stage).Made.Count() < 60 && Layers(stage).Made.All(row => int.Parse(row.Layer!.Id[1..]) > 800));
+        // Held at the edge it pulls the panel along.
+        var held = Layers(stage).Made.First(row => stage.Middle(row).Y is > 300 and < 400);
+        var (from, before) = (stage.Middle(held), scroll.Offset.Y);
+        var edge = scroll.TranslatePoint(new Point(150, 6), stage.Window)!.Value;
+        stage.Window.MouseDown(from, MouseButton.Left);
+        stage.Window.MouseMove(edge);
+        for (var round = 0; round < 40 && scroll.Offset.Y > before - 100; round++) { Layers(stage).ScrollAlong(); stage.Settle(); }
+        Assert.True(scroll.Offset.Y < before - 50, $"{before} {scroll.Offset.Y}");
+        stage.Window.MouseUp(edge, MouseButton.Left);
+        Assert.Equal(("move", held.Layer!.Id), (stage.Told("do"), stage.Told("item")));
+    });
+
+    // ---------------------------------------------------------------------------------------- the fields of a design
+
+    private static IReadOnlyList<MatFormView> Forms(Stage stage) => [.. stage.Column.GetVisualDescendants().OfType<MatFormView>()];
+
+    [Fact]
+    public Task The_form_of_a_new_field_has_the_keys_and_enter_takes_it() => Run("de-newfield", stage =>
+    {
+        var form = stage.Block("form");
+        var view = Forms(stage).Single();
+        Assert.True(stage.Column.IsTyping && view.IsTyping && stage.Opened == 1, "it waits for the name");
+        Assert.Contains(stage.Column.GetVisualDescendants().OfType<TextBlock>(), text => text.IsVisible && text.Text == form.Wrong);
+        var typing = (TextBox)stage.Window.FocusManager!.GetFocusedElement()!;
+        typing.Text = "Sorte";
+        Assert.Equal(("fill", form.Key, form.Form!.Fields![0]!.Key, "Sorte"), (stage.Told("do"), stage.Told("key"), stage.Told("item"), stage.Told("value")));
+        Assert.True(stage.Last.GetProperty("moving").GetBoolean());
+        stage.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Assert.Equal(("press", form.Key, "enter"), (stage.Told("do"), stage.Told("key"), stage.Told("part")));
+        // An answer while somebody types leaves the field and the keys.
+        stage.Say(stage.With(form.Key, block => block with { Wrong = null }));
+        Assert.Same(view, Forms(stage).Single());
+        var buttons = stage.Block("buttons").Buttons!.OfType<EditorButton>().ToList();
+        var add = stage.Kept.Side.Panel!.Blocks!.OfType<EditorBlock>().Where(block => block.Kind == "buttons").SelectMany(block => block.Buttons!).First(one => one!.Main)!;
+        stage.Press(stage.Named<Button>(add.Text!));
+        Assert.Equal(("press", add.Key), (stage.Told("do"), stage.Told("part")));
+        stage.Say(Read("de-uploads").Side);
+        Assert.False(stage.Column.HasKeys);
+        Assert.NotEmpty(buttons);
+    });
+
+    [Fact]
+    public Task A_field_is_a_card_with_its_sample_and_its_settings() => Run("de-data", stage =>
+    {
+        stage.Window.Height = 1700;
+        stage.Settle();
+        var cards = stage.Kept.Side.Panel!.Blocks!.OfType<EditorBlock>().Where(block => block.Kind == "card").ToList();
+        Assert.Equal(4, cards.Count);
+        Assert.All(cards, card => Assert.All(card.Blocks!, block => Assert.True(SideParts.IsWhole(block!), $"{block!.Kind} {block.Key}")));
+        Assert.Contains(cards, card => card.Open);
+        // A sample is typed: every letter goes to the page, the end of it is one step of undo.
+        var sample = cards[0].Blocks!.First(block => block!.Kind == "form")!;
+        var box = Forms(stage).First().GetVisualDescendants().OfType<TextBox>().First();
+        stage.Press(box);
+        box.Text = "Birne";
+        Assert.Equal(("fill", sample.Key, sample.Form!.Fields![0]!.Key, "Birne"), (stage.Told("do"), stage.Told("key"), stage.Told("item"), stage.Told("value")));
+        stage.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        stage.Settle();
+        Assert.False(stage.Last.TryGetProperty("moving", out var moving) && moving.GetBoolean());
+        Assert.False(stage.Column.HasKeys);
+        // The button at the corner, and one inside of the card.
+        stage.Press(stage.Named<ToggleButton>(cards[2].Action!.Length > 0 ? cards[2].Action! : ""));
+        Assert.Equal("press", stage.Told("do"));
+        Assert.Contains(cards, card => card.Key == stage.Told("key"));
+        var inside = cards[0].Blocks!.First(block => block!.Kind == "buttons")!;
+        stage.Press(stage.Column.GetVisualDescendants().OfType<Button>().First(button => AutomationProperties.GetName(button) == (inside.Buttons![0]!.Text is { Length: > 0 } text ? text : inside.Buttons[0]!.Title)));
+        Assert.Equal((inside.Key, inside.Buttons![0]!.Key), (stage.Told("key"), stage.Told("part")));
+        // What is missing.
+        var alert = stage.Block("alert");
+        stage.Press(stage.Column.GetVisualDescendants().OfType<Button>().First(button => button.Content as string == alert.Lines![0]!.Action));
+        Assert.Equal((alert.Key, "0"), (stage.Told("key"), stage.Told("part")));
+        // Another page answer keeps the fields: only what is in them changes.
+        var forms = Forms(stage);
+        stage.Say(stage.Kept.Side);
+        Assert.Equal(forms, Forms(stage));
+    });
+
+    [Fact]
+    public Task The_rows_of_a_list_are_gone_through() => Run("de-preview", stage =>
+    {
+        var step = stage.Block("step");
+        Assert.False(stage.Named<Button>(step.Back!.Title!).IsEnabled && step.Back.Off);
+        stage.Press(stage.Named<Button>(step.On!.Title!));
+        Assert.Equal(("press", step.Key, "on"), (stage.Told("do"), stage.Told("key"), stage.Told("part")));
+        var button = stage.Named<Button>(step.On.Title!);
+        stage.Say(stage.With(step.Key, block => block with { Text = "Zeile 2 von 2", On = block.On! with { Off = true }, Back = block.Back! with { Off = false } }));
+        Assert.False(button.IsEnabled);
+        Assert.Contains(stage.Column.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Zeile 2 von 2");
+        stage.Press(stage.Named<Button>(step.Back.Title!));
+        Assert.Equal("back", stage.Told("part"));
     });
 }

@@ -39,7 +39,9 @@ public interface IEditorHost
     void Describe(EditorOptions options);
     /// <summary>The column at the left is another one now. A page from before that says nothing and keeps its own.</summary>
     void Describe(EditorSide side);
-    /// <summary>A picture the row or the column has asked for (<see cref="PageService.AskForPicture"/>).</summary>
+    /// <summary>The foot is another one now: the pages, the zoom. A page from before that says nothing and keeps its own.</summary>
+    void Describe(EditorFoot foot);
+    /// <summary>A picture the row, the column or the foot has asked for (<see cref="PageService.AskForPicture"/>).</summary>
     /// <param name="scale">So many of its points are one px.</param>
     /// <param name="isMask">Only its shape counts.</param>
     void Picture(string name, byte[] png, double scale, bool isMask);

@@ -55,6 +55,20 @@ internal sealed class SideColumn : Panel
         };
         _parts.More += block => _orders.Send("more", n => new SideOrder(n, "more", Key: block.Key));
         _parts.KeysChanged += () => Done?.Invoke();
+        _parts.KeysWanted += field =>
+        {
+            _isAsked = false;
+            Opened?.Invoke();
+            field.Focus(NavigationMethod.Tab);
+        };
+        _parts.FieldFilled += (block, field, value, isMoving) => _orders.Send("fill", n => new SideOrder(n, "fill", Key: block.Key, Item: field, Value: value, Moving: isMoving), isMoving);
+        _parts.LayerPressed += (block, id, what) => Ask("press", key: block.Key, item: id, part: what);
+        _parts.LayerNamed += (block, id, name) => _orders.Send("fill", n => new SideOrder(n, "fill", Key: block.Key, Item: id, Value: name));
+        _parts.LayerMoved += (block, id, to, where) =>
+        {
+            _orders.Send("move", n => new SideOrder(n, "move", Key: block.Key, Item: id, To: to, Where: where));
+            _isAsked = true;
+        };
         _parts.TilePressed += (block, tile, isByKeys) => PressTile(block, tile.Item.Key, null, isByKeys);
         _parts.TileTurned += (block, tile, at) => { if (tile.Item.Variants?.ElementAtOrDefault(at) is { } variant) Ask("turn", key: block.Key, item: tile.Item.Key, part: variant.Key); };
         _parts.TileOpening += ShowVariants;
@@ -194,7 +208,7 @@ internal sealed class SideColumn : Panel
         {
             if (_form is not null) _body.Children.Clear();
             _form = null;
-            ShowBlocks(panel.Blocks ?? []);
+            _parts.Arrange(_body, _shown, panel.Blocks ?? []);
         }
         if (panel.Place != before?.Place) _scroll.Offset = default;
         // The motif that is open has gone, or is another one now.
@@ -255,31 +269,6 @@ internal sealed class SideColumn : Panel
         view.AddHandler(Button.ClickEvent, (_, _) => _isAsked = true, handledEventsToo: true);
         _body.Children.Add(view);
         _form = (panel.Id, mark, view);
-    }
-
-    /// <summary>Draws what is new and fills what is there: somebody types in the search, or drags a tile.</summary>
-    private void ShowBlocks(IReadOnlyList<EditorBlock?> blocks)
-    {
-        var old = _shown.ToList();
-        _shown.Clear();
-        foreach (var block in SideParts.Rows(blocks))
-        {
-            var mark = SideParts.MarkOf(block);
-            var at = old.FindIndex(part => part.Mark == mark);
-            var part = at >= 0 ? old[at] : _parts.Make(block);
-            if (at >= 0) old.RemoveAt(at);
-            _parts.Fill(part, block);
-            _shown.Add(part);
-        }
-        foreach (var part in old) _body.Children.Remove(part.Node);
-        for (var i = 0; i < _shown.Count; i++)
-        {
-            var node = _shown[i].Node;
-            node.Margin = SideParts.RoomOf(_shown[i], i == 0 ? null : _shown[i - 1]);
-            if (i < _body.Children.Count && _body.Children[i] == node) continue;
-            _body.Children.Remove(node);
-            _body.Children.Insert(i, node);
-        }
     }
 
     // ---------------------------------------------------------------------------------------- the variants of a motif

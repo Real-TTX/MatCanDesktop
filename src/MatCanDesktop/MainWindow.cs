@@ -39,6 +39,8 @@ internal sealed class MainWindow : MatWindow
     private readonly OptionRow _options;
     /// <summary>Beside it, in the place of the menu.</summary>
     private readonly SideColumn _side;
+    /// <summary>What lies below the open design: its pages, the zoom.</summary>
+    private readonly PageFoot _foot;
     private readonly PlaceWatch _places;
     private readonly PlaceLine _hereLine, _serverLine;
     private readonly EditorHost _host;
@@ -95,10 +97,13 @@ internal sealed class MainWindow : MatWindow
 
         _editor = new EditorView(Path.Combine(core.Paths.DataFolder, "browser")) { IsVisible = false };
         var content = new Panel { Children = { _pageHost, _editor } }.Use(BackgroundProperty, "Mat.Surface");
-        Grid.SetColumn(content, 1);
         _options = new OptionRow(order => _service?.Order(order) == true);
         _side = new SideColumn(order => _service?.Order(order) == true, _options.Pictures) { PlaceInPage = at => _editor.PointToClient(at) };
-        var body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { _nav, _side, content } };
+        _foot = new PageFoot(order => _service?.Order(order) == true, _options.Pictures);
+        Grid.SetRow(_foot, 1);
+        var design = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), Children = { content, _foot } };
+        Grid.SetColumn(design, 1);
+        var body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { _nav, _side, design } };
         Grid.SetRow(_options, 1);
         Grid.SetRow(body, 2);
         Content = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*"), Children = { _bar, _options, body } };
@@ -122,6 +127,12 @@ internal sealed class MainWindow : MatWindow
         };
         _side.Taking += order => _editor.Press(PageService.AsPress(order));
         _side.Dropped += files => _ = DropAsync(files);
+        _foot.Done += GiveKeysBack;
+        _foot.Opened += () =>
+        {
+            _editor.GiveFocus();
+            _service?.WatchPresses();
+        };
         // While somebody types in the row of options or in the column, Cmd+V is for that field.
         if (OperatingSystem.IsMacOS()) Mac.AddEditMenu(this, () => IsEditing && !(FocusManager?.GetFocusedElement() is TextBox && Mac.HasKeys(this)));
 
@@ -327,8 +338,7 @@ internal sealed class MainWindow : MatWindow
         if (IsEditing == isShown) return;
         IsEditing = isShown;
         _head.Show(null);
-        _options.Clear();
-        _side.Clear();
+        ClearSurface();
         // A window with one document has no menu (DESK-11): the title bar belongs to the design, the way back is at its left.
         _bar.Center = isShown ? _head : _chooser;
         (_nav.IsVisible, _nav.TitleBar) = (!isShown, isShown ? null : _bar);
@@ -341,7 +351,17 @@ internal sealed class MainWindow : MatWindow
     /// <summary>What the title bar says about the open design.</summary>
     public void OnReported(EditorState state)
     {
-        if (IsEditing) _head.Show(state);
+        if (!IsEditing) return;
+        _head.Show(state);
+        // The view of a print has nothing of a design around it.
+        if (!state.IsDesign) ClearSurface();
+    }
+
+    private void ClearSurface()
+    {
+        _options.Clear();
+        _side.Clear();
+        _foot.Clear();
     }
 
     /// <summary>What can be done with what is chosen in the open design.</summary>
@@ -359,6 +379,13 @@ internal sealed class MainWindow : MatWindow
         _side.Show(side);
     }
 
+    public void OnDescribed(EditorFoot foot)
+    {
+        if (!IsEditing) return;
+        MatCanIcons.Load(Core);
+        _foot.Show(foot);
+    }
+
     /// <summary>Files dropped on the column go to the pictures of the design.</summary>
     private async Task DropAsync(IReadOnlyList<IStorageFile> files)
     {
@@ -374,12 +401,13 @@ internal sealed class MainWindow : MatWindow
         _head.CloseMenu();
         _options.Close();
         _side.Close();
+        _foot.Close();
     }
 
-    /// <summary>The design gets the keys again, unless somebody types in the row of options or in the column, or something of them is open.</summary>
+    /// <summary>The design gets the keys again, unless somebody types in the row of options, the column or the foot, or something of them is open.</summary>
     private void GiveKeysBack() => Dispatcher.UIThread.Post(() =>
     {
-        if (IsEditing && IsActive && !_options.HasKeys && !_side.HasKeys) _editor.TakeFocus();
+        if (IsEditing && IsActive && !_options.HasKeys && !_side.HasKeys && !_foot.HasKeys) _editor.TakeFocus();
     }, DispatcherPriority.Background);
 
     private void ToPage(Action<PageService> tell)
@@ -491,7 +519,7 @@ internal sealed class MainWindow : MatWindow
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (!e.Handled && IsEditing && (_options.IsOpen || _side.HasKeys) && KeyOfOptions(e)) e.Handled = true;
+        if (!e.Handled && IsEditing && (_options.IsOpen || _side.HasKeys || _foot.HasKeys) && KeyOfOptions(e)) e.Handled = true;
         if (e.Handled || !e.KeyModifiers.HasFlag(OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control)) return;
         e.Handled = true;
         switch (e.Key)
@@ -513,6 +541,7 @@ internal sealed class MainWindow : MatWindow
         {
             if (_side.IsOpen) _side.Close();
             else if (_options.IsOpen) _options.Close();
+            else if (_foot.IsOpen) _foot.Close();
             else _editor.TakeFocus();
         }
         else if (isCommand && !_options.IsTyping && !_side.IsTyping && e.Key is Key.Z or Key.Y) _service?.Press(e.Key == Key.Y || e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? "redo" : "undo");

@@ -10,10 +10,11 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using MatCanDesktop.Core.Editor;
 using MatDesktop;
+using System.Text.Json;
 
 namespace MatCanDesktop.Controls;
 
-/// <summary>Draws the blocks of an area for <see cref="SideColumn"/>, which arranges them. What it does not know it leaves out: the page may be newer than the program.</summary>
+/// <summary>Draws the blocks of an area for <see cref="SideColumn"/>, one below the other. What it does not know it leaves out: the page may be newer than the program.</summary>
 internal sealed class SideParts(MatPictures pictures)
 {
     /// <param name="Mark">As long as it is the same, the block is only filled.</param>
@@ -31,6 +32,16 @@ internal sealed class SideParts(MatPictures pictures)
     public event Action<EditorBlock>? More;
     /// <summary>A field has the keys or gives them away.</summary>
     public event Action? KeysChanged;
+    /// <summary>A field of a form has another value, and whether it still moves.</summary>
+    public event Action<EditorBlock, string, object?, bool>? FieldFilled;
+    /// <summary>Something is done with a layer: pick, more, eye, lock, fold, up, down.</summary>
+    public event Action<EditorBlock, string, string>? LayerPressed;
+    /// <summary>A layer goes above or below another one, or into it.</summary>
+    public event Action<EditorBlock, string, string, string>? LayerMoved;
+    /// <summary>A layer has another name.</summary>
+    public event Action<EditorBlock, string, string>? LayerNamed;
+    /// <summary>A field needs the keys: somebody has asked for it.</summary>
+    public event Action<Control>? KeysWanted;
     public event Action<EditorBlock, SideTile, bool>? TilePressed;
     public event Action<EditorBlock, SideTile, int>? TileTurned;
     public event Action<EditorBlock, SideTile>? TileOpening;
@@ -56,18 +67,24 @@ internal sealed class SideParts(MatPictures pictures)
         }
     }
 
-    private static bool IsWhole(EditorBlock block) => block.Key is not null && block.Kind switch
+    internal static bool IsWhole(EditorBlock block) => block.Key is not null && block.Kind switch
     {
         "chips" or "list" => block.Options is { Count: > 0 },
         "tiles" => block.Items is { Count: > 0 } items && !items.Contains(null),
         "colours" => block.Colours is { Count: > 0 },
         "hint" => block.Parts is { Count: > 0 },
+        "layers" => block.Rows is { Count: > 0 } rows && !rows.Contains(null),
+        "buttons" => block.Buttons is { Count: > 0 } buttons && !buttons.Contains(null),
+        "form" => block.Form?.Fields is { Count: > 0 },
+        "step" => block is { Back: not null, On: not null },
+        "card" or "picture" or "alert" => true,
         "search" or "heading" or "back" or "button" or "icon" or "drop" => true,
         _ => false
     };
 
     /// <summary>The same mark: the same control, filled anew.</summary>
-    public static string MarkOf(EditorBlock block) => string.Join('\n', block.Kind, block.Key, block.Title, block.Text, block.Icon, block.Action, block.Main, block.Quiet, block.Small, block.Centred,
+    public static string MarkOf(EditorBlock block) => block.Kind is "layers" or "form" or "card" ? block.Kind + "\n" + block.Key : string.Join('\n', block.Kind, block.Key, block.Title, block.Kind == "step" ? "" : block.Text, block.Icon, block.Action, block.Main, block.Quiet, block.Small, block.Centred,
+        block.Buttons is null ? "" : string.Join('|', block.Buttons.Select(button => button?.Key + "=" + button?.Text)), block.Lines is null ? "" : string.Join('|', block.Lines.Select(line => line?.Text + "=" + line?.Action)), block.Kind == "list" ? block.Label : "",
         block.Kind is "chips" ? string.Join('|', block.Options!.Select(option => option?.Value + "=" + option?.Text)) : "", block.Kind == "hint" ? string.Join('|', block.Parts!.Select(part => part?.Text + "=" + part?.Link)) : "",
         block.Kind == "colours" ? string.Join('|', block.Colours!.Select(colour => colour?.Key)) : "");
 
@@ -82,6 +99,8 @@ internal sealed class SideParts(MatPictures pictures)
         (_, "heading") => 22,
         ("heading", _) => 8,
         ("hint", "hint") => 8,
+        ("form", "buttons") => 14,
+        ("card", "card") => 8,
         _ => 12
     }, 0, 0);
 
@@ -89,6 +108,32 @@ internal sealed class SideParts(MatPictures pictures)
     {
         part.Block = block;
         part.Fill(block);
+    }
+
+    /// <summary>Draws what is new and fills what is there: somebody types in the search, or drags a tile.</summary>
+    /// <param name="shown">What the panel holds.</param>
+    public void Arrange(Panel panel, List<Part> shown, IReadOnlyList<EditorBlock?> blocks)
+    {
+        var old = shown.ToList();
+        shown.Clear();
+        foreach (var block in Rows(blocks))
+        {
+            var mark = MarkOf(block);
+            var at = old.FindIndex(part => part.Mark == mark);
+            var part = at >= 0 ? old[at] : Make(block);
+            if (at >= 0) old.RemoveAt(at);
+            Fill(part, block);
+            shown.Add(part);
+        }
+        foreach (var part in old) panel.Children.Remove(part.Node);
+        for (var i = 0; i < shown.Count; i++)
+        {
+            var node = shown[i].Node;
+            node.Margin = RoomOf(shown[i], i == 0 ? null : shown[i - 1]);
+            if (i < panel.Children.Count && panel.Children[i] == node) continue;
+            panel.Children.Remove(node);
+            panel.Children.Insert(i, node);
+        }
     }
 
     public Part Make(EditorBlock block)
@@ -101,7 +146,14 @@ internal sealed class SideParts(MatPictures pictures)
         {
             "search" => Search(mark, block, Now),
             "chips" => Chips(mark, block, Now),
-            "list" => new Part(mark, List(block, Now, out var show), show),
+            "list" => Labelled(mark, block, Now),
+            "layers" => Layers(mark, block, Now),
+            "step" => Step(mark, Now),
+            "buttons" => Buttons(mark, block, Now),
+            "form" => Form(mark, block, Now),
+            "picture" => Shown(mark, block),
+            "card" => Card(mark, Now),
+            "alert" => Alert(mark, block, Now),
             "pair" => Pair(mark, block, Now),
             "heading" => Heading(mark, block, Now),
             "back" => Back(mark, block, Now),
@@ -158,6 +210,13 @@ internal sealed class SideParts(MatPictures pictures)
             list.Show(MatFormView.TextOf(one.Value));
         };
         return list;
+    }
+
+    /// <summary>A list with words above it.</summary>
+    private Part Labelled(string mark, EditorBlock block, Func<EditorBlock> now)
+    {
+        var list = List(block, now, out var show);
+        return new Part(mark, block.Label is { Length: > 0 } label ? new StackPanel { Spacing = 4, Children = { MatOptions.Words(label), list } } : list, show);
     }
 
     private Part Pair(string mark, EditorBlock block, Func<EditorBlock> now)
@@ -226,7 +285,9 @@ internal sealed class SideParts(MatPictures pictures)
             .Use(TextBlock.FontSizeProperty, block.Centred ? "Mat.FontSizeLg" : "Mat.FontSizeSm");
         if (block.Small) words.Use(TextBlock.ForegroundProperty, "Mat.TextMuted");
         AutomationProperties.SetHeadingLevel(words, block.Small ? 3 : 2);
-        var node = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { words } };
+        var count = MatOptions.Words("");
+        count.HorizontalAlignment = HorizontalAlignment.Right;
+        var node = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { words, count } };
         if (block.Action is { } action)
         {
             var all = Ui.Link(action, () => Pressed?.Invoke(now(), null)).Named(block.Label ?? action).Use(TemplatedControl.FontSizeProperty, "Mat.FontSizeSm");
@@ -234,7 +295,7 @@ internal sealed class SideParts(MatPictures pictures)
             Grid.SetColumn(all, 1);
             node.Children.Add(all);
         }
-        return new Part(mark, node, _ => { });
+        return new Part(mark, node, one => count.Text = one.Detail);
     }
 
     private Part Back(string mark, EditorBlock block, Func<EditorBlock> now)
@@ -316,5 +377,175 @@ internal sealed class SideParts(MatPictures pictures)
         grid.Dragged += (tile, phase, at) => TileDragged?.Invoke(now(), tile, phase, at);
         grid.NeedsMore += () => More?.Invoke(now());
         return new Part(mark, grid, one => grid.Show([.. one.Items!.OfType<EditorTile>()], LookOf(one.Look), one.Columns, one.More), grid);
+    }
+
+    // ---------------------------------------------------------------------------------------- layers, fields and what belongs to them
+
+    private Part Layers(string mark, EditorBlock block, Func<EditorBlock> now)
+    {
+        var list = new LayerList();
+        list.Named(block.Title ?? T("Ebenen", "Layers"));
+        list.Asked += (id, what) => LayerPressed?.Invoke(now(), id, what);
+        list.Moved += (id, to, where) => LayerMoved?.Invoke(now(), id, to, where);
+        list.Renamed += (id, name) => LayerNamed?.Invoke(now(), id, name);
+        list.Typing += box => { if (box is not null) KeysWanted?.Invoke(box); else KeysChanged?.Invoke(); };
+        return new Part(mark, list, one => list.Show([.. one.Rows!.OfType<EditorLayer>()], one.Off));
+    }
+
+    /// <summary>One of many: the one before, where one is, the one behind.</summary>
+    private Part Step(string mark, Func<EditorBlock> now)
+    {
+        var text = MatOptions.Words("", isStrong: true);
+        text.HorizontalAlignment = HorizontalAlignment.Center;
+        var back = Ui.IconButton("chevron-left", "", () => Pressed?.Invoke(now(), "back"));
+        var on = Ui.IconButton("chevron-right", "", () => Pressed?.Invoke(now(), "on"));
+        Grid.SetColumn(text, 1);
+        Grid.SetColumn(on, 2);
+        AutomationProperties.SetLiveSetting(text, AutomationLiveSetting.Polite);
+        return new Part(mark, new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Children = { back, text, on } }, one =>
+        {
+            text.Text = one.Text;
+            foreach (var (button, step) in new[] { (back, one.Back!), (on, one.On!) })
+            {
+                button.IsEnabled = !step.Off;
+                button.Named(step.Title ?? "");
+                ToolTip.SetTip(button, step.Title);
+            }
+        });
+    }
+
+    /// <summary>Beside each other; what deletes something stands apart.</summary>
+    private Part Buttons(string mark, EditorBlock block, Func<EditorBlock> now)
+    {
+        var (left, right) = (new WrapPanel { ItemSpacing = 6, LineSpacing = 6 }, new StackPanel { VerticalAlignment = VerticalAlignment.Top });
+        var all = new Dictionary<string, Button>(StringComparer.Ordinal);
+        foreach (var one in block.Buttons!.OfType<EditorButton>())
+        {
+            var (text, icon) = (one.Text ?? "", one.Icon is { } name && OptionParts.HasIcon(name) ? name : null);
+            var button = text.Length == 0 ? Ui.IconButton(icon ?? "ellipsis", one.Title ?? "") : new Button { Content = icon is null ? text : new MatIconLabel(icon, text) }.Named(text);
+            (button.MinHeight, button.Height) = (0, 30);
+            if (text.Length > 0) button.Padding = new Thickness(10, 0);
+            button.Use(TemplatedControl.FontSizeProperty, "Mat.FontSizeSm");
+            if (one.Main) button.Theme = Ui.Theme("MatButton.Primary");
+            else if (one.Danger) button.Themed("MatButton.Ghost").Use(TemplatedControl.ForegroundProperty, "Mat.DangerText");
+            button.Click += (_, _) => Pressed?.Invoke(now(), one.Key);
+            if (one.Title != text) ToolTip.SetTip(button, one.Title);
+            all[one.Key] = button;
+            (one.Danger ? right.Children : left.Children).Add(button);
+        }
+        Grid.SetColumn(right, 1);
+        return new Part(mark, new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { left, right } }, one =>
+        {
+            foreach (var button in one.Buttons!.OfType<EditorButton>()) if (all.TryGetValue(button.Key, out var node)) node.IsEnabled = !button.Off;
+        });
+    }
+
+    private Part Form(string mark, EditorBlock block, Func<EditorBlock> now)
+    {
+        static MatForm Of(EditorBlock one) => new(one.Key, "options", "", "", false, [.. one.Form!.Fields!.OfType<MatField>()], []);
+        var view = new MatFormView(Of(block), isInDialog: false, pictures);
+        var fields = JsonSerializer.Serialize(view.Form.Fields);
+        view.Filled += (key, value, isMoving) => FieldFilled?.Invoke(now(), key, value, isMoving);
+        view.KeysChanged += () => KeysChanged?.Invoke();
+        view.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            if (e.Key is not (Key.Enter or Key.Escape) || TopLevel.GetTopLevel(view)?.FocusManager?.GetFocusedElement() is not TextBox text || e.Key == Key.Enter && text.AcceptsReturn) return;
+            e.Handled = true;
+            view.Flush();
+            if (e.Key == Key.Enter && now().First) Pressed?.Invoke(now(), "enter");
+            else TopLevel.GetTopLevel(view)?.FocusManager?.ClearFocus();
+        }, RoutingStrategies.Tunnel);
+        if (block.First) view.AttachedToVisualTree += (_, _) => Ui.Post(() => { if (view.First is { } first) KeysWanted?.Invoke(first); });
+        var wrong = new TextBlock { TextWrapping = TextWrapping.Wrap, IsVisible = false }.Use(TextBlock.FontSizeProperty, "Mat.FontSizeSm").Use(TextBlock.ForegroundProperty, "Mat.DangerText");
+        AutomationProperties.SetLiveSetting(wrong, AutomationLiveSetting.Assertive);
+        return new Part(mark, new StackPanel { Spacing = 8, Children = { view, wrong } }, one =>
+        {
+            var next = Of(one);
+            if (JsonSerializer.Serialize(next.Fields) is var wanted && wanted != fields)
+            {
+                fields = wanted;
+                view.Change(next);
+            }
+            view.Show(new MatFormState(one.Key, one.Form!.Values ?? new Dictionary<string, JsonElement>(), one.Form.Hidden ?? [], Off: one.Form.Off));
+            (wrong.Text, wrong.IsVisible) = (one.Wrong, !string.IsNullOrEmpty(one.Wrong));
+        });
+    }
+
+    /// <summary>A small picture and what it is called.</summary>
+    private Part Shown(string mark, EditorBlock block)
+    {
+        var picture = new MatPicture(pictures, 28, 28) { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var icon = new MatIcon { Icon = block.Icon is { } name && OptionParts.HasIcon(name) ? name : "image", Size = 18 }.Use(MatIcon.ForegroundProperty, "Mat.TextFaint");
+        var box = new Border { Width = 36, Height = 36, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Child = new Panel { Children = { icon, picture } } }.Use(Border.BorderBrushProperty, "Mat.Border").Use(Border.BackgroundProperty, "Mat.Surface2");
+        var words = MatOptions.Words(block.Text ?? "").Use(TextBlock.FontFamilyProperty, "Mat.Mono");
+        ToolTip.SetTip(words, block.Text);
+        Grid.SetColumn(words, 1);
+        return new Part(mark, new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 10, Children = { box, words } }, one =>
+        {
+            (picture.IsVisible, icon.IsVisible) = (one.Picture is not null, one.Picture is null);
+            picture.Show(one.Picture);
+        });
+    }
+
+    /// <summary>A thing with a name, a button at its corner and what belongs to it.</summary>
+    private Part Card(string mark, Func<EditorBlock> now)
+    {
+        var title = new TextBlock { FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap, VerticalAlignment = VerticalAlignment.Center }.Use(TextBlock.FontFamilyProperty, "Mat.Mono").Use(TextBlock.FontSizeProperty, "Mat.FontSizeSm");
+        var tag = new TextBlock { FontWeight = FontWeight.Medium }.Use(TextBlock.FontSizeProperty, "Mat.FontSizeXs").Use(TextBlock.ForegroundProperty, "Mat.TextMuted");
+        var pill = new Border { Child = tag, Padding = new Thickness(8, 2), CornerRadius = new CornerRadius(10), VerticalAlignment = VerticalAlignment.Center }.Use(Border.BackgroundProperty, "Mat.Surface3");
+        var detail = new TextBlock { VerticalAlignment = VerticalAlignment.Center }.Use(TextBlock.FontSizeProperty, "Mat.FontSizeXs").Use(TextBlock.ForegroundProperty, "Mat.TextMuted");
+        var more = MatOptions.IconToggle("settings", "");
+        (more.Width, more.Height, more.Margin) = (30, 30, new Thickness(0, -4, -6, -4));
+        more.Click += (_, _) =>
+        {
+            // On or off is what the page says.
+            more.IsChecked = now().Open;
+            Pressed?.Invoke(now(), null);
+        };
+        var label = MatOptions.Words("");
+        Control[] parts = [title, pill, detail, more];
+        var head = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto"), ColumnSpacing = 8 };
+        for (var i = 0; i < parts.Length; i++) Grid.SetColumn(parts[i], i);
+        pill.HorizontalAlignment = HorizontalAlignment.Left;
+        title.MaxWidth = 120;
+        head.Children.AddRange(parts);
+        var inside = new StackPanel();
+        List<Part> shown = [];
+        var node = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(12), Child = new StackPanel { Spacing = 8, Children = { new StackPanel { Spacing = 2, Children = { head, label } }, inside } } };
+        return new Part(mark, node, one =>
+        {
+            (title.Text, tag.Text, pill.IsVisible, detail.Text, label.Text, label.IsVisible) = (one.Title, one.Tag, !string.IsNullOrEmpty(one.Tag), one.Detail, one.Label, !string.IsNullOrEmpty(one.Label));
+            node.Named(one.Title ?? "").Use(Border.BorderBrushProperty, one.Open ? "Mat.BorderStrong" : "Mat.Border");
+            (more.IsVisible, more.IsChecked) = (one.Action is not null, one.Open);
+            if (one.Icon is { } icon && OptionParts.HasIcon(icon)) ((MatIcon)more.Content!).Icon = icon;
+            more.Named(one.Action ?? "");
+            ToolTip.SetTip(more, one.Action);
+            ToolTip.SetTip(title, one.Title);
+            Arrange(inside, shown, one.Blocks ?? []);
+        });
+    }
+
+    /// <summary>Something is not as it should be, line by line with what can be done about it.</summary>
+    private Part Alert(string mark, EditorBlock block, Func<EditorBlock> now)
+    {
+        var lines = new StackPanel { Spacing = 6, Children = { new TextBlock { Text = block.Title, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap }.Use(TextBlock.FontSizeProperty, "Mat.FontSizeSm") } };
+        for (var i = 0; i < (block.Lines?.Count ?? 0); i++)
+        {
+            if (block.Lines![i] is not { } line) continue;
+            var words = new TextBlock { Text = line.Text, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center }.Use(TextBlock.FontSizeProperty, "Mat.FontSizeSm");
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8, Children = { words } };
+            if (line.Action is { Length: > 0 } action)
+            {
+                var part = i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                var button = new Button { Content = action, MinHeight = 0, Height = 28, Padding = new Thickness(10, 0) }.Named(action + ": " + line.Text).Use(TemplatedControl.FontSizeProperty, "Mat.FontSizeSm");
+                button.Click += (_, _) => Pressed?.Invoke(now(), part);
+                Grid.SetColumn(button, 1);
+                row.Children.Add(button);
+            }
+            lines.Children.Add(row);
+        }
+        var icon = new MatIcon { Icon = "alert", Size = 17, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 0, 0) }.Use(MatIcon.ForegroundProperty, "Mat.WarningText");
+        Grid.SetColumn(lines, 1);
+        return new Part(mark, new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(12), Child = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 10, Children = { icon, lines } } }.Use(Border.BackgroundProperty, "Mat.WarningBg"), _ => { });
     }
 }

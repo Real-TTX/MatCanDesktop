@@ -79,6 +79,7 @@ async Task WorkAsync()
     }
     if (OperatingSystem.IsMacOS()) await MacKeysAsync(window);
     await SideAsync(window, Design);
+    await FootAsync(window, Design);
     await window.GoAsync(MainWindow.Place.Designs);
     var expected = OperatingSystem.IsMacOS() ? "Eingesetzt" : "Aus dem Fenster";
     Check(!window.IsEditing && Design().Contains(expected), "leaving in the middle of typing saves");
@@ -171,7 +172,7 @@ static async Task PressAreaAsync(MainWindow window, string id)
     var area = column.Side!.Areas!.Single(one => one!.Id == id)!;
     var button = await SettledAsync<Avalonia.Controls.Primitives.ToggleButton>(window, one => Avalonia.Automation.AutomationProperties.GetName(one)?.StartsWith(area.Label!, StringComparison.Ordinal) == true && column.IsVisualAncestorOf(one));
     await Mouse.PressAsync(window, MiddleOf(button));
-    await Until(() => column.Side?.Current == id && column.GetVisualDescendants().OfType<MatCanDesktop.Controls.SideTile>().Any(tile => tile.IsEffectivelyVisible), $"the area {id} opens");
+    await Until(() => column.Side?.Current == id && column.GetVisualDescendants().OfType<Control>().Any(control => control is MatCanDesktop.Controls.SideTile or MatCanDesktop.Controls.LayerRow && control.IsEffectivelyVisible), $"the area {id} opens");
     await Task.Delay(300);
 }
 
@@ -232,6 +233,67 @@ async Task SideAsync(MainWindow window, Func<string> design)
     Check(!column.IsCarrying && !tile.IsDragging, "nothing hangs there any more");
     await Task.Delay(300);
     Picture(window, "2-dropped");
+}
+
+// The layers, the pages below the design, and the view of a print, which has none of them.
+async Task FootAsync(MainWindow window, Func<string> design)
+{
+    var (column, foot) = (ColumnOf(window), window.GetVisualDescendants().OfType<MatCanDesktop.Controls.PageFoot>().Single());
+    string[] Shapes() => [.. System.Text.RegularExpressions.Regex.Matches(design(), "\"shape\":\\s*\"(\\w+)\"").Select(match => match.Groups[1].Value)];
+    await PressAreaAsync(window, "layers");
+    var rows = column.GetVisualDescendants().OfType<MatCanDesktop.Controls.LayerList>().Single();
+    Check(rows.Layers.Count >= 3, $"{rows.Layers.Count} layers");
+    var order = string.Join(' ', rows.Layers.Select(layer => layer.Id));
+    var was = string.Join(' ', Shapes());
+    var (first, second) = (await SettledAsync<MatCanDesktop.Controls.LayerRow>(window, row => row.Layer?.Id == rows.Layers[0].Id), await SettledAsync<MatCanDesktop.Controls.LayerRow>(window, row => row.Layer?.Id == rows.Layers[1].Id));
+    var (from, to) = (MiddleOf(first), MiddleOf(second, 0.8));
+    await Mouse.MoveAsync(window, from, isDown: false);
+    await Mouse.DownAsync(window, from);
+    for (var step = 1; step <= 8; step++) await Mouse.MoveAsync(window, from + (to - from) * step / 8, isDown: true);
+    await Task.Delay(200);
+    Picture(window, "2-layers");
+    await Mouse.UpAsync(window, to);
+    await Until(() => string.Join(' ', rows.Layers.Select(layer => layer.Id)) != order, "a layer is pulled below another one");
+    await Until(() => string.Join(' ', Shapes()) != was, "and lies there in the design");
+
+    await Until(() => foot.IsVisible && foot.Strip.Thumbs is [{ Drawn: not null }], "the foot has the page with its picture");
+    var picture = foot.Strip.Thumbs[0].Drawn;
+    await Mouse.PressAsync(window, MiddleOf(foot.Strip.Add));
+    await Until(() => foot.Strip.Thumbs.Count == 2 && foot.Foot!.Current == foot.Strip.Thumbs[1].Page.Id, "there is a second page, and it is open");
+    await Until(() => foot.Strip.Thumbs[1].Drawn is not null && !Mouse.HasKeys(window), "it has a picture, and the page of the editor the keys");
+    await Task.Delay(300);
+    Picture(window, "2-foot");
+    await Mouse.PressAsync(window, MiddleOf(await SettledAsync<MatCanDesktop.Controls.PageThumb>(window, thumb => thumb == foot.Strip.Thumbs[0]), 0.4));
+    await Until(() => foot.Foot!.Current == foot.Strip.Thumbs[0].Page.Id, "a press opens the first page");
+    Check(foot.Strip.Thumbs[0].Drawn == picture, "it still has its picture");
+    // Where there is little room the slider stays away: without the panel there is enough.
+    column.GetVisualDescendants().OfType<Button>().First(button => Avalonia.Automation.AutomationProperties.GetName(button) is "Bereich schließen" or "Close the area").RaiseEvent(new(Button.ClickEvent));
+    await Until(() => foot.Slider.IsEffectivelyVisible && column.Side!.Panel is null, "the panel is closed");
+    await SettledAsync<MatDesktop.MatValueSlider>(window, slider => slider == foot.Slider);
+    Check(foot.Foot!.Zoom!.Fits, "the design is as large as there is room");
+    await Mouse.PressAsync(window, MiddleOf(foot.Slider));
+    await Until(() => foot.Foot!.Zoom is { Fits: false } zoom && Math.Abs(zoom.Value - (zoom.Min + zoom.Max) / 2) < 12, "a press in the middle of the slider gives that zoom");
+    foot.GetVisualDescendants().OfType<Button>().First(button => Avalonia.Automation.AutomationProperties.GetName(button) == foot.Foot!.Words!.Choose).RaiseEvent(new(Button.ClickEvent));
+    await Until(() => foot.IsOpen && foot.Menu.Count > 5, "the steps of the zoom open");
+    await Task.Delay(400);
+    var over = TopLevel.GetTopLevel(foot.Menu[0]);
+    Check(over is not null && over != window && foot.Menu[0].Bounds is { Width: > 60, Height: > 20 }, $"they lie above the page ({over?.GetType().Name}, {foot.Menu[0].Bounds})");
+    Picture(over!, "2-zoom");
+    foot.Close();
+    await Until(() => !foot.HasKeys, "and close");
+
+    // Nothing of the design is left around the view of a print.
+    var head = window.GetVisualDescendants().OfType<MatCanDesktop.Controls.EditorBar>().Single();
+    var print = head.GetVisualDescendants().OfType<Button>().First(button => Avalonia.Automation.AutomationProperties.GetName(button) is "Drucken" or "Print");
+    print.RaiseEvent(new(Button.ClickEvent));
+    await Until(() => head.State is { IsDesign: false }, "the view of a print");
+    await Task.Delay(700);
+    Picture(window, "2-print");
+    var row = window.GetVisualDescendants().OfType<MatCanDesktop.Controls.OptionRow>().Single();
+    Check(!foot.IsVisible && !column.IsVisible && !row.IsVisible, "it has no row, no column and no foot");
+    head.GetVisualDescendants().OfType<Button>().First(button => Avalonia.Automation.AutomationProperties.GetName(button) is "Zurück" or "Back").RaiseEvent(new(Button.ClickEvent));
+    await Until(() => head.State is { IsDesign: true } && foot.IsVisible && column.IsVisible && row.IsVisible, "back in the design all of them are there");
+    await Until(() => foot.Strip.Thumbs.Count == 2, "with both pages");
     // The text goes on where it was: the next check types in it.
     browser!.Run("(() => { const app = window.DtDesigner.app, text = app.page().elements.find((one) => one.type === 'text'); app.select([text.id]); window.DtDesigner.canvas.startTextEdit(text.id); })()");
     await Task.Delay(500);

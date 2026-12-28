@@ -61,6 +61,7 @@ Mit `MATCAN_DATA_DIR=<Ordner>` bleibt alles in einem eigenen Ordner, auch die De
 | `node tests/e2e/english.mjs` | geht den Editor auf Englisch durch und meldet jedes deutsche Wort |
 | `node tests/e2e/options.mjs` (`--record`) | die Optionsleiste gegen den lokalen Dienst, Deutsch und Englisch; `--record` schreibt die Beschreibungen für `OptionRowTests` neu |
 | `node tests/e2e/side.mjs` (`--record`) | die linke Spalte gegen den lokalen Dienst: alle Bereiche, Ziehen, Bilder; `--record` schreibt die Beschreibungen für `SideColumnTests` neu |
+| `node tests/e2e/foot.mjs` (`--record`) | der Fuß gegen den lokalen Dienst: Seiten, Menüs, Zoom; `--record` schreibt die Beschreibungen für `PageFootTests` neu |
 | `node tests/e2e/closing.mjs [Runden]` | schließt das Fenster mitten im Tippen, immer wieder; nichts darf fehlen |
 | `node tests/e2e/server.mjs <Adresse>` | der Weg mit einem echten MatCan, dessen Datenbank leer ist |
 

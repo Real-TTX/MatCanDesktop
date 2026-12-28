@@ -138,6 +138,15 @@ public abstract class PageService : IAsyncDisposable
 
     private static string Write<T>(T order) => JsonSerializer.Serialize(order, Orders);
 
+    /// <summary>Somebody has done something in the foot.</summary>
+    /// <returns>False when there is no page that could hear it.</returns>
+    public bool Order(FootOrder order)
+    {
+        if (!_hasPage) return false;
+        Tell("foot", Write(order));
+        return true;
+    }
+
     /// <summary>Files were dropped on the column: the page takes them up as if they had been dropped on its own.</summary>
     public void Drop(IReadOnlyList<PickedFile> files)
     {
@@ -311,6 +320,11 @@ public abstract class PageService : IAsyncDisposable
         app.MapPost("/app/side", async (HttpContext http) =>
         {
             Host.Describe(await BodyAsync<EditorSide>(http));
+            return Results.NoContent();
+        });
+        app.MapPost("/app/foot", async (HttpContext http) =>
+        {
+            Host.Describe(await BodyAsync<EditorFoot>(http));
             return Results.NoContent();
         });
         app.MapPost("/app/picture", async (string name, double scale, bool mask, HttpContext http) =>

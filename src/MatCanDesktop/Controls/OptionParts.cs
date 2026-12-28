@@ -283,5 +283,37 @@ internal sealed class OptionParts(MatPictures pictures)
         });
     }
 
+    /// <summary>The entries of a menu of the page.</summary>
+    /// <param name="choose">Where the chosen one stands, menu by menu.</param>
+    internal static IEnumerable<Control> Entries(IReadOnlyList<EditorEntry?> entries, Action<int[]> choose, int[]? above = null)
+    {
+        for (var i = 0; i < entries.Count; i++)
+        {
+            if (entries[i] is not { } entry)
+            {
+                yield return new Separator();
+                continue;
+            }
+            int[] at = [.. above ?? [], i];
+            if (entry.Header)
+            {
+                yield return new MenuItem { Header = MatOptions.Words(entry.Label ?? ""), IsHitTestVisible = false, Focusable = false };
+                continue;
+            }
+            var item = new MenuItem { Header = entry.Label, IsEnabled = !entry.Disabled };
+            var icon = entry.Checked ? "check" : entry.Icon;
+            if (icon is not null && HasIcon(icon)) item.Icon = new MatIcon { Icon = icon, Size = 16 };
+            if (entry.Danger) item.Use(TemplatedControl.ForegroundProperty, "Mat.Danger");
+            if (entry.Reason is { Length: > 0 } reason)
+            {
+                ToolTip.SetTip(item, reason);
+                ToolTip.SetShowOnDisabled(item, true);
+            }
+            if (entry.Items is { } below) item.ItemsSource = Entries(below, choose, at).ToList();
+            else item.Click += (_, _) => choose(at);
+            yield return item;
+        }
+    }
+
     internal static bool HasIcon(string icon) => Application.Current!.TryGetResource("MatIcon." + icon, null, out _);
 }

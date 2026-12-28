@@ -105,10 +105,10 @@
   var described = null, handlers = {};
 
   window.DtHost = {
-    version: 1, language: language, locale: locale, native: ['head', 'options', 'side'],
+    version: 1, language: language, locale: locale, native: ['head', 'options', 'side', 'foot'],
     send: function (name, value) {
       if (name === 'head') { described = value; report(); }
-      else if (name === 'options' || name === 'side') { describe(name, value); }
+      else if (name === 'options' || name === 'side' || name === 'foot') { describe(name, value); }
       else if (name === 'picture') { post('/app/picture?name=' + encodeURIComponent(value.name) + '&scale=' + (value.scale || 1) + '&mask=' + !!value.mask, value.blob, 'image/png'); }
     },
     on: function (name, handler) { handlers[name] = handler; },
@@ -151,8 +151,8 @@
     post('/app/state', now, 'application/json').then(function () { isReporting = false; report(); }, function () { isReporting = false; last = ''; });
   }
 
-  /** The row of options and the column, in the same way. While somebody drags a slider the last one is enough; "the same as before" changes only the number of the one that waits. */
-  var lines = { options: {}, side: {} };
+  /** The row of options, the column and the foot, in the same way. While somebody drags a slider the last one is enough; "the same as before" changes only the number of the one that waits. */
+  var lines = { options: {}, side: {}, foot: {} };
   function describe(name, value) {
     var line = lines[name];
     line.next = value.same && line.next ? Object.assign(line.next, { n: value.n }) : value;
@@ -213,7 +213,7 @@
   line.addEventListener('watch', function () { document.addEventListener('pointerdown', touched, { capture: true, once: true }); });
   line.addEventListener('rename', function (ev) { (handlers.rename || rename)(ev.data); });
   line.addEventListener('files', function (ev) { fetched(JSON.parse(ev.data)).then(function (files) { if (handlers.files) { handlers.files(files); } }); });
-  ['option', 'side', 'picture'].forEach(function (name) { line.addEventListener(name, function (ev) { if (handlers[name]) { handlers[name](ev.data); } }); });
+  ['option', 'side', 'foot', 'picture'].forEach(function (name) { line.addEventListener(name, function (ev) { if (handlers[name]) { handlers[name](ev.data); } }); });
   line.addEventListener('theme', function (ev) {
     if (ev.data) { document.documentElement.setAttribute('data-theme', ev.data); } else { document.documentElement.removeAttribute('data-theme'); }
   });

@@ -255,7 +255,11 @@ internal sealed class OptionRow : Border
             // A menu that is open stays as it was.
             if (_shown?.Id == menu.Id) return;
             Hide();
-            var fresh = new MatFreshMenu(() => Items(menu, menu.Items, []));
+            var fresh = new MatFreshMenu(() => OptionParts.Entries(menu.Items, at =>
+            {
+                if (_shown?.Id == menu.Id) _shown.IsSilent = true;
+                _orders.Send("choose", n => new OptionOrder(n, "choose", Id: menu.Id, At: at));
+            }));
             Open(new Shown(menu.Id, AnchorOf(menu.Key), fresh));
         }
         else if (_shown is { Id: not null }) Hide();
@@ -342,39 +346,5 @@ internal sealed class OptionRow : Border
         LeaveFields();
         if (shown is { Id: { } id, IsSilent: false }) _orders.Send("close", n => new OptionOrder(n, "close", Id: id));
         Done?.Invoke();
-    }
-
-    private IEnumerable<Control> Items(EditorMenu menu, IReadOnlyList<EditorEntry?> entries, int[] above)
-    {
-        for (var i = 0; i < entries.Count; i++)
-        {
-            if (entries[i] is not { } entry)
-            {
-                yield return new Separator();
-                continue;
-            }
-            int[] at = [.. above, i];
-            if (entry.Header)
-            {
-                yield return new MenuItem { Header = MatOptions.Words(entry.Label ?? ""), IsHitTestVisible = false, Focusable = false };
-                continue;
-            }
-            var item = new MenuItem { Header = entry.Label, IsEnabled = !entry.Disabled };
-            var icon = entry.Checked ? "check" : entry.Icon;
-            if (icon is not null && OptionParts.HasIcon(icon)) item.Icon = new MatIcon { Icon = icon, Size = 16 };
-            if (entry.Danger) item.Use(TemplatedControl.ForegroundProperty, "Mat.Danger");
-            if (entry.Reason is { Length: > 0 } reason)
-            {
-                ToolTip.SetTip(item, reason);
-                ToolTip.SetShowOnDisabled(item, true);
-            }
-            if (entry.Items is { } below) item.ItemsSource = Items(menu, below, at).ToList();
-            else item.Click += (_, _) =>
-            {
-                if (_shown?.Id == menu.Id) _shown.IsSilent = true;
-                _orders.Send("choose", n => new OptionOrder(n, "choose", Id: menu.Id, At: at));
-            };
-            yield return item;
-        }
     }
 }
