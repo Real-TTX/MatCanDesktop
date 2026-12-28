@@ -147,7 +147,25 @@ public abstract class PageService : IAsyncDisposable
         return true;
     }
 
-    /// <summary>Files were dropped on the column: the page takes them up as if they had been dropped on its own.</summary>
+    /// <summary>Somebody has answered a dialog or chosen from a menu.</summary>
+    /// <returns>False when there is no page that could hear it.</returns>
+    public bool Order(DialogOrder order)
+    {
+        if (!_hasPage) return false;
+        Tell("dialog", Write(order));
+        return true;
+    }
+
+    /// <summary>Something above the sheets of a print was pressed.</summary>
+    /// <returns>False when there is no page that could hear it.</returns>
+    public bool Order(PrintOrder order)
+    {
+        if (!_hasPage) return false;
+        Tell("print", Write(order));
+        return true;
+    }
+
+    /// <summary>Files were dropped on the column or a dialog: the page takes them up as if they had been dropped on its own.</summary>
     public void Drop(IReadOnlyList<PickedFile> files)
     {
         if (_hasPage && files.Count > 0) Tell("files", JsonSerializer.Serialize(Keep(files), Json));
@@ -325,6 +343,16 @@ public abstract class PageService : IAsyncDisposable
         app.MapPost("/app/foot", async (HttpContext http) =>
         {
             Host.Describe(await BodyAsync<EditorFoot>(http));
+            return Results.NoContent();
+        });
+        app.MapPost("/app/dialogs", async (HttpContext http) =>
+        {
+            Host.Describe(await BodyAsync<EditorDialogs>(http));
+            return Results.NoContent();
+        });
+        app.MapPost("/app/print-view", async (HttpContext http) =>
+        {
+            Host.Describe(await BodyAsync<EditorPrint>(http));
             return Results.NoContent();
         });
         app.MapPost("/app/picture", async (string name, double scale, bool mask, HttpContext http) =>

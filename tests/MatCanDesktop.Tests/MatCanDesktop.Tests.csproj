@@ -10,6 +10,7 @@
     <Content Include="Rows\*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Sides\*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Feet\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Dialogs\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

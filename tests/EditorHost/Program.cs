@@ -50,6 +50,8 @@ async Task RunAsync(string word, string rest)
         case "press": service.Press(rest); break;
         case "option": service.Order(System.Text.Json.JsonSerializer.Deserialize<OptionOrder>(rest, System.Text.Json.JsonSerializerOptions.Web)!); break;
         case "foot": service.Order(System.Text.Json.JsonSerializer.Deserialize<FootOrder>(rest, System.Text.Json.JsonSerializerOptions.Web)!); break;
+        case "dialog": service.Order(System.Text.Json.JsonSerializer.Deserialize<DialogOrder>(rest, System.Text.Json.JsonSerializerOptions.Web)!); break;
+        case "print": service.Order(System.Text.Json.JsonSerializer.Deserialize<PrintOrder>(rest, System.Text.Json.JsonSerializerOptions.Web)!); break;
         case "side": service.Order(System.Text.Json.JsonSerializer.Deserialize<SideOrder>(rest, System.Text.Json.JsonSerializerOptions.Web)!); break;
         case "drop": service.Drop([.. rest.Split('|').Select(file => new PickedFile(Path.GetFileName(file), File.ReadAllBytes(file)))]); break;
         case "picture": service.AskForPicture(rest.StartsWith('"') ? System.Text.Json.JsonSerializer.Deserialize<string>(rest)! : rest); break;
@@ -104,6 +106,8 @@ internal sealed class ConsoleHost(string saved) : IEditorHost
     public void Report(EditorState state) => Console.WriteLine("STATE " + System.Text.Json.JsonSerializer.Serialize(state));
     public void Describe(EditorOptions options) => Console.WriteLine($"OPTIONS {options.N} {options.Kind} {options.Row?.Count} {options.Form?.Fields?.Count} {options.Menu?.Items?.Count}");
     public void Describe(EditorFoot foot) => Console.WriteLine($"FOOT {foot.N} {foot.Current} {foot.Count} {foot.Pages?.Count} {foot.Zoom?.Value} {foot.Snaps} {foot.Folded} {foot.Menu?.Items?.Count}");
+    public void Describe(EditorDialogs dialogs) => Console.WriteLine($"DIALOGS {dialogs.N} {dialogs.Same} {dialogs.Dialogs?.Count} {dialogs.Dialogs?.LastOrDefault()?.Title} | {dialogs.Menu?.Items?.Count}");
+    public void Describe(EditorPrint print) => Console.WriteLine($"PRINTVIEW {print.N} {print.State} {print.Meta} | {print.Status} | {string.Join(' ', print.Buttons?.Select(button => button?.Key) ?? [])}");
     public void Describe(EditorSide side) => Console.WriteLine($"SIDE {side.N} {side.Same} {side.Current} {side.Panel?.Id} {side.Panel?.Blocks?.Count} {side.Panel?.Form?.Fields?.Count}");
     public void Picture(string name, byte[] png, double scale, bool isMask)
     {

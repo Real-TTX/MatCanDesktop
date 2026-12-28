@@ -81,8 +81,13 @@ public sealed record EditorColour(string Key, string? Title);
 /// <param name="Busy">The page is getting it.</param>
 /// <param name="Variants">The same in other colours or shapes.</param>
 /// <param name="Current">Which of them is shown.</param>
+/// <param name="Links">Below the picture, instead of <paramref name="Detail"/>.</param>
+/// <param name="Chosen">It stands there now.</param>
 public sealed record EditorTile(string Key, string? Title = null, string? Label = null, string? Detail = null, string? Picture = null, bool Mask = false, string? Icon = null, bool Dark = false, double Ratio = 0, double Height = 0,
-    bool Off = false, bool Busy = false, IReadOnlyList<EditorVariant?>? Variants = null, int Current = 0);
+    bool Off = false, bool Busy = false, IReadOnlyList<EditorVariant?>? Variants = null, int Current = 0, IReadOnlyList<EditorTileLink?>? Links = null, bool Chosen = false);
+
+/// <summary>Words below a tile that lead somewhere: who took the photo.</summary>
+public sealed record EditorTileLink(string Key, string? Text);
 
 /// <param name="Colours">Of its dot: one, or a few beside each other; none for a dot that is only on or off.</param>
 public sealed record EditorVariant(string Key, string? Title, string? Picture, bool Dark, IReadOnlyList<string>? Colours);

@@ -304,6 +304,17 @@ internal sealed class OptionParts(MatPictures pictures)
             var icon = entry.Checked ? "check" : entry.Icon;
             if (icon is not null && HasIcon(icon)) item.Icon = new MatIcon { Icon = icon, Size = 16 };
             if (entry.Danger) item.Use(TemplatedControl.ForegroundProperty, "Mat.Danger");
+            // The page hears the key; here it is only named.
+            if (entry.Shortcut is { Length: > 0 } shortcut)
+            {
+                var words = new TextBlock { Text = entry.Label, VerticalAlignment = VerticalAlignment.Center };
+                var keys = MatOptions.Words(shortcut);
+                (keys.HorizontalAlignment, keys.VerticalAlignment) = (HorizontalAlignment.Right, VerticalAlignment.Center);
+                if (entry.Disabled) keys.Opacity = 0.5;
+                Grid.SetColumn(keys, 1);
+                item.Header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 28, Children = { words, keys } };
+                AutomationProperties.SetName(item, entry.Label ?? "");
+            }
             if (entry.Reason is { Length: > 0 } reason)
             {
                 ToolTip.SetTip(item, reason);

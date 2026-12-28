@@ -109,9 +109,9 @@ try {
 
   await step('a PDF goes to the program', async () => {
     await e.press('download');
-    await page.waitForSelector('dialog[open]');
+    const dialog = await e.dialog();
     await shot(page, 'server-6-download');
-    await page.click('dialog[open] .mat-btn--primary');
+    await dialog.press();
     const [, size] = await e.line(/SAVE (\d+) .*\.(pdf|png|zip)/i, 30000);
     assert.ok(Number(size) > 500);
     await page.keyboard.press('Escape');

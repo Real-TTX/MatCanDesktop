@@ -1,6 +1,6 @@
 # A native surface around the design
 
-Plan of 27 December 2026. **Steps 1 to 4 are built** (branch `feature/native-surface`, not released); the next one begins on the word of the owner.
+Plan of 27 December 2026. **Steps 1 to 5 are built** (branch `feature/native-surface`, not released); the next one begins on the word of the owner.
 
 The program draws everything around the design itself, as MatPixel Desktop does (its `docs/SURFACE.md` has what we learned there). The design stays the page in the browser of the system: one engine draws it on screen, on paper and at a server. The editor in a browser keeps its own surface.
 
@@ -14,7 +14,7 @@ What belongs to the design and moves with it stays in the page: selection, handl
 | `options` | The row above the design: font, size, colours, border …, and the pages Position, Effekte, Anpassen | native (`OptionRow`), described by `designer.options.js` |
 | `side` | The left column: Vorlagen, Elemente, Text, Bilder, Marke, Ebenen, Daten | native (`SideColumn`), described by `designer.side.js`; KI, Kommentare and Fotos of a server stay a page |
 | `foot` | Pages, zoom, snapping | native (`PageFoot`), described by `designer.foot.js` |
-| `dialogs` | Size, new design, export, choosing a picture, conflict, keys, questions, the context menu, the print view | `designer.file.js`, `-menu`, `-save`, `-shortcuts`, `dt-media.js`, `output.js` |
+| `dialogs` | Size, new design, export, choosing a picture, conflict, keys, questions, the context menu, the print view | native (`PageDialog`, `PageDialogs`), described by `designer.dialogs.js`; the bar of a print (`print`) is `PrintBar`, described by `output.native.js` |
 
 The measures stay: title bar 68 px, options 48 px, areas 84 px and column 340 px at the left, pages 89 px.
 
@@ -82,7 +82,7 @@ After each one the whole program works and could be released. `main` only on the
 2. **The row of options.** First the parts of MatPixel go into MatDesktop; then the row with Position, Effekte, Anpassen, colours and gradients, fonts, cropping (built, see below).
 3. **The column, first half:** dragging, then Elemente, Text, Bilder, Vorlagen, Marke. A picture dropped on the start page begins a design with it (built, see below).
 4. **The column, second half, and the foot:** Ebenen, Daten, pages, zoom (built, see below).
-5. **Dialogs**, the context menu and the print view.
+5. **Dialogs**, the context menu and the print view (built, see below).
 6. **Designs of a server, and the end:** sharing, credits of pictures; both systems side by side, pictures of README and store. The server gets the new MatCan before.
 
 **KI, Kommentare and Fotos stay a page** in the place of the column: they exist only at a server, they are conversations and results that change all the time, and the assistant alone has 1,200 lines. Their entries in the areas are native. They can follow later without changing anything else.
@@ -94,7 +94,7 @@ After each one the whole program works and could be released. `main` only on the
 - **Every order has a number** (`MatOrders`): what the page says about something older is not shown, so a slider never jumps back. While something moves, one value is on its way.
 - **The keys.** A press on the row keeps them in the window until the page has answered, because a flyout may follow. Then, or when it is closed, they go back to the design. What opens without a press ("Hintergrundfarbe …" in the menu of the page) fetches them (`IBrowser.GiveFocus`).
 - **Pictures** (fonts in their own letters, effects, a strip) are made by the page when the window asks, once for each name.
-- **Still drawn by the page:** the icons of "Icon ersetzen", below the button of the window; and every dialog.
+- **Still drawn by the page:** the icons of "Icon ersetzen", below the button of the window.
 - **Position, Effekte and Anpassen open in the column** (step 3), where they are in a browser too.
 - **A colour from the screen** exists on Windows only: WKWebView has none. There the order is run as the press of a person (`IBrowser.Press`).
 - An older server describes no row: then its page keeps its own, and the one of the window stays away.
@@ -121,10 +121,23 @@ After each one the whole program works and could be released. `main` only on the
 - When the view of a print opens, the row, the column and the foot go away with the design.
 - An older server describes no foot: then its page keeps its own.
 
+## The dialogs, as they are built
+
+- **Every dialog of the page is a window** (`PageDialog`) over the one of the program; `PageDialogs` keeps the stack of them and the menu at the pointer. The page still builds its dialog, hidden, and `designer.dialogs.js` in MatCan reads the description from it.
+- What is asked is a form (`MatFormView`), the browser of the pictures is made of the blocks of the column (`SideParts`, `TileGrid`). So a new dialog out of the usual parts is in the window without a change here.
+- **The page answers, the window waits:** a button is an order, and the window closes when the page says that its dialog has gone. Escape and the cross say no, once. What goes wrong meanwhile stands in the dialog, not behind it.
+- A question that loses something has "Abbrechen" as the button of Enter.
+- **Windows for files** belong to the dialog that is open. One for saving waits until the dialog has gone: it would go with it.
+- Files are dropped into the browser of the pictures or pasted with Ctrl+V / ⌘V.
+- **The menu at the pointer** is a menu of the window where the page was pressed; a press in the page closes it.
+- **The view of a print** has `PrintBar` in the place of the row: what is printed, how far it is, what is wrong with it, "PDF exportieren" and "Drucken". The sheets stay the page.
+- **Still drawn by the page:** sharing, the font catalogue, pictures and instructions of the KI, the credits of photos: all of them exist only at a server (step 6).
+- An older server describes no dialogs: then its page keeps its own, and its bar above a print.
+
 ## Tests
 
 - In MatCan: a page that hides each part, and one without the list that looks the same as before. Every control of the row is in the description; every text has an English one.
 - `tests/e2e/options.mjs`: the real page with the real service, German and English. With `--record` it writes what the page says into `tests/MatCanDesktop.Tests/Rows`: run it when the row of the editor has changed.
-- `tests/e2e/side.mjs` does the same for the column (`tests/MatCanDesktop.Tests/Sides`), with tiles that are dragged and files that are dropped; `tests/e2e/foot.mjs` for the foot (`tests/MatCanDesktop.Tests/Feet`).
-- Headless (`OptionRowTests`, `SideColumnTests` and `PageFootTests`, with those files): every control sends the right order; pictures of every part, light and dark, German and English.
-- `RealWindow` in the CI on both systems: an open text while the window has the keys, a tile that is pressed and one that is dragged into the design, the search with its keys, menus above the page.
+- `tests/e2e/side.mjs` does the same for the column (`tests/MatCanDesktop.Tests/Sides`), with tiles that are dragged and files that are dropped; `tests/e2e/foot.mjs` for the foot (`tests/MatCanDesktop.Tests/Feet`), `tests/e2e/dialogs.mjs` for dialogs, menu and print (`tests/MatCanDesktop.Tests/Dialogs`).
+- Headless (`OptionRowTests`, `SideColumnTests`, `PageFootTests` and `PageDialogTests`, with those files): every control sends the right order; pictures of every part, light and dark, German and English.
+- `RealWindow` in the CI on both systems: an open text while the window has the keys, a tile that is pressed and one that is dragged into the design, the search with its keys, menus above the page, four dialogs, a picture that is chosen, the menu at the pointer, the bar of a print.

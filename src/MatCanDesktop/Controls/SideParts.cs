@@ -45,6 +45,8 @@ internal sealed class SideParts(MatPictures pictures)
     public event Action<EditorBlock, SideTile, bool>? TilePressed;
     public event Action<EditorBlock, SideTile, int>? TileTurned;
     public event Action<EditorBlock, SideTile>? TileOpening;
+    /// <summary>One of the words below a tile.</summary>
+    public event Action<EditorBlock, SideTile, string>? TileLinked;
     public event Action<EditorBlock, SideTile, DragPhase, PixelPoint>? TileDragged;
 
     /// <summary>Files are over the column.</summary>
@@ -374,6 +376,7 @@ internal sealed class SideParts(MatPictures pictures)
         grid.Pressed += (tile, isByKeys) => TilePressed?.Invoke(now(), tile, isByKeys);
         grid.Turned += (tile, variant) => TileTurned?.Invoke(now(), tile, variant);
         grid.Opening += tile => TileOpening?.Invoke(now(), tile);
+        grid.Linked += (tile, link) => TileLinked?.Invoke(now(), tile, link);
         grid.Dragged += (tile, phase, at) => TileDragged?.Invoke(now(), tile, phase, at);
         grid.NeedsMore += () => More?.Invoke(now());
         return new Part(mark, grid, one => grid.Show([.. one.Items!.OfType<EditorTile>()], LookOf(one.Look), one.Columns, one.More), grid);

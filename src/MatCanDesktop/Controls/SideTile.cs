@@ -30,6 +30,9 @@ internal sealed class SideTile : Control
     private EditorTile _item = new("");
     private Point? _pressed;
     private bool _isDragging, _isRinged;
+    /// <summary>Where the words below the picture stand that lead somewhere, as they were drawn last.</summary>
+    private readonly List<(Rect At, string Key)> _links = [];
+    private string? _overLink;
 
     public SideTile(MatPictures pictures)
     {
@@ -48,6 +51,8 @@ internal sealed class SideTile : Control
     public event Action<SideTile, int>? Turned;
     /// <summary>The dots, or the right mouse button: all of its variants.</summary>
     public event Action<SideTile>? Opening;
+    /// <summary>One of the words below it that lead somewhere.</summary>
+    public event Action<SideTile, string>? Linked;
     public event Action<SideTile, DragPhase, PixelPoint>? Dragged;
 
     public void Show(EditorTile item, TileLook look)
@@ -55,7 +60,7 @@ internal sealed class SideTile : Control
         if (_item == item && Look == look) return;
         (_item, Look) = (item, look);
         IsEnabled = !item.Off && !item.Busy;
-        Cursor = item.Off ? null : Hand;
+        Cursor = item.Off || item.Busy ? null : Hand;
         AutomationProperties.SetName(this, item.Title ?? item.Label ?? "");
         AutomationProperties.SetHelpText(this, item.Variants is { Count: > 1 } all ? F("{0} Varianten", "{0} variants", all.Count) : "");
         ToolTip.SetTip(this, look == TileLook.Row || item.Title == item.Label ? null : item.Title);
@@ -68,7 +73,9 @@ internal sealed class SideTile : Control
 
     public static double GapOf(TileLook look) => look switch { TileLook.Icon => 4, TileLook.Template => 12, _ => 8 };
 
-    private static double LabelOf(EditorTile item) => string.IsNullOrEmpty(item.Label) ? 0 : 18;
+    private static bool HasMore(EditorTile item) => item.Links is { Count: > 0 } || !string.IsNullOrEmpty(item.Detail);
+    /// <summary>The words below the picture: what it is, and where it is from.</summary>
+    private static double LabelOf(EditorTile item, TileLook look) => (string.IsNullOrEmpty(item.Label) ? 0 : 18) + (look == TileLook.Media && HasMore(item) ? 16 : 0);
 
     public static double HeightOf(EditorTile item, TileLook look, double width) => look switch
     {
@@ -76,7 +83,7 @@ internal sealed class SideTile : Control
         TileLook.Template => Math.Round(width * 3 / 4) + 40 + (item.Variants is { Count: > 1 } ? 20 : 0),
         TileLook.Combo => Math.Max(58, Math.Round((width - 16) / (item.Ratio > 0 ? item.Ratio : 1.5)) + 16),
         TileLook.Row => Math.Max(52, Math.Round(item.Height * 1.4) + 24),
-        _ => width + LabelOf(item) + (item.Variants is { Count: > 1 } ? Dots : 0),
+        _ => width + LabelOf(item, look) + (item.Variants is { Count: > 1 } ? Dots : 0),
     };
 
     /// <summary>Where the picture stands.</summary>
@@ -91,7 +98,7 @@ internal sealed class SideTile : Control
     private double? DotsAt => _item.Variants is not { Count: > 1 } ? null : Look switch
     {
         TileLook.Template => Box.Bottom + 38,
-        TileLook.Paper or TileLook.Media => Box.Bottom + LabelOf(_item),
+        TileLook.Paper or TileLook.Media => Box.Bottom + LabelOf(_item, Look),
         _ => null,
     };
 
@@ -130,8 +137,47 @@ internal sealed class SideTile : Control
             Write(context, _item.Detail, Number("Mat.FontSizeXs", 12), "Mat.TextMuted", new Rect(0, under + 18, Bounds.Width, 16));
         }
         else if (Look != TileLook.Combo) Write(context, _item.Label, Number("Mat.FontSizeXs", 12), "Mat.TextMuted", new Rect(0, under, Bounds.Width, 16), isCentred: true);
+        if (Look == TileLook.Media) RenderSource(context, new Rect(0, under + (string.IsNullOrEmpty(_item.Label) ? 0 : 18), Bounds.Width, 14));
+        if (_item.Chosen && !_isRinged) context.DrawRectangle(null, new Pen(Colour("Mat.Accent"), 2), box.Deflate(1), 8, 8);
+        if (_item.Busy) RenderBusy(context, box);
         RenderDots(context);
     }
+
+    /// <summary>Who made it and under which licence; some want both as links.</summary>
+    private void RenderSource(DrawingContext context, Rect room)
+    {
+        _links.Clear();
+        var size = Number("Mat.FontSizeXs", 12) - 1;
+        if (_item.Links is not { Count: > 0 } links)
+        {
+            Write(context, _item.Detail, size, "Mat.TextMuted", room, isCentred: true);
+            return;
+        }
+        var words = links.OfType<EditorTileLink>().Select(link => (link.Key, Text: Letters(link.Text ?? "", size, link.Key == _overLink ? "Mat.AccentText" : "Mat.TextMuted", room.Width))).ToList();
+        const double gap = 9;
+        // The last one, where it is from, is short and stays whole; the name before it gives way.
+        for (var at = 0; at < words.Count - 1; at++) words[at].Text.MaxTextWidth = Math.Max(20, room.Width - words.Skip(at + 1).Sum(word => word.Text.Width + gap));
+        var x = room.X + Math.Max(0, (room.Width - words.Sum(word => word.Text.Width) - gap * (words.Count - 1)) / 2);
+        foreach (var (key, text) in words)
+        {
+            if (_links.Count > 0) context.DrawText(Letters("/", size, "Mat.TextFaint", gap), new Point(x - gap / 2 - 2, room.Y));
+            context.DrawText(text, new Point(x, room.Y));
+            var at = new Rect(x, room.Y, text.Width, room.Height);
+            context.DrawLine(new Pen(Colour(key == _overLink ? "Mat.AccentText" : "Mat.BorderStrong"), 1), at.BottomLeft, at.BottomRight);
+            _links.Add((at.Inflate(new Thickness(2, 1, 2, 4)), key));
+            x += text.Width + gap;
+        }
+    }
+
+    /// <summary>The page is getting it.</summary>
+    private void RenderBusy(DrawingContext context, Rect box)
+    {
+        var plate = new Rect(box.Center.X - 18, box.Center.Y - 18, 36, 36);
+        context.DrawRectangle(Colour("Mat.Surface"), new Pen(Colour("Mat.Border"), 1), plate, 18, 18);
+        for (var dot = -1; dot <= 1; dot++) context.DrawEllipse(Colour("Mat.Accent"), null, plate.Center + new Vector(dot * 8, 0), 2.5, 2.5);
+    }
+
+    private string? LinkAt(Point at) => _links.FirstOrDefault(link => link.At.Contains(at)).Key;
 
     /// <summary>A line in its own letters, or an icon with words; at the right which font it is.</summary>
     private void RenderRow(DrawingContext context, Rect box)
@@ -231,6 +277,7 @@ internal sealed class SideTile : Control
     protected override void OnPointerExited(PointerEventArgs e)
     {
         base.OnPointerExited(e);
+        _overLink = null;
         InvalidateVisual();
     }
 
@@ -248,6 +295,11 @@ internal sealed class SideTile : Control
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
+        if (_pressed is null && LinkAt(e.GetPosition(this)) is var over && over != _overLink)
+        {
+            _overLink = over;
+            InvalidateVisual();
+        }
         if (_pressed is not { } from) return;
         var at = e.GetPosition(this);
         if (!_isDragging)
@@ -292,6 +344,11 @@ internal sealed class SideTile : Control
 
     private void Press(Point at)
     {
+        if (LinkAt(at) is { } link)
+        {
+            Linked?.Invoke(this, link);
+            return;
+        }
         if (DotsAt is { } dots && at.Y >= dots)
         {
             if (Look != TileLook.Template) Opening?.Invoke(this);

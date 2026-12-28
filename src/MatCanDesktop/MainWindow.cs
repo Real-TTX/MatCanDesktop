@@ -41,6 +41,10 @@ internal sealed class MainWindow : MatWindow
     private readonly SideColumn _side;
     /// <summary>What lies below the open design: its pages, the zoom.</summary>
     private readonly PageFoot _foot;
+    /// <summary>What the editor asks, as windows, and the menu at the pointer.</summary>
+    private readonly PageDialogs _dialogs;
+    /// <summary>In the place of the options while the view of a print is open.</summary>
+    private readonly PrintBar _printBar;
     private readonly PlaceWatch _places;
     private readonly PlaceLine _hereLine, _serverLine;
     private readonly EditorHost _host;
@@ -100,13 +104,16 @@ internal sealed class MainWindow : MatWindow
         _options = new OptionRow(order => _service?.Order(order) == true);
         _side = new SideColumn(order => _service?.Order(order) == true, _options.Pictures) { PlaceInPage = at => _editor.PointToClient(at) };
         _foot = new PageFoot(order => _service?.Order(order) == true, _options.Pictures);
+        _dialogs = new PageDialogs(this, order => _service?.Order(order) == true, _options.Pictures, () => IsEditing) { Page = _editor };
+        _printBar = new PrintBar(order => _service?.Order(order) == true);
         Grid.SetRow(_foot, 1);
         var design = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), Children = { content, _foot } };
         Grid.SetColumn(design, 1);
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { _nav, _side, design } };
         Grid.SetRow(_options, 1);
+        Grid.SetRow(_printBar, 1);
         Grid.SetRow(body, 2);
-        Content = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*"), Children = { _bar, _options, body } };
+        Content = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*"), Children = { _bar, _options, _printBar, body } };
         _head.BackAsked += () => _ = LeaveHeadAsync();
         _head.Pressed += what => ToPage(service => service.Press(what));
         _head.RenameAsked += () => _ = RenameOpenAsync();
@@ -133,6 +140,14 @@ internal sealed class MainWindow : MatWindow
             _editor.GiveFocus();
             _service?.WatchPresses();
         };
+        _dialogs.Done += GiveKeysBack;
+        _dialogs.Opened += () =>
+        {
+            _editor.GiveFocus();
+            _service?.WatchPresses();
+        };
+        _dialogs.Dropped += files => _service?.Drop(files);
+        _printBar.Done += GiveKeysBack;
         // While somebody types in the row of options or in the column, Cmd+V is for that field.
         if (OperatingSystem.IsMacOS()) Mac.AddEditMenu(this, () => IsEditing && !(FocusManager?.GetFocusedElement() is TextBox && Mac.HasKeys(this)));
 
@@ -339,6 +354,8 @@ internal sealed class MainWindow : MatWindow
         IsEditing = isShown;
         _head.Show(null);
         ClearSurface();
+        _printBar.Clear();
+        _dialogs.Forget();
         // A window with one document has no menu (DESK-11): the title bar belongs to the design, the way back is at its left.
         _bar.Center = isShown ? _head : _chooser;
         (_nav.IsVisible, _nav.TitleBar) = (!isShown, isShown ? null : _bar);
@@ -353,8 +370,9 @@ internal sealed class MainWindow : MatWindow
     {
         if (!IsEditing) return;
         _head.Show(state);
-        // The view of a print has nothing of a design around it.
-        if (!state.IsDesign) ClearSurface();
+        // The view of a print has nothing of a design around it, and a design nothing of a print.
+        if (state.IsDesign) _printBar.Clear();
+        else ClearSurface();
     }
 
     private void ClearSurface()
@@ -386,6 +404,20 @@ internal sealed class MainWindow : MatWindow
         _foot.Show(foot);
     }
 
+    public void OnDescribed(EditorDialogs dialogs)
+    {
+        if (!IsEditing) return;
+        MatCanIcons.Load(Core);
+        _dialogs.Show(dialogs);
+    }
+
+    public void OnDescribed(EditorPrint print)
+    {
+        if (!IsEditing) return;
+        MatCanIcons.Load(Core);
+        _printBar.Show(print);
+    }
+
     /// <summary>Files dropped on the column go to the pictures of the design.</summary>
     private async Task DropAsync(IReadOnlyList<IStorageFile> files)
     {
@@ -402,12 +434,13 @@ internal sealed class MainWindow : MatWindow
         _options.Close();
         _side.Close();
         _foot.Close();
+        _dialogs.CloseMenu();
     }
 
     /// <summary>The design gets the keys again, unless somebody types in the row of options, the column or the foot, or something of them is open.</summary>
     private void GiveKeysBack() => Dispatcher.UIThread.Post(() =>
     {
-        if (IsEditing && IsActive && !_options.HasKeys && !_side.HasKeys && !_foot.HasKeys) _editor.TakeFocus();
+        if (IsEditing && IsActive && !_options.HasKeys && !_side.HasKeys && !_foot.HasKeys && !_dialogs.IsOpen) _editor.TakeFocus();
     }, DispatcherPriority.Background);
 
     private void ToPage(Action<PageService> tell)
@@ -493,6 +526,12 @@ internal sealed class MainWindow : MatWindow
         Current?.Say(message, MatInfoSeverity.Error);
     }
 
+    /// <summary>The window that is on top: one for files belongs to it.</summary>
+    /// <summary>What the page asks: its dialogs and the menu at the pointer.</summary>
+    public PageDialogs Asked => _dialogs;
+
+    public IStorageProvider Storage => ((Window?)_dialogs.Top ?? this).StorageProvider;
+
     public void OnStayed(string save)
     {
         var leaving = _leaving;
@@ -503,8 +542,10 @@ internal sealed class MainWindow : MatWindow
     /// <summary>Asks where a file goes and writes it.</summary>
     public async Task SaveFileAsync(string name, byte[] content)
     {
+        // The dialog of an export closes once its file is made; a window for files that belongs to it would go with it.
+        await _dialogs.WaitAsync(TimeSpan.FromSeconds(2));
         var ending = Path.GetExtension(name);
-        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        var file = await Storage.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             SuggestedFileName = name, DefaultExtension = ending.TrimStart('.'), ShowOverwritePrompt = true, FileTypeChoices = [new FilePickerFileType(ending.TrimStart('.').ToUpperInvariant()) { Patterns = ["*" + ending] }]
         });

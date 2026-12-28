@@ -48,6 +48,7 @@ internal sealed class TileGrid : Panel
     public event Action<SideTile, bool>? Pressed;
     public event Action<SideTile, int>? Turned;
     public event Action<SideTile>? Opening;
+    public event Action<SideTile, string>? Linked;
     public event Action<SideTile, DragPhase, PixelPoint>? Dragged;
     /// <summary>Its end is in view, and there are more.</summary>
     public event Action? NeedsMore;
@@ -140,6 +141,7 @@ internal sealed class TileGrid : Panel
         tile.Pressed += (at, isByKeys) => Pressed?.Invoke(at, isByKeys);
         tile.Turned += (at, variant) => Turned?.Invoke(at, variant);
         tile.Opening += at => Opening?.Invoke(at);
+        tile.Linked += (at, link) => Linked?.Invoke(at, link);
         tile.Dragged += (at, phase, where) => Dragged?.Invoke(at, phase, where);
         return tile;
     }

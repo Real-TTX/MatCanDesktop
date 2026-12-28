@@ -146,8 +146,9 @@ try {
 
   await step('a download goes through the program', async () => {
     await e.press('download');
-    await page.click('[data-fmt="pdf"]');
-    await page.click('.dt-downloaddlg button:has-text("Exportieren")');
+    const dialog = await e.dialog();
+    await dialog.choose('pdf');
+    await dialog.press();
     const [, size, name] = await e.line(/SAVE (\d+) (.*\.pdf)/, 30000);
     assert.ok(Number(size) > 1000);
     assert.equal(name.trim(), 'Hof- Karte-1.pdf');
@@ -155,7 +156,7 @@ try {
   });
 
   await step('the export has the picture in it', async () => {
-    await page.waitForSelector('.dt-downloaddlg', { state: 'detached' });
+    await (async () => { for (let i = 0; i < 400 && e.asked().dialogs.length; i++) await page.waitForTimeout(25); assert.deepEqual(e.asked().dialogs, []); })();
     await e.press('file:file-down');
     const [, , name] = await e.line(/SAVE (\d+) (.*\.dtx\.json)/);
     const out = JSON.parse(fs.readFileSync(path.join(e.folder, 'data', 'saved', name.trim()), 'utf8'));
@@ -164,17 +165,18 @@ try {
 
   await step('printing', async () => {
     await e.press('print');
-    await page.waitForSelector('#dt-run-print:not([disabled])', { timeout: 20000 });
+    const print = await e.printed();
+    assert.equal(await page.locator('.dt-run__bar').isVisible(), false);
     assert.match((await e.state(now => now.Design === 0)).Name, /Hof- Karte-1/);
     assert.equal(await page.locator('.dt-opage').count(), 1);
     if (mac) {
-      await page.click('#dt-run-print');
+      await print.press();
       const [, size] = await e.line(/PRINT (\d+) .*\.pdf/, 30000);
       assert.ok(Number(size) > 1000);
     } else {
       await page.evaluate(() => { window.print = () => { document.title = 'printed'; }; });
-      await page.click('#dt-run-print');
-      assert.equal(await page.title(), 'printed');
+      await print.press();
+      await page.waitForFunction(() => document.title === 'printed');
     }
     await e.press('back');
     await e.state(now => now.Design === 1);

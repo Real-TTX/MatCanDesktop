@@ -43,7 +43,7 @@ public sealed partial class EditorPages
 
     /// <summary>What a print looks like on the paper, with the buttons for it.</summary>
     public string Print(long id, string name, string token, string? theme)
-        => Page("dt-print", name, ["/css/output.css"], _run.Replace("@d.Id", id.ToString(System.Globalization.CultureInfo.InvariantCulture)).Replace("@d.Name", WebUtility.HtmlEncode(name)), ["/js/dt-engine.js", "/js/dt-pdf.js", "/js/output.js"], token, theme);
+        => Page("dt-print", name, ["/css/output.css"], _run.Replace("@d.Id", id.ToString(System.Globalization.CultureInfo.InvariantCulture)).Replace("@d.Name", WebUtility.HtmlEncode(name)), ["/js/dt-engine.js", "/js/dt-pdf.js", "/js/output.js", "/js/output.native.js"], token, theme);
 
     /// <remarks>The page is made in German; its own scripts say it in the language of the program (docs/HOST.md in MatCan). Without a look (data-look) and in the compact density the page has the colours and sizes of MatDesktop, which are made from the same tokens.</remarks>
     private string Page(string kind, string title, IEnumerable<string> styles, string body, IEnumerable<string> scripts, string token, string? theme) => $"""

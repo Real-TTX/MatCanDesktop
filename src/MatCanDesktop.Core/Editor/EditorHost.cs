@@ -41,6 +41,10 @@ public interface IEditorHost
     void Describe(EditorSide side);
     /// <summary>The foot is another one now: the pages, the zoom. A page from before that says nothing and keeps its own.</summary>
     void Describe(EditorFoot foot);
+    /// <summary>The page asks something else now, or a menu has opened in it. A page from before that says nothing and shows its own.</summary>
+    void Describe(EditorDialogs dialogs);
+    /// <summary>The view of a print is another one now.</summary>
+    void Describe(EditorPrint print);
     /// <summary>A picture the row, the column or the foot has asked for (<see cref="PageService.AskForPicture"/>).</summary>
     /// <param name="scale">So many of its points are one px.</param>
     /// <param name="isMask">Only its shape counts.</param>

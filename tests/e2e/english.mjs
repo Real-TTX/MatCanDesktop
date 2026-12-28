@@ -24,6 +24,10 @@ async function look(place) {
     }
     return out;
   });
+  // What the window draws: every text that stands in what the page says about its dialogs, its menu and its print.
+  const isWord = key => ['title', 'label', 'text', 'detail', 'placeholder', 'group', 'reason', 'shortcut', 'keys', 'status', 'problem', 'meta'].includes(key);
+  const walk = (value, key) => { if (typeof value === 'string') { if (isWord(key)) found.push([value, 'window']); } else if (value) for (const [name, one] of Object.entries(value)) walk(one, Array.isArray(value) ? key : name); };
+  walk(e.asked()); walk(e.printView());
   for (const [text, where] of found) {
     if (/[äöüßÄÖÜ„]|\b(und|oder|der|die|das|den|dem|nicht|mit|für|ein|eine|einen|kein|keine|ist|sind|wird|auf|aus|von|zum|zur|wählen|hinzufügen|entfernen|ändern|Seiten?|Farben?|Schrift|Bild|Bilder|Rand|Ebenen?|Vorlagen?|Größe|Datei|Auswahl|Alle|Suchen|Abbrechen|Löschen|Zurück|Ecken|Schatten|Deckkraft|Drehung|Breite|Marke|Daten|Elemente)\b/.test(text) && !german.has(text)) german.set(text, `${place} (${where})`);
   }
@@ -77,7 +81,7 @@ try {
   // the dialogs
   for (const entry of ['file-plus', 'scaling', 'download', 'keyboard']) {
     await e.press('file:' + entry);
-    await page.waitForSelector('dialog[open], .mat-dialog');
+    await e.dialog();
     await page.waitForTimeout(150);
     await look('dialog ' + entry);
     if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `english-${entry}.png`) });
@@ -90,7 +94,7 @@ try {
   assert.equal(answer.data.error, 'Please enter the name.');
 
   await e.press('print');
-  await page.waitForSelector('#dt-run-print:not([disabled])', { timeout: 20000 });
+  await e.printed();
   await look('print');
 } catch (error) { console.log('FAIL ' + error.stack.slice(0, 800)); process.exitCode = 1; if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'english-fail.png') }); }
 finally {

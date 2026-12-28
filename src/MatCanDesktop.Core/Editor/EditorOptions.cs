@@ -50,7 +50,7 @@ public sealed record EditorMenu(string Id, string? Key, IReadOnlyList<EditorEntr
 
 /// <param name="Reason">Why it is off, as a sentence.</param>
 /// <param name="Items">The menu below it.</param>
-public sealed record EditorEntry(string? Label, bool Header, string? Icon, bool Checked, bool Disabled, string? Reason, bool Danger, IReadOnlyList<EditorEntry?>? Items);
+public sealed record EditorEntry(string? Label, bool Header, string? Icon, bool Checked, bool Disabled, string? Reason, bool Danger, IReadOnlyList<EditorEntry?>? Items, string? Shortcut = null);
 
 /// <summary>An order for the row of options, in the words of docs/HOST.md.</summary>
 public sealed record OptionOrder(int N, string Do, string? Key = null, string? Part = null, double? X = null, double? Width = null, string? Form = null, object? Value = null, bool? Moving = null, string? Id = null, IReadOnlyList<int>? At = null);

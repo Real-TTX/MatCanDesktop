@@ -110,7 +110,45 @@ export async function start({ mac = false, keep = null, language = 'de' } = {}) 
       await page.click('.dt-panel__body img[src*="/media/"]');
     }
   };
+  // Dialogs, menus and the bar of a print are drawn by the window, too: what the page has said about them last, and orders for them. The page of an older server has its own.
+  let asked = null, print = null, answers = 0;
+  page.on('request', request => {
+    const at = new URL(request.url()).pathname;
+    if (at === '/app/dialogs') { const now = JSON.parse(request.postData()); asked = now.same ? { ...asked, n: now.n } : now; }
+    if (at === '/app/print-view') print = JSON.parse(request.postData());
+  });
+  const heard = async (fits, what) => { for (const begin = Date.now(); !fits(); await new Promise(resolve => setTimeout(resolve, 10))) if (Date.now() - begin > 20000) throw new Error(`${what}: ${JSON.stringify(asked).slice(0, 400)} ${JSON.stringify(print)}`); };
+  const answer = async (what, more = {}, event = 'dialog') => {
+    const n = ++answers;
+    host.stdin.write(`${event} ` + JSON.stringify({ n, do: what, ...more }).replace(/[^ -~]/g, letter => '\\u' + letter.charCodeAt(0).toString(16).padStart(4, '0')) + '\n');
+    await heard(() => (event === 'print' ? print : asked)?.n === n, `no answer to ${what}`);
+  };
+  /** The dialog that is open: press the button that is meant, fill in a field, close it. */
+  const dialog = async () => {
+    const isOwn = await page.evaluate(() => !window.DtDesigner.dialogs);
+    if (isOwn) {
+      await page.waitForSelector('dialog[open]');
+      return {
+        press: () => page.click('dialog[open] .mat-btn--primary'), close: () => page.keyboard.press('Escape'),
+        choose: value => page.click(`dialog[open] [data-fmt="${value}"]`), gone: () => page.waitForSelector('dialog[open]', { state: 'detached' }),
+      };
+    }
+    await heard(() => asked?.dialogs.length, 'no dialog');
+    const { id } = asked.dialogs.at(-1), now = () => asked.dialogs.find(one => one.id === id);
+    return {
+      press: () => answer('press', { id, key: now().buttons.find(one => one.look === 'main').key }), close: () => answer('close', { id }),
+      choose: value => answer('fill', { id, key: now().form.fields.find(one => one.options?.some(option => option.value === value)).key, value }), gone: () => heard(() => !now(), 'the dialog stays'),
+    };
+  };
+  /** The view of a print once it is ready; press is its button. */
+  const printed = async () => {
+    await page.waitForSelector('#dt-run-print:not([disabled])', { timeout: 20000, state: 'attached' });
+    if (await page.locator('#dt-run-print').isVisible()) return { press: () => page.click('#dt-run-print') };
+    await heard(() => print?.state === 'ready' && !print.buttons[0].off, 'nothing to print');
+    return { press: () => answer('press', { key: 'print' }, 'print') };
+  };
   return {
+    dialog, printed, asked: () => asked, printView: () => print,
     area, heading, picture, side: () => side, order,
     origin, times, page, browser, folder, library, problems, line, ask, state, press, tell: text => host.stdin.write(text + '\n'), output: () => output,
     async end() { await browser.close(); host.stdin.end(); await new Promise(resolve => host.exitCode === null ? host.once('exit', resolve) : resolve()); if (!keep) fs.rmSync(folder, { recursive: true, force: true }); },

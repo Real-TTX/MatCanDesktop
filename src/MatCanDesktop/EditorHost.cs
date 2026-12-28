@@ -28,6 +28,8 @@ internal sealed class EditorHost(MainWindow window) : IEditorHost
     public void Describe(EditorOptions options) => Ui.Post(() => window.OnDescribed(options));
     public void Describe(EditorSide side) => Ui.Post(() => window.OnDescribed(side));
     public void Describe(EditorFoot foot) => Ui.Post(() => window.OnDescribed(foot));
+    public void Describe(EditorDialogs dialogs) => Ui.Post(() => window.OnDescribed(dialogs));
+    public void Describe(EditorPrint print) => Ui.Post(() => window.OnDescribed(print));
     public void Picture(string name, byte[] png, double scale, bool isMask) => Ui.Post(() => window.OnPicture(name, png, scale, isMask));
     public void Touch() => Ui.Post(window.OnPagePressed);
 
@@ -35,7 +37,7 @@ internal sealed class EditorHost(MainWindow window) : IEditorHost
 
     public Task<IReadOnlyList<PickedFile>> PickAsync(string accept, bool isMultiple) => Dispatcher.UIThread.InvokeAsync(async () =>
     {
-        var files = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { AllowMultiple = isMultiple, FileTypeFilter = TypesOf(accept) });
+        var files = await window.Storage.OpenFilePickerAsync(new FilePickerOpenOptions { AllowMultiple = isMultiple, FileTypeFilter = TypesOf(accept) });
         var picked = new List<PickedFile>();
         foreach (var file in files) picked.Add(new PickedFile(file.Name, await file.ReadAsync()));
         return (IReadOnlyList<PickedFile>)picked;

@@ -64,13 +64,14 @@ async Task WorkAsync()
     await window!.CreateAsync(FormatPresets.Find("business-card")!, MatCanDesktop.Controls.Target.Here);
     // Nobody sees a window behind a locked screen, and WebKit would soon stop drawing the page.
     if (OperatingSystem.IsMacOS() && SendBool(View(), Selector("respondsToSelector:"), Selector("_setWindowOcclusionDetectionEnabled:"))) SendVoid(View(), Selector("_setWindowOcclusionDetectionEnabled:"), false);
-    string Design() => Directory.Exists(window.Core.Library.Folder.Root) && Directory.GetFiles(window.Core.Library.Folder.Root, "*.dtx.json") is [var only] ? File.ReadAllText(only) : "";
+    string Design() => Directory.Exists(window.Core.Library.Folder.Root) && Directory.GetFiles(window.Core.Library.Folder.Root, "*.dtx.json") is [var only] ? Read(only) : "";
 
     await TypeAsync(window, "Überschrift hinzufügen", "Add a heading", "Noch nicht aus dem Fenster");
     await Task.Delay(500);
     Picture(window, "2-editor");
     await OptionsAsync(window);
     await MenuAsync(window);
+    await DialogsAsync(window);
     if (OperatingSystem.IsMacOS())
     {
         browser!.Run("document.title = [innerWidth, innerHeight, document.visibilityState, document.hasFocus(), 'zoom button', getComputedStyle(document.getElementById('dt-zoom-in')).backgroundColor, 'standing still:', document.getAnimations().map(one => one.transitionProperty + '@' + Math.round(one.currentTime)).slice(0, 6)].join(' ')");
@@ -148,6 +149,20 @@ async Task PicturesAsync(MainWindow window, string look)
 }
 
 // Where a control is in its window.
+// The program may be saving it at this moment: neither of the two stands in the way of the other.
+static string Read(string file)
+{
+    for (var attempt = 0; ; attempt++)
+    {
+        try
+        {
+            using var reader = new StreamReader(new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+            return reader.ReadToEnd();
+        }
+        catch (IOException) when (attempt < 20) { Thread.Sleep(10); }
+    }
+}
+
 static Point MiddleOf(Control at, double y = 0.5) => at.TranslatePoint(new Point(at.Bounds.Width / 2, at.Bounds.Height * y), TopLevel.GetTopLevel(at)!)!.Value;
 
 // A control that is there, stands still and has been drawn there (a press goes by what is on the screen): the hand of a person would not be faster either.
@@ -287,6 +302,8 @@ async Task FootAsync(MainWindow window, Func<string> design)
     var print = head.GetVisualDescendants().OfType<Button>().First(button => Avalonia.Automation.AutomationProperties.GetName(button) is "Drucken" or "Print");
     print.RaiseEvent(new(Button.ClickEvent));
     await Until(() => head.State is { IsDesign: false }, "the view of a print");
+    var bar = window.GetVisualDescendants().OfType<MatCanDesktop.Controls.PrintBar>().Single();
+    await Until(() => bar.IsVisible && bar.GetVisualDescendants().OfType<Button>().Count(button => button.IsEffectivelyEnabled) == 2, "its bar belongs to the window");
     await Task.Delay(700);
     Picture(window, "2-print");
     var row = window.GetVisualDescendants().OfType<MatCanDesktop.Controls.OptionRow>().Single();
@@ -312,6 +329,50 @@ async Task MenuAsync(MainWindow window)
     Check(over is not null && over != window && entry.Bounds is { Width: > 100, Height: > 20 }, $"the menu lies above the page ({over?.GetType().Name}, {entry.Bounds})");
     Picture(over!, "2-menu");
     menu.Hide();
+}
+
+// What the page asks is a window of its own above it, and so is the menu at the pointer.
+async Task DialogsAsync(MainWindow window)
+{
+    var asked = window.Asked;
+    foreach (var (work, picture) in new[] { ("file.newDesignDialog", "3-new"), ("file.resizeDialog", "3-size"), ("file.downloadDialog", "3-export"), ("shortcuts.dialog", "3-keys") })
+    {
+        browser!.Run($"DtDesigner.{work}()");
+        await Until(() => asked.Top is { IsVisible: true }, $"the page asks ({work})");
+        await Task.Delay(500);
+        var dialog = asked.Top!;
+        Check(dialog.Bounds is { Width: > 300, Height: > 150 } && dialog.View is not null, $"in a window of its own ({dialog.Title}, {dialog.Bounds.Size})");
+        Picture(dialog, picture);
+        dialog.Close();
+        await Until(() => asked.Top is null, "and it closes");
+        await Task.Delay(200);
+    }
+
+    // The browser of the pictures: its tiles come from the page, and a press on one goes back to it.
+    var came = 0;
+    window.GetVisualDescendants().OfType<MatCanDesktop.Controls.OptionRow>().Single().Pictures.Came += name => came += name.StartsWith("thumb:", StringComparison.Ordinal) ? 1 : 0;
+    browser!.Run("DtMedia.pick({ tab: 'flags', current: 'flag-fr' }, () => {})");
+    await Until(() => asked.Top?.GetVisualDescendants().OfType<MatCanDesktop.Controls.SideTile>().Count() > 10, "the pictures are in a window");
+    var began = Stopwatch.StartNew();
+    await Until(() => came >= 10, "they come from the page");
+    Console.WriteLine($"after {began.ElapsedMilliseconds} ms");
+    await Task.Delay(300);
+    var pictures = asked.Top!;
+    Picture(pictures, "3-pictures");
+    await Mouse.PressAsync(pictures, MiddleOf(pictures.GetVisualDescendants().OfType<MatCanDesktop.Controls.SideTile>().First(), 0.4));
+    await Until(() => asked.Top is null, "a press chooses one");
+
+    browser!.Run("(() => { const box = document.getElementById('dt-page').getBoundingClientRect(); DtDesigner.menu.open(DtDesigner.pageMenuItems({ x: 5, y: 5 }), { x: box.left + 40, y: box.top + 40 }); })()");
+    await Until(() => asked.Menu.Count > 3, "the menu at the pointer");
+    await Task.Delay(400);
+    var over = TopLevel.GetTopLevel(asked.Menu[0]);
+    Check(over is not null && over != window, $"it lies above the page ({over?.GetType().Name})");
+    Picture(over!, "3-menu");
+    asked.CloseMenu();
+    await Until(() => !asked.IsOpen, "and closes");
+    // The text goes on where it was: the next check types in it.
+    browser!.Run("(() => { const app = window.DtDesigner.app, text = app.page().elements.find((one) => one.type === 'text'); app.select([text.id]); window.DtDesigner.canvas.startTextEdit(text.id); })()");
+    await Task.Delay(500);
 }
 
 // The row above the design belongs to the window, the text to the page. It stays open with its marked words while the window has the keys, and gets them back.
