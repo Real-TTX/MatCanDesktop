@@ -49,7 +49,9 @@ async Task RunAsync(string word, string rest)
         case "leave": Console.WriteLine($"ASKED {service.AskToLeave()}"); break;
         case "press": service.Press(rest); break;
         case "option": service.Order(System.Text.Json.JsonSerializer.Deserialize<OptionOrder>(rest, System.Text.Json.JsonSerializerOptions.Web)!); break;
-        case "picture": service.AskForPicture(rest); break;
+        case "side": service.Order(System.Text.Json.JsonSerializer.Deserialize<SideOrder>(rest, System.Text.Json.JsonSerializerOptions.Web)!); break;
+        case "drop": service.Drop([.. rest.Split('|').Select(file => new PickedFile(Path.GetFileName(file), File.ReadAllBytes(file)))]); break;
+        case "picture": service.AskForPicture(rest.StartsWith('"') ? System.Text.Json.JsonSerializer.Deserialize<string>(rest)! : rest); break;
         case "rename": service.Rename(rest); break;
         case "watch": service.WatchPresses(); break;
         case "theme": service.Theme = rest is "system" ? null : rest; break;
@@ -100,6 +102,7 @@ internal sealed class ConsoleHost(string saved) : IEditorHost
     public void Stay(string save) => Console.WriteLine($"STAY {save}");
     public void Report(EditorState state) => Console.WriteLine("STATE " + System.Text.Json.JsonSerializer.Serialize(state));
     public void Describe(EditorOptions options) => Console.WriteLine($"OPTIONS {options.N} {options.Kind} {options.Row?.Count} {options.Form?.Fields?.Count} {options.Menu?.Items?.Count}");
+    public void Describe(EditorSide side) => Console.WriteLine($"SIDE {side.N} {side.Same} {side.Current} {side.Panel?.Id} {side.Panel?.Blocks?.Count} {side.Panel?.Form?.Fields?.Count}");
     public void Picture(string name, byte[] png, double scale, bool isMask)
     {
         var file = Path.Combine(Directory.CreateDirectory(saved).FullName, Guid.NewGuid().ToString("N") + ".png");

@@ -37,7 +37,9 @@ public interface IEditorHost
     void Report(EditorState state);
     /// <summary>The row of options is another one now. A page from before the contract says nothing and keeps its own.</summary>
     void Describe(EditorOptions options);
-    /// <summary>A picture the row has asked for (<see cref="PageService.AskForPicture"/>).</summary>
+    /// <summary>The column at the left is another one now. A page from before that says nothing and keeps its own.</summary>
+    void Describe(EditorSide side);
+    /// <summary>A picture the row or the column has asked for (<see cref="PageService.AskForPicture"/>).</summary>
     /// <param name="scale">So many of its points are one px.</param>
     /// <param name="isMask">Only its shape counts.</param>
     void Picture(string name, byte[] png, double scale, bool isMask);

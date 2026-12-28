@@ -1,6 +1,11 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Platform.Storage;
 using MatCan.Core.Documents;
+using MatCan.Logic;
 using MatCanDesktop.Controls;
 using MatCanDesktop.Core.Server;
 using MatCanDesktop.Core.Storage;
@@ -15,6 +20,7 @@ internal sealed class StartPage : DesignPageBase
     private readonly TilePanel _recent = new(), _onServer = new();
     private readonly StackPanel _recentPart, _serverPart;
     private readonly TargetChooser _target;
+    private readonly Panel _drop = DropHint();
 
     public StartPage(MainWindow window) : base(window, T("Was möchtest du gestalten?", "What do you want to design?"), T("Beginne leer, nimm eine Vorlage oder mach dort weiter, wo du warst.", "Start empty, take a template or go on where you were."))
     {
@@ -26,7 +32,7 @@ internal sealed class StartPage : DesignPageBase
         _serverPart = Part(T("Zuletzt auf dem Server", "Recently on the server"), T("Alle auf dem Server", "All on the server"), () => _ = Window.GoAsync(MainWindow.Place.Server), _onServer);
         var templates = new TilePanel();
         templates.Children.AddRange(window.Core.Templates.Families.Where(family => family.First.TemplateOrder > 0).DistinctBy(family => family.Occasion).Take(Templates).Select(family => TemplatesPage.TileOf(Window, family)));
-        Frame.Body = new ScrollViewer
+        var body = new ScrollViewer
         {
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Content = new StackPanel
@@ -40,7 +46,49 @@ internal sealed class StartPage : DesignPageBase
             }
         };
         _recentPart.IsVisible = _serverPart.IsVisible = false;
+        Frame.Body = new Panel { Children = { body, _drop } };
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragEnterEvent, OnFilesOver);
+        AddHandler(DragDrop.DragOverEvent, OnFilesOver);
+        AddHandler(DragDrop.DragLeaveEvent, (_, _) => _drop.IsVisible = false);
+        AddHandler(DragDrop.DropEvent, OnFiles);
     }
+
+    /// <summary>What happens when the picture is let go, over everything else of the page.</summary>
+    private static Panel DropHint()
+    {
+        var line = new Rectangle { RadiusX = 12, RadiusY = 12, StrokeThickness = 1.5, StrokeDashArray = [3, 3] }.Use(Shape.StrokeProperty, "Mat.Accent").Use(Shape.FillProperty, "Mat.AccentSoft");
+        var words = new StackPanel
+        {
+            Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            Children = { new MatIcon { Icon = "image", Size = 34, HorizontalAlignment = HorizontalAlignment.Center }.Use(MatIcon.ForegroundProperty, "Mat.AccentText"), Ui.Text(T("Neues Design mit diesem Bild", "New design with this picture"), "MatText.SectionTitle") }
+        };
+        // The page below must not show through the soft colour.
+        return new Panel { IsVisible = false, IsHitTestVisible = false, Children = { new Border().Use(Border.BackgroundProperty, "Mat.Surface"), new Panel { Margin = TileList.Room, Children = { line, words } } } };
+    }
+
+    private void OnFilesOver(object? sender, DragEventArgs e)
+    {
+        var fits = e.DataTransfer.Contains(DataFormat.File);
+        e.DragEffects = fits ? DragDropEffects.Copy : DragDropEffects.None;
+        _drop.IsVisible = fits;
+        e.Handled = true;
+    }
+
+    private void OnFiles(object? sender, DragEventArgs e)
+    {
+        _drop.IsVisible = false;
+        e.Handled = true;
+        if (e.DataTransfer.TryGetFiles() is not { } all) return;
+        _ = BeginWithAsync([.. all]);
+    }
+
+    /// <summary>A design that begins with what was dropped.</summary>
+    internal Task BeginWithAsync(IReadOnlyList<IStorageItem> dropped) => TryAsync(async () =>
+    {
+        if (dropped is not [IStorageFile file]) throw new BizException(T("Zieh bitte ein einzelnes Bild hierher.", "Please drop a single picture here."));
+        await Window.CreateWithAsync(file.Name, await file.ReadAsync(), _target.Chosen);
+    });
 
     private Tile FormatTile(FormatPreset format) => new(Names.Of(format, isTile: true), Names.SizeOf(format), new FormatPicture(format.Width, format.Height, FormatPicture.IconOf(format.Icon)), () => _ = TryAsync(() => Window.CreateAsync(format, _target.Chosen))) { PictureHeight = FormatPicture.Stage };
 

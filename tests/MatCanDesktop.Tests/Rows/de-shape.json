@@ -1,6 +1,6 @@
 {
  "row": {
-  "n": 22,
+  "n": 20,
   "kind": "shape",
   "mode": false,
   "row": [
@@ -112,7 +112,7 @@
  },
  "opened": {
   "Füllung": {
-   "n": 23,
+   "n": 21,
    "kind": "shape",
    "mode": false,
    "row": [
@@ -220,7 +220,7 @@
     }
    ],
    "form": {
-    "id": "p12",
+    "id": "p10",
     "key": "Füllung",
     "title": "Füllung",
     "width": 296,
@@ -446,6 +446,216 @@
    "menu": null
   },
   "Rand": {
+   "n": 23,
+   "kind": "shape",
+   "mode": false,
+   "row": [
+    {
+     "key": "Füllung",
+     "kind": "colour",
+     "label": "Füllung",
+     "title": "Füllung",
+     "icon": "paint-bucket",
+     "word": "Füllung",
+     "text": "Füllung",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": "#1fb3d6",
+     "glyph": null
+    },
+    {
+     "key": "Rand",
+     "kind": "colour",
+     "label": "Rand",
+     "title": "Rand",
+     "icon": "square-dashed",
+     "word": "Rand",
+     "text": "Rand",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false,
+     "value": null,
+     "glyph": null
+    },
+    {
+     "key": "Form",
+     "kind": "button",
+     "label": "Form",
+     "title": "Form ändern (Größe bleibt)",
+     "icon": "shapes",
+     "word": "Form",
+     "text": "Form",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    null,
+    {
+     "key": "Position",
+     "kind": "button",
+     "label": "Position",
+     "title": "Position, Ausrichtung und Ebenen",
+     "icon": "move",
+     "word": "Position",
+     "text": "Position",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "leave": [
+    "Position",
+    "Form",
+    "Rand"
+   ],
+   "rest": [
+    {
+     "key": "Spiegeln",
+     "kind": "button",
+     "label": "Spiegeln",
+     "title": "Spiegeln",
+     "icon": "arrow-left-right",
+     "word": "Spiegeln",
+     "text": "Spiegeln",
+     "opens": true,
+     "chevron": true,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    },
+    {
+     "key": "Transparenz",
+     "kind": "button",
+     "label": "Transparenz",
+     "title": "Transparenz",
+     "icon": "blend",
+     "word": "Transparenz",
+     "text": "Transparenz",
+     "opens": true,
+     "chevron": false,
+     "on": null,
+     "off": false,
+     "hidden": false,
+     "main": false
+    }
+   ],
+   "form": {
+    "id": "p11",
+    "key": "Rand",
+    "title": "Rand",
+    "width": 300,
+    "fields": [
+     {
+      "kind": "colour",
+      "key": "Randfarbe",
+      "label": "Farbe",
+      "title": "Randfarbe",
+      "none": "Kein Rand",
+      "sets": [
+       {
+        "text": "Dokumentfarben",
+        "colors": [
+         "#ffffff",
+         "#000000",
+         "#1fb3d6"
+        ]
+       },
+       {
+        "text": "Standardfarben",
+        "colors": [
+         "#000000",
+         "#374151",
+         "#6b7280",
+         "#9ca3af",
+         "#d1d5db",
+         "#ffffff",
+         "#7f1d1d",
+         "#e5484d",
+         "#f97316",
+         "#f5a524",
+         "#facc15",
+         "#a3e635",
+         "#2e9d5b",
+         "#14532d",
+         "#0d9488",
+         "#1fb3d6",
+         "#2f86f6",
+         "#1e3a8a",
+         "#6d28d9",
+         "#a855f7",
+         "#db2777",
+         "#f472b6",
+         "#78350f",
+         "#a16207",
+         "#fde68a",
+         "#bbf7d0",
+         "#bae6fd",
+         "#c7d2fe",
+         "#fbcfe8",
+         "#fff7ed"
+        ]
+       }
+      ],
+      "gradients": null,
+      "takes": true
+     },
+     {
+      "kind": "number",
+      "key": "Stärke",
+      "label": "Stärke",
+      "title": "Stärke",
+      "min": 0,
+      "max": 1000,
+      "step": 0.25,
+      "digits": 2,
+      "unit": "pt"
+     },
+     {
+      "kind": "choice",
+      "key": "Linienart",
+      "label": "Art",
+      "title": "Linienart",
+      "options": [
+       {
+        "value": "solid",
+        "text": "Durchgezogen"
+       },
+       {
+        "value": "dashed",
+        "text": "Gestrichelt"
+       },
+       {
+        "value": "dotted",
+        "text": "Gepunktet"
+       }
+      ]
+     }
+    ],
+    "values": {
+     "Randfarbe": null,
+     "Stärke": 1,
+     "Linienart": "solid"
+    },
+    "hidden": [],
+    "off": []
+   },
+   "menu": null
+  },
+  "Form": {
    "n": 25,
    "kind": "shape",
    "mode": false,
@@ -554,217 +764,7 @@
     }
    ],
    "form": {
-    "id": "p13",
-    "key": "Rand",
-    "title": "Rand",
-    "width": 300,
-    "fields": [
-     {
-      "kind": "colour",
-      "key": "Randfarbe",
-      "label": "Farbe",
-      "title": "Randfarbe",
-      "none": "Kein Rand",
-      "sets": [
-       {
-        "text": "Dokumentfarben",
-        "colors": [
-         "#ffffff",
-         "#000000",
-         "#1fb3d6"
-        ]
-       },
-       {
-        "text": "Standardfarben",
-        "colors": [
-         "#000000",
-         "#374151",
-         "#6b7280",
-         "#9ca3af",
-         "#d1d5db",
-         "#ffffff",
-         "#7f1d1d",
-         "#e5484d",
-         "#f97316",
-         "#f5a524",
-         "#facc15",
-         "#a3e635",
-         "#2e9d5b",
-         "#14532d",
-         "#0d9488",
-         "#1fb3d6",
-         "#2f86f6",
-         "#1e3a8a",
-         "#6d28d9",
-         "#a855f7",
-         "#db2777",
-         "#f472b6",
-         "#78350f",
-         "#a16207",
-         "#fde68a",
-         "#bbf7d0",
-         "#bae6fd",
-         "#c7d2fe",
-         "#fbcfe8",
-         "#fff7ed"
-        ]
-       }
-      ],
-      "gradients": null,
-      "takes": true
-     },
-     {
-      "kind": "number",
-      "key": "Stärke",
-      "label": "Stärke",
-      "title": "Stärke",
-      "min": 0,
-      "max": 1000,
-      "step": 0.25,
-      "digits": 2,
-      "unit": "pt"
-     },
-     {
-      "kind": "choice",
-      "key": "Linienart",
-      "label": "Art",
-      "title": "Linienart",
-      "options": [
-       {
-        "value": "solid",
-        "text": "Durchgezogen"
-       },
-       {
-        "value": "dashed",
-        "text": "Gestrichelt"
-       },
-       {
-        "value": "dotted",
-        "text": "Gepunktet"
-       }
-      ]
-     }
-    ],
-    "values": {
-     "Randfarbe": null,
-     "Stärke": 1,
-     "Linienart": "solid"
-    },
-    "hidden": [],
-    "off": []
-   },
-   "menu": null
-  },
-  "Form": {
-   "n": 27,
-   "kind": "shape",
-   "mode": false,
-   "row": [
-    {
-     "key": "Füllung",
-     "kind": "colour",
-     "label": "Füllung",
-     "title": "Füllung",
-     "icon": "paint-bucket",
-     "word": "Füllung",
-     "text": "Füllung",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false,
-     "value": "#1fb3d6",
-     "glyph": null
-    },
-    {
-     "key": "Rand",
-     "kind": "colour",
-     "label": "Rand",
-     "title": "Rand",
-     "icon": "square-dashed",
-     "word": "Rand",
-     "text": "Rand",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false,
-     "value": null,
-     "glyph": null
-    },
-    {
-     "key": "Form",
-     "kind": "button",
-     "label": "Form",
-     "title": "Form ändern (Größe bleibt)",
-     "icon": "shapes",
-     "word": "Form",
-     "text": "Form",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    null,
-    {
-     "key": "Position",
-     "kind": "button",
-     "label": "Position",
-     "title": "Position, Ausrichtung und Ebenen",
-     "icon": "move",
-     "word": "Position",
-     "text": "Position",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    }
-   ],
-   "leave": [
-    "Position",
-    "Form",
-    "Rand"
-   ],
-   "rest": [
-    {
-     "key": "Spiegeln",
-     "kind": "button",
-     "label": "Spiegeln",
-     "title": "Spiegeln",
-     "icon": "arrow-left-right",
-     "word": "Spiegeln",
-     "text": "Spiegeln",
-     "opens": true,
-     "chevron": true,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Transparenz",
-     "kind": "button",
-     "label": "Transparenz",
-     "title": "Transparenz",
-     "icon": "blend",
-     "word": "Transparenz",
-     "text": "Transparenz",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    }
-   ],
-   "form": {
-    "id": "p14",
+    "id": "p12",
     "key": "Form",
     "title": "Form",
     "width": 300,
@@ -868,300 +868,8 @@
    },
    "menu": null
   },
-  "Position": {
-   "n": 29,
-   "kind": "shape",
-   "mode": false,
-   "row": [
-    {
-     "key": "Füllung",
-     "kind": "colour",
-     "label": "Füllung",
-     "title": "Füllung",
-     "icon": "paint-bucket",
-     "word": "Füllung",
-     "text": "Füllung",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false,
-     "value": "#1fb3d6",
-     "glyph": null
-    },
-    {
-     "key": "Rand",
-     "kind": "colour",
-     "label": "Rand",
-     "title": "Rand",
-     "icon": "square-dashed",
-     "word": "Rand",
-     "text": "Rand",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false,
-     "value": null,
-     "glyph": null
-    },
-    {
-     "key": "Form",
-     "kind": "button",
-     "label": "Form",
-     "title": "Form ändern (Größe bleibt)",
-     "icon": "shapes",
-     "word": "Form",
-     "text": "Form",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    null,
-    {
-     "key": "Position",
-     "kind": "button",
-     "label": "Position",
-     "title": "Position, Ausrichtung und Ebenen",
-     "icon": "move",
-     "word": "Position",
-     "text": "Position",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    }
-   ],
-   "leave": [
-    "Position",
-    "Form",
-    "Rand"
-   ],
-   "rest": [
-    {
-     "key": "Spiegeln",
-     "kind": "button",
-     "label": "Spiegeln",
-     "title": "Spiegeln",
-     "icon": "arrow-left-right",
-     "word": "Spiegeln",
-     "text": "Spiegeln",
-     "opens": true,
-     "chevron": true,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Transparenz",
-     "kind": "button",
-     "label": "Transparenz",
-     "title": "Transparenz",
-     "icon": "blend",
-     "word": "Transparenz",
-     "text": "Transparenz",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    }
-   ],
-   "form": {
-    "id": "p15",
-    "key": "Position",
-    "title": "Position",
-    "width": 320,
-    "fields": [
-     {
-      "kind": "heading",
-      "key": "Anordnen",
-      "label": "Anordnen",
-      "title": "Anordnen"
-     },
-     {
-      "kind": "buttons",
-      "key": "Nach vorne",
-      "label": "",
-      "title": "Nach vorne",
-      "columns": 2,
-      "options": [
-       {
-        "value": "0",
-        "text": "Nach vorne",
-        "icon": "arrow-up",
-        "detail": null
-       },
-       {
-        "value": "1",
-        "text": "Ganz nach vorne",
-        "icon": "bring-to-front",
-        "detail": null
-       },
-       {
-        "value": "2",
-        "text": "Nach hinten",
-        "icon": "arrow-down",
-        "detail": null
-       },
-       {
-        "value": "3",
-        "text": "Ganz nach hinten",
-        "icon": "send-to-back",
-        "detail": null
-       }
-      ]
-     },
-     {
-      "kind": "heading",
-      "key": "Ausrichten",
-      "label": "Ausrichten",
-      "title": "Ausrichten"
-     },
-     {
-      "kind": "buttons",
-      "key": "Ausrichten 2",
-      "label": "",
-      "title": "Ausrichten",
-      "columns": 0,
-      "options": [
-       {
-        "value": "0",
-        "text": "Links ausrichten",
-        "icon": "align-start-vertical",
-        "detail": "Links ausrichten"
-       },
-       {
-        "value": "1",
-        "text": "Horizontal zentrieren",
-        "icon": "align-center-vertical",
-        "detail": "Horizontal zentrieren"
-       },
-       {
-        "value": "2",
-        "text": "Rechts ausrichten",
-        "icon": "align-end-vertical",
-        "detail": "Rechts ausrichten"
-       },
-       {
-        "value": "3",
-        "text": "Oben ausrichten",
-        "icon": "align-start-horizontal",
-        "detail": "Oben ausrichten"
-       },
-       {
-        "value": "4",
-        "text": "Vertikal zentrieren",
-        "icon": "align-center-horizontal",
-        "detail": "Vertikal zentrieren"
-       },
-       {
-        "value": "5",
-        "text": "Unten ausrichten",
-        "icon": "align-end-horizontal",
-        "detail": "Unten ausrichten"
-       }
-      ]
-     },
-     {
-      "kind": "heading",
-      "key": "Größe und Position",
-      "label": "Größe und Position",
-      "title": "Größe und Position"
-     },
-     {
-      "kind": "number",
-      "key": "Breite",
-      "label": "Breite",
-      "title": "Breite",
-      "pair": true,
-      "min": 0,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "mm",
-      "max": 100000
-     },
-     {
-      "kind": "number",
-      "key": "Höhe",
-      "label": "Höhe",
-      "title": "Höhe",
-      "pair": true,
-      "min": 0,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "mm",
-      "max": 100000
-     },
-     {
-      "kind": "number",
-      "key": "X",
-      "label": "X",
-      "title": "X",
-      "pair": true,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "mm",
-      "min": -100000,
-      "max": 100000
-     },
-     {
-      "kind": "number",
-      "key": "Y",
-      "label": "Y",
-      "title": "Y",
-      "pair": true,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "mm",
-      "min": -100000,
-      "max": 100000
-     },
-     {
-      "kind": "number",
-      "key": "Drehung",
-      "label": "Drehung",
-      "title": "Drehung",
-      "pair": true,
-      "step": 1,
-      "digits": 1,
-      "unit": "°",
-      "min": -100000,
-      "max": 100000
-     },
-     {
-      "kind": "toggle",
-      "key": "Proportionen beibehalten",
-      "label": "Proportionen beibehalten",
-      "title": "Proportionen beibehalten"
-     }
-    ],
-    "values": {
-     "Nach vorne": null,
-     "Ausrichten 2": null,
-     "Breite": 63,
-     "Höhe": 63,
-     "X": 73.5,
-     "Y": 117,
-     "Drehung": 0,
-     "Proportionen beibehalten": false
-    },
-    "hidden": [],
-    "off": []
-   },
-   "menu": null
-  },
   "Spiegeln": {
-   "n": 31,
+   "n": 28,
    "kind": "shape",
    "mode": false,
    "row": [
@@ -1270,7 +978,7 @@
    ],
    "form": null,
    "menu": {
-    "id": "m16",
+    "id": "m13",
     "key": "Spiegeln",
     "items": [
      {
@@ -1297,7 +1005,7 @@
    }
   },
   "Transparenz": {
-   "n": 33,
+   "n": 30,
    "kind": "shape",
    "mode": false,
    "row": [
@@ -1405,7 +1113,7 @@
     }
    ],
    "form": {
-    "id": "p17",
+    "id": "p14",
     "key": "Transparenz",
     "title": "Transparenz",
     "width": 260,

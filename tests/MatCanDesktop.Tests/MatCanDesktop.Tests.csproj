@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <Content Include="Rows\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Sides\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

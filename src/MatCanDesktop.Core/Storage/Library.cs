@@ -38,6 +38,22 @@ public sealed class Library
         return Designs.Create(name ?? (format is null ? "Unbenannt" : "Unbenannt – " + format.TileName), document);
     }
 
+    /// <summary>A new design with a picture on it. The picture is one of the library from now on.</summary>
+    public long CreateWith(string fileName, byte[] picture)
+    {
+        var added = Pictures.Add(fileName, picture, null);
+        if (added.Asset is not { } own) throw new BizException(added.Error ?? T("Das Bild lässt sich nicht lesen.", "The picture cannot be read."));
+        return Designs.Add(own.Name, DocumentValidator.ToJson(AssetLogic.DocumentWith(own.Key, own.Name, own.Extension, own.Width, own.Height)));
+    }
+
+    /// <summary>The same as a file for a server; here nothing is kept.</summary>
+    public static byte[] PackWith(string fileName, byte[] picture)
+    {
+        var (own, key, name) = (AssetLogic.Prepare(picture), AssetLogic.KeyFromFileName(fileName), LibraryFolder.FileName(Path.GetFileNameWithoutExtension(fileName), "Bild"));
+        var document = AssetLogic.DocumentWith(key, name, own.Extension, own.Width, own.Height);
+        return DesignPackageFormat.Write(new DesignPackage(name, null, null, DocumentValidator.ToJson(document), [new PackageAsset(key, name, AssetLogic.UploadsCategory, own.ContentType, own.Bytes)], []));
+    }
+
     public long UseTemplate(long template)
     {
         var row = Templates.Find(template) ?? throw new NotFoundException();

@@ -37,6 +37,8 @@ internal sealed class MainWindow : MatWindow
     private readonly EditorBar _head = new();
     /// <summary>Below the title bar while a design is open.</summary>
     private readonly OptionRow _options;
+    /// <summary>Beside it, in the place of the menu.</summary>
+    private readonly SideColumn _side;
     private readonly PlaceWatch _places;
     private readonly PlaceLine _hereLine, _serverLine;
     private readonly EditorHost _host;
@@ -94,8 +96,9 @@ internal sealed class MainWindow : MatWindow
         _editor = new EditorView(Path.Combine(core.Paths.DataFolder, "browser")) { IsVisible = false };
         var content = new Panel { Children = { _pageHost, _editor } }.Use(BackgroundProperty, "Mat.Surface");
         Grid.SetColumn(content, 1);
-        var body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { _nav, content } };
         _options = new OptionRow(order => _service?.Order(order) == true);
+        _side = new SideColumn(order => _service?.Order(order) == true, _options.Pictures) { PlaceInPage = at => _editor.PointToClient(at) };
+        var body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { _nav, _side, content } };
         Grid.SetRow(_options, 1);
         Grid.SetRow(body, 2);
         Content = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*"), Children = { _bar, _options, body } };
@@ -111,7 +114,16 @@ internal sealed class MainWindow : MatWindow
         };
         _options.Taking += order => _editor.Press(PageService.AsPress(order));
         _options.Pictures.Asked += name => _service?.AskForPicture(name);
-        if (OperatingSystem.IsMacOS()) Mac.AddEditMenu(this, () => IsEditing);
+        _side.Done += GiveKeysBack;
+        _side.Opened += () =>
+        {
+            _editor.GiveFocus();
+            _service?.WatchPresses();
+        };
+        _side.Taking += order => _editor.Press(PageService.AsPress(order));
+        _side.Dropped += files => _ = DropAsync(files);
+        // While somebody types in the row of options or in the column, Cmd+V is for that field.
+        if (OperatingSystem.IsMacOS()) Mac.AddEditMenu(this, () => IsEditing && !(FocusManager?.GetFocusedElement() is TextBox && Mac.HasKeys(this)));
 
         _host = new EditorHost(this);
         _isReady = Task.Run(() => core.StartEditorAsync(_host));
@@ -265,6 +277,10 @@ internal sealed class MainWindow : MatWindow
         return BeginAsync(target, library => library.Create(null, width, height, unit, name), server => server.CreateAsync(null, width, height, unit, name, target.Space, target.Folder));
     }
 
+    /// <summary>A design that begins with a picture.</summary>
+    public Task CreateWithAsync(string fileName, byte[] picture, Target target) =>
+        BeginAsync(target, library => library.CreateWith(fileName, picture), async server => await server.ImportAsync(await Task.Run(() => MatCanDesktop.Core.Storage.Library.PackWith(fileName, picture)), target.Space, target.Folder));
+
     public Task UseTemplateAsync(long template, Target target)
     {
         var library = Core.Library;
@@ -312,6 +328,7 @@ internal sealed class MainWindow : MatWindow
         IsEditing = isShown;
         _head.Show(null);
         _options.Clear();
+        _side.Clear();
         // A window with one document has no menu (DESK-11): the title bar belongs to the design, the way back is at its left.
         _bar.Center = isShown ? _head : _chooser;
         (_nav.IsVisible, _nav.TitleBar) = (!isShown, isShown ? null : _bar);
@@ -335,18 +352,34 @@ internal sealed class MainWindow : MatWindow
         _options.Show(options);
     }
 
+    public void OnDescribed(EditorSide side)
+    {
+        if (!IsEditing) return;
+        MatCanIcons.Load(Core);
+        _side.Show(side);
+    }
+
+    /// <summary>Files dropped on the column go to the pictures of the design.</summary>
+    private async Task DropAsync(IReadOnlyList<IStorageFile> files)
+    {
+        var dropped = new List<PickedFile>();
+        foreach (var file in files) dropped.Add(new PickedFile(file.Name, await file.ReadAsync()));
+        _service?.Drop(dropped);
+    }
+
     public void OnPicture(string name, byte[] png, double scale, bool isMask) => _options.Pictures.Set(name, png, scale, isMask);
 
     public void OnPagePressed()
     {
         _head.CloseMenu();
         _options.Close();
+        _side.Close();
     }
 
-    /// <summary>The design gets the keys again, unless somebody types in the row of options or something of it is open.</summary>
+    /// <summary>The design gets the keys again, unless somebody types in the row of options or in the column, or something of them is open.</summary>
     private void GiveKeysBack() => Dispatcher.UIThread.Post(() =>
     {
-        if (IsEditing && IsActive && !_options.HasKeys) _editor.TakeFocus();
+        if (IsEditing && IsActive && !_options.HasKeys && !_side.HasKeys) _editor.TakeFocus();
     }, DispatcherPriority.Background);
 
     private void ToPage(Action<PageService> tell)
@@ -458,7 +491,7 @@ internal sealed class MainWindow : MatWindow
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (!e.Handled && IsEditing && _options.IsOpen && KeyOfOptions(e)) e.Handled = true;
+        if (!e.Handled && IsEditing && (_options.IsOpen || _side.HasKeys) && KeyOfOptions(e)) e.Handled = true;
         if (e.Handled || !e.KeyModifiers.HasFlag(OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control)) return;
         e.Handled = true;
         switch (e.Key)
@@ -472,12 +505,17 @@ internal sealed class MainWindow : MatWindow
         }
     }
 
-    /// <summary>While a flyout is open the page does not hear the keys. What one does with them all the time works on.</summary>
+    /// <summary>While a flyout is open or somebody goes through the column the page does not hear the keys. What one does with them all the time works on.</summary>
     private bool KeyOfOptions(KeyEventArgs e)
     {
         var isCommand = e.KeyModifiers.HasFlag(OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control);
-        if (e.Key == Key.Escape) _options.Close();
-        else if (isCommand && !_options.IsTyping && e.Key is Key.Z or Key.Y) _service?.Press(e.Key == Key.Y || e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? "redo" : "undo");
+        if (e.Key == Key.Escape)
+        {
+            if (_side.IsOpen) _side.Close();
+            else if (_options.IsOpen) _options.Close();
+            else _editor.TakeFocus();
+        }
+        else if (isCommand && !_options.IsTyping && !_side.IsTyping && e.Key is Key.Z or Key.Y) _service?.Press(e.Key == Key.Y || e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? "redo" : "undo");
         else return false;
         return true;
     }

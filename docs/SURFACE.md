@@ -1,6 +1,6 @@
 # A native surface around the design
 
-Plan of 27 December 2026. **Steps 1 and 2 are built** (branch `feature/native-surface`, not released); the next one begins on the word of the owner.
+Plan of 27 December 2026. **Steps 1 to 3 are built** (branch `feature/native-surface`, not released); the next one begins on the word of the owner.
 
 The program draws everything around the design itself, as MatPixel Desktop does (its `docs/SURFACE.md` has what we learned there). The design stays the page in the browser of the system: one engine draws it on screen, on paper and at a server. The editor in a browser keeps its own surface.
 
@@ -12,7 +12,7 @@ What belongs to the design and moves with it stays in the page: selection, handl
 | --- | --- | --- |
 | `head` | Title bar with Datei, undo, name, saving, export, print | native (`EditorBar`), described by `designer.native.js` |
 | `options` | The row above the design: font, size, colours, border …, and the pages Position, Effekte, Anpassen | native (`OptionRow`), described by `designer.options.js` |
-| `side` | The left column: Vorlagen, Elemente, Text, Bilder, Marke, Ebenen, Daten | `designer.panels.js`, `designer.panel-*.js` |
+| `side` | The left column: Vorlagen, Elemente, Text, Bilder, Marke, Ebenen, Daten | the areas, Vorlagen to Marke, Position, Effekte and Anpassen native (`SideColumn`), described by `designer.side.js`; Ebenen and Daten still `designer.panel-*.js` |
 | `foot` | Pages, zoom, snapping | `designer.pages.js` |
 | `dialogs` | Size, new design, export, choosing a picture, conflict, keys, questions, the context menu, the print view | `designer.file.js`, `-menu`, `-save`, `-shortcuts`, `dt-media.js`, `output.js` |
 
@@ -52,7 +52,7 @@ A copy of the program with a field in its title bar, the template "Konzert Retro
 | Opacity, size, colour until the page has drawn it | median 18 ms, 95 % below 20 ms (PC). Not measured on the Mac: its screen was locked, and the page draws nothing then |
 | A small picture of a page | 20 to 33 ms in two of six, 0.4 to 1 s in the others (PC, on a desktop nobody sees): never waited for, sent half a second after the last change as today |
 
-**Not checked:** dragging a tile out of the window's column over the page. The systems give a pressed pointer to the view where it began, so the window can tell the page where it is and the page draws the ghost. This is tried first in step 3, with a real pointer on both systems. If it fails, the column uses the drag and drop of the system.
+Dragging a tile out of the window's column over the page was tried first in step 3: on both systems the view where the pointer was pressed gets every move until it is let go, also over the page. So the window tells the page where the pointer is, and the page draws what hangs on it.
 
 ## The parts of MatPixel
 
@@ -80,7 +80,7 @@ After each one the whole program works and could be released. `main` only on the
 
 1. **Words, language, line** (built). The contract in `docs/HOST.md` of MatCan, every text of the editor in German and English, the words above, the head on the new line, the keys with ⌘ from `work/mac-keys`. Still German: the names of templates and motifs, and messages of the validator and of a server.
 2. **The row of options.** First the parts of MatPixel go into MatDesktop; then the row with Position, Effekte, Anpassen, colours and gradients, fonts, cropping (built, see below).
-3. **The column, first half:** dragging, then Elemente, Text, Bilder, Vorlagen, Marke. A picture dropped on the start page begins a design with it.
+3. **The column, first half:** dragging, then Elemente, Text, Bilder, Vorlagen, Marke. A picture dropped on the start page begins a design with it (built, see below).
 4. **The column, second half, and the foot:** Ebenen, Daten, pages, zoom.
 5. **Dialogs**, the context menu and the print view.
 6. **Designs of a server, and the end:** sharing, credits of pictures; both systems side by side, pictures of README and store. The server gets the new MatCan before.
@@ -95,13 +95,26 @@ After each one the whole program works and could be released. `main` only on the
 - **The keys.** A press on the row keeps them in the window until the page has answered, because a flyout may follow. Then, or when it is closed, they go back to the design. What opens without a press ("Hintergrundfarbe …" in the menu of the page) fetches them (`IBrowser.GiveFocus`).
 - **Pictures** (fonts in their own letters, effects, a strip) are made by the page when the window asks, once for each name.
 - **Still drawn by the page:** the icons of "Icon ersetzen", below the button of the window; and every dialog.
-- **Position, Effekte and Anpassen are flyouts at their button for now.** In step 3 they move into the native column, where they were before.
+- **Position, Effekte and Anpassen open in the column** (step 3), where they are in a browser too.
 - **A colour from the screen** exists on Windows only: WKWebView has none. There the order is run as the press of a person (`IBrowser.Press`).
 - An older server describes no row: then its page keeps its own, and the one of the window stays away.
+
+## The column, as it is built
+
+- **As with the row, the page still builds it, hidden, and reads the description from it** (`designer.side.js` in MatCan). A panel made of the usual parts is in the window without a change here.
+- `SideColumn` has the areas, the head, the keys and dragging; `SideParts` draws the blocks (search, chips, headings, tiles …) and `TileGrid` the tiles. What has the same key stays the same control, so a field keeps its text and a grid its place.
+- **Tiles ask for their pictures when they come into view**, the page makes them, and what was asked for last comes first. `MatPictures` holds 96 MB and forgets what nobody has looked at for the longest time.
+- **Dragging:** the window draws what hangs on the pointer as long as it is over the column, the page as soon as it is over the design. Escape lets it go.
+- **Choosing files** always opens the window of the program: a browser opens its own only after a press in the page.
+- **A picture dropped on the start page** begins a design in its size (at most 2,000 px), a drawing (SVG) stands in the middle of a square. The document is the one MatCan makes for "In neuem Design verwenden". One picture at a time.
+- **Still drawn by the page,** in the place of the column: KI, Kommentare, Fotos; Ebenen and Daten until step 4.
+- An older server describes no column: then its page keeps its own.
+- **Not tried:** a mouse in a hand. The checks send the events of the system to a real window, on both systems.
 
 ## Tests
 
 - In MatCan: a page that hides each part, and one without the list that looks the same as before. Every control of the row is in the description; every text has an English one.
 - `tests/e2e/options.mjs`: the real page with the real service, German and English. With `--record` it writes what the page says into `tests/MatCanDesktop.Tests/Rows`: run it when the row of the editor has changed.
-- Headless (`OptionRowTests`, with those files): every control sends the right order; pictures of every part, light and dark, German and English.
-- `RealWindow` in the CI on both systems: an open text while the window has the keys, a tile dragged with a real pointer, menus above the page.
+- `tests/e2e/side.mjs` does the same for the column (`tests/MatCanDesktop.Tests/Sides`), with tiles that are dragged and files that are dropped.
+- Headless (`OptionRowTests` and `SideColumnTests`, with those files): every control sends the right order; pictures of every part, light and dark, German and English.
+- `RealWindow` in the CI on both systems: an open text while the window has the keys, a tile that is pressed and one that is dragged into the design, the search with its keys, menus above the page.

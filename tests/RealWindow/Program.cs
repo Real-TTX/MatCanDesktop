@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MatCan.Core.Documents;
@@ -77,6 +78,7 @@ async Task WorkAsync()
         Console.WriteLine($"the page: {Words(Send(View(), Selector("title")))}, hidden: {SendBool(View(), Selector("isHiddenOrHasHiddenAncestor"))}, window seen: {(Send(window.TryGetPlatformHandle()!.Handle, Selector("occlusionState")) & 2) != 0}, active: {SendBool(Send(Class("NSApplication"), Selector("sharedApplication")), Selector("isActive"))}");
     }
     if (OperatingSystem.IsMacOS()) await MacKeysAsync(window);
+    await SideAsync(window, Design);
     await window.GoAsync(MainWindow.Place.Designs);
     var expected = OperatingSystem.IsMacOS() ? "Eingesetzt" : "Aus dem Fenster";
     Check(!window.IsEditing && Design().Contains(expected), "leaving in the middle of typing saves");
@@ -142,6 +144,97 @@ async Task PicturesAsync(MainWindow window, string look)
         Native.SetWindowPos(window.TryGetPlatformHandle()!.Handle, IntPtr.Zero, 0, 0, 1280, 820, 0x4 | 0x10 | 0x400);
 #endif
     }
+}
+
+// Where a control is in its window.
+static Point MiddleOf(Control at, double y = 0.5) => at.TranslatePoint(new Point(at.Bounds.Width / 2, at.Bounds.Height * y), TopLevel.GetTopLevel(at)!)!.Value;
+
+// A control that is there, stands still and has been drawn there (a press goes by what is on the screen): the hand of a person would not be faster either.
+static async Task<T> SettledAsync<T>(MainWindow window, Func<T, bool> which) where T : Control
+{
+    (T? Control, Point Place) last = default;
+    for (var began = Stopwatch.StartNew(); began.Elapsed < TimeSpan.FromSeconds(15); await Task.Delay(120))
+    {
+        var now = window.GetVisualDescendants().OfType<T>().FirstOrDefault(control => control.IsEffectivelyVisible && control.Bounds.Width > 0 && which(control));
+        if (now is not null && now == last.Control && MiddleOf(now) == last.Place && window.InputHitTest(last.Place) is Visual hit && (hit == now || now.IsVisualAncestorOf(hit))) return now;
+        last = now is null ? default : (now, MiddleOf(now));
+    }
+    throw new InvalidOperationException($"no {typeof(T).Name} that stands still");
+}
+
+static MatCanDesktop.Controls.SideColumn ColumnOf(MainWindow window) => window.GetVisualDescendants().OfType<MatCanDesktop.Controls.SideColumn>().Single();
+
+static async Task PressAreaAsync(MainWindow window, string id)
+{
+    var column = ColumnOf(window);
+    if (column.Side?.Current == id && column.Side.Panel is { Back: false }) return;
+    var area = column.Side!.Areas!.Single(one => one!.Id == id)!;
+    var button = await SettledAsync<Avalonia.Controls.Primitives.ToggleButton>(window, one => Avalonia.Automation.AutomationProperties.GetName(one)?.StartsWith(area.Label!, StringComparison.Ordinal) == true && column.IsVisualAncestorOf(one));
+    await Mouse.PressAsync(window, MiddleOf(button));
+    await Until(() => column.Side?.Current == id && column.GetVisualDescendants().OfType<MatCanDesktop.Controls.SideTile>().Any(tile => tile.IsEffectivelyVisible), $"the area {id} opens");
+    await Task.Delay(300);
+}
+
+static Task<MatCanDesktop.Controls.SideTile> TileAsync(MainWindow window, string key) => SettledAsync<MatCanDesktop.Controls.SideTile>(window, tile => tile.Item.Key == key);
+
+// The column belongs to the window, the design to the page: what is pressed there comes here, and what is dragged goes from one into the other.
+async Task SideAsync(MainWindow window, Func<string> design)
+{
+    int Shapes() => design().Split("\"shape\"").Length - 1;
+    var column = ColumnOf(window);
+    var editor = window.GetVisualDescendants().OfType<Control>().Single(control => control is IBrowser);
+    // A text is still open in the page: a press beside it ends that.
+    await PressAreaAsync(window, "elements");
+    await Task.Delay(500);
+    Picture(window, "2-elements");
+    // Letters go where the hand has pressed: into the field of the window, no longer into the page.
+    var search = column.GetVisualDescendants().OfType<MatDesktop.MatTextField>().Single();
+    await Mouse.PressAsync(window, MiddleOf(search));
+    await Until(() => search.IsFocused && Mouse.HasKeys(window), "the search has the keys of the system");
+    if (OperatingSystem.IsMacOS())
+    {
+        SetClipboard("Kreis");
+        await Hand.KeyAsync("v", Hand.With.Command);
+        await Until(() => search.Text == "Kreis", "Cmd+V pastes into the search");
+        await Hand.KeyAsync("a", Hand.With.Command);
+        await Hand.KeyAsync("x", Hand.With.Command);
+        await Until(() => string.IsNullOrEmpty(search.Text) && Clipboard() == "Kreis", "Cmd+A and Cmd+X take it out");
+    }
+    else
+    {
+        await Mouse.TypeAsync(window, "kreis");
+        await Until(() => search.Text == "kreis", "what is typed is in the search");
+        await Task.Delay(600);
+        Picture(window, "2-search");
+        search.Text = "";
+    }
+    await Until(() => column.Side!.Panel!.Blocks!.Count(block => block!.Kind == "tiles") > 5, "all of the elements again");
+    var before = Shapes();
+    await Mouse.PressAsync(window, MiddleOf(await TileAsync(window, "kind:rect"), 0.4));
+    await Until(() => !column.HasKeys && !Mouse.HasKeys(window), "after a press on a tile the page has the keys again");
+    await Until(() => Shapes() > before, "a pressed tile is in the design");
+    before = Shapes();
+
+    var tile = await TileAsync(window, "kind:ellipse");
+    var (from, to) = (MiddleOf(tile, 0.4), MiddleOf(editor) + new Vector(60, 40));
+    await Mouse.MoveAsync(window, from, isDown: false);
+    await Mouse.DownAsync(window, from);
+    for (var step = 1; step <= 6; step++) await Mouse.MoveAsync(window, from + new Vector(8 * step, 3 * step), isDown: true);
+    await Task.Delay(200);
+    Check(column.IsCarrying, "it hangs on the pointer");
+    Picture(window, "2-drag-column");
+    for (var step = 1; step <= 20; step++) await Mouse.MoveAsync(window, from + (to - from) * step / 20, isDown: true);
+    await Task.Delay(500);
+    Check(tile.IsDragging && Mouse.IsHeldBy(window), "over the page the window still has the pointer");
+    Picture(window, "2-drag-page");
+    await Mouse.UpAsync(window, to);
+    await Until(() => Shapes() > before && design().Contains("\"ellipse\""), "what was dragged over the page is in the design");
+    Check(!column.IsCarrying && !tile.IsDragging, "nothing hangs there any more");
+    await Task.Delay(300);
+    Picture(window, "2-dropped");
+    // The text goes on where it was: the next check types in it.
+    browser!.Run("(() => { const app = window.DtDesigner.app, text = app.page().elements.find((one) => one.type === 'text'); app.select([text.id]); window.DtDesigner.canvas.startTextEdit(text.id); })()");
+    await Task.Delay(500);
 }
 
 // The menu of the title bar lies above the page: as a window of its own, since nothing of this one can.
@@ -259,10 +352,9 @@ async Task MacKeysAsync(MainWindow window)
     Task<string> Field() => AskAsync("document.activeElement.id === 'plain-field' ? document.activeElement.value : 'no field is open'");
     await AskAsync("""
         (async () => {
-          [...document.querySelectorAll('#dt-rail button')].find((button) => /^(Elemente|Elements)$/.test(button.innerText.trim())).click();
-          await new Promise((done) => setTimeout(done, 800));
-          const field = [...document.querySelectorAll('.dt-panel input')].find((one) => one.offsetParent && /search|text/.test(one.type));
+          const field = document.createElement('input');
           field.id = 'plain-field';
+          document.getElementById('dt-ds').appendChild(field);
           field.focus();
           document.execCommand('insertText', false, 'Kreis');
           return 'there';
@@ -364,6 +456,18 @@ async Task ServerAsync(MainWindow window, string address)
 async Task TypeAsync(MainWindow window, string button, string english, string text)
 {
     var head = window.GetVisualDescendants().OfType<MatCanDesktop.Controls.EditorBar>().Single();
+    var column = ColumnOf(window);
+    for (var round = 0; round < 60 && column.Side is null; round++) await Task.Delay(100);
+    if (column.Side is not null)
+    {
+        await PressAreaAsync(window, "text");
+        await Mouse.PressAsync(window, MiddleOf(await TileAsync(window, english.Contains("heading") ? "text:heading" : "text:body")));
+        await Until(() => head.State is { CanUndo: true }, "a line of the column is a text in the design");
+        await Task.Delay(400);
+        browser!.Run($"document.execCommand('insertText', false, '{text}')");
+        await Task.Delay(700);
+        return;
+    }
     for (var round = 0; round < 80 && head.State is not { CanUndo: true }; round++)
     {
         browser?.Run($$"""

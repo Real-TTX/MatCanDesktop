@@ -20,12 +20,7 @@ async function step(name, work) {
 const shot = async (of, name) => { if (shots) await of.screenshot({ path: path.join(shots, name + '.png') }); };
 const loaded = () => page.waitForSelector('#dt-ds:not(.is-loading)', { timeout: 20000 });
 const saved = async () => { await page.evaluate(() => window.DtDesigner.save.flush()); await page.waitForSelector('#dt-state[data-state="saved"]', { state: 'attached' }); };
-/** A new text; the panel is opened first when it is not there (a second click would close it). */
-const type = async text => {
-  if (!await page.locator('.dt-panel__body button:visible', { hasText: 'Überschrift' }).count()) await page.click('#dt-rail >> text=Text');
-  await page.click('.dt-panel__body button >> nth=0');
-  await page.keyboard.type(text);
-};
+const type = async text => { await e.heading(); await page.keyboard.type(text); };
 const list = async scope => { e.tell('server-list ' + scope); return JSON.parse((await e.line(/LIST (.*)/))[1]); };
 
 try {
@@ -99,11 +94,7 @@ try {
   });
 
   await step('a picture is uploaded and shown', async () => {
-    await page.click('#dt-rail >> text=/^(Uploads|Bilder)$/');
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('.dt-panel__body button >> nth=0')]);
-    await chooser.setFiles(path.join(import.meta.dirname, '../EditorHost/pick.png'));
-    await page.waitForSelector('.dt-panel__body img[src*="/media/"]');
-    await page.click('.dt-panel__body img[src*="/media/"]');
+    await e.picture();
     await saved();
   });
 

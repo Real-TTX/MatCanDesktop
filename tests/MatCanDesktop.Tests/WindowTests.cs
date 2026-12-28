@@ -431,6 +431,80 @@ public sealed class WindowTests
         }
     }
 
+    [Theory]
+    [InlineData("de"), InlineData("en")]
+    public async Task A_picture_dropped_on_the_start_page_begins_a_design(string language)
+    {
+        await using var app = new TestApp();
+        using var session = HeadlessUnitTestSession.StartNew(typeof(WindowTests));
+        Exception? wrong = null;
+        await session.Dispatch(async () =>
+        {
+            try { await RunAsync(); }
+            catch (Exception exception) { wrong = exception; }
+            return true;
+        }, CancellationToken.None);
+        if (wrong is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(wrong);
+
+        async Task RunAsync()
+        {
+            App.UseLanguage(language);
+            if (Environment.GetEnvironmentVariable("MATCAN_SHOTS_THEME") == "dark") Application.Current!.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
+            Browsers.Make = () => new FakeBrowser();
+            MainWindow.LeaveTime = TimeSpan.FromSeconds(5);
+            using var updater = new Updater(app.Core);
+            var window = new MainWindow(app.Core, updater);
+            window.Show();
+            await Pause();
+            var hint = language == "de" ? "Neues Design mit diesem Bild" : "New design with this picture";
+            var (picture, other) = (Path.Combine(app.Folder("Fotos"), "Am Meer.png"), Path.Combine(app.Folder("Fotos"), "Brief.txt"));
+            Directory.CreateDirectory(app.Folder("Fotos"));
+            using (var drawn = new Avalonia.Media.Imaging.WriteableBitmap(new PixelSize(300, 200), new Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque)) drawn.Save(picture);
+            await File.WriteAllTextAsync(other, "kein Bild");
+
+            // Over the page it says what will happen, and nothing any more when the hand goes away.
+            using var one = await CarryAsync(picture);
+            Drag(Avalonia.Input.Raw.RawDragEventType.DragEnter, one);
+            Drag(Avalonia.Input.Raw.RawDragEventType.DragOver, one);
+            await Pause();
+            Assert.Contains(hint, Texts(window));
+            if (Shots is not null) window.CaptureRenderedFrame()!.Save(Path.Combine(Shots, $"{language}-start-drop.png"));
+            Drag(Avalonia.Input.Raw.RawDragEventType.DragLeave, one);
+            Assert.DoesNotContain(hint, Texts(window));
+
+            // What is no picture, or more than one, is said on the page.
+            var page = Assert.IsType<StartPage>(window.Current);
+            foreach (var wrongOne in new[] { new[] { other }, [picture, other] })
+            {
+                using var carried = await CarryAsync(wrongOne);
+                Drag(Avalonia.Input.Raw.RawDragEventType.DragOver, carried);
+                Drag(Avalonia.Input.Raw.RawDragEventType.Drop, carried);
+                await Until(() => !string.IsNullOrEmpty(page.Problem));
+                Assert.False(window.IsEditing);
+            }
+            Assert.Empty(app.Core.Library.Designs.List());
+
+            using var again = await CarryAsync(picture);
+            Drag(Avalonia.Input.Raw.RawDragEventType.DragOver, again);
+            Drag(Avalonia.Input.Raw.RawDragEventType.Drop, again);
+            await Until(() => window.IsEditing);
+            var design = Assert.Single(app.Core.Library.Designs.List());
+            Assert.Equal("Am Meer", design.Name);
+            var document = DocumentValidator.Parse(app.Core.Library.Designs.Read(design.Id)!.DocumentJson)!;
+            Assert.Equal((300, 200, "px"), (document.Width, document.Height, document.Unit));
+            window.Close();
+
+            void Drag(Avalonia.Input.Raw.RawDragEventType what, Avalonia.Input.IDataTransfer files) => window.DragDrop(new Point(700, 400), what, files, Avalonia.Input.DragDropEffects.Copy);
+
+            async Task<Avalonia.Input.DataTransfer> CarryAsync(params string[] files)
+            {
+                var carried = new Avalonia.Input.DataTransfer();
+                foreach (var file in files) carried.Add(Avalonia.Input.DataTransferItem.CreateFile((await Avalonia.Platform.Storage.StorageProviderExtensions.TryGetFileFromPathAsync(window.StorageProvider, file))!));
+                return carried;
+            }
+        }
+    }
+
     [Fact]
     public async Task Windows_logs_off_while_a_design_is_open()
     {

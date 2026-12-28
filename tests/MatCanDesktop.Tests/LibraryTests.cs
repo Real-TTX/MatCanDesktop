@@ -151,6 +151,30 @@ public sealed class LibraryTests : IAsyncLifetime
         Assert.Throws<BizException>(() => Library.Import("kein Design"u8.ToArray()));
     }
 
+    [Fact]
+    public void A_picture_becomes_a_design_of_its_own_size()
+    {
+        var id = Library.CreateWith("Mein Foto.png", Png);
+        var design = Designs.Read(id)!;
+        var document = MatCan.Core.Documents.DocumentValidator.Parse(design.DocumentJson)!;
+        var own = Assert.Single(Library.Pictures.Own);
+        var image = Assert.IsType<MatCan.Core.Documents.ImageElement>(Assert.Single(Assert.Single(document.Pages).Elements));
+        Assert.Equal(("Mein Foto", "px", own.Key), (design.Name, document.Unit, image.Source!.Asset));
+        Assert.Equal((0, 0, document.Width, document.Height), (image.X, image.Y, image.W, image.H));
+        Assert.Single(Designs.List());
+        // A drawing has no size of its own: it stands in the middle of a square.
+        var drawing = MatCan.Core.Documents.DocumentValidator.Parse(Designs.Read(Library.CreateWith("Logo.svg", "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'><rect width='9' height='9'/></svg>"u8.ToArray()))!.DocumentJson)!;
+        Assert.Equal((1080, 1080, 162), (drawing.Width, drawing.Height, drawing.Pages[0].Elements[0].X));
+        Assert.Throws<BizException>(() => Library.CreateWith("Brief.txt", "kein Bild"u8.ToArray()));
+        Assert.Equal(2, Designs.List().Count());
+
+        // For a server it is a file, and any MatCan reads it.
+        var there = Library.Import(Library.PackWith("Mein Foto.png", Png));
+        Assert.StartsWith("Mein Foto", Designs.NameOf(there));
+        Assert.Contains(own.Key, Designs.Read(there)!.DocumentJson);
+        Assert.Equal(2, Library.Pictures.Own.Count());
+    }
+
     [Theory]
     [InlineData(0, 50, "mm"), InlineData(50, 1_000_000, "mm"), InlineData(double.NaN, 50, "px")]
     public void A_size_that_cannot_be_is_refused(double width, double height, string unit) => Assert.Throws<BizException>(() => Library.Create(null, width, height, unit));

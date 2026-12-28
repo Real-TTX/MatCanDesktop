@@ -65,7 +65,53 @@ export async function start({ mac = false, keep = null, language = 'de' } = {}) 
   page.on('console', message => { if (message.type() === 'error') problems.push(message.text() + ' ' + (message.location().url ?? '')); });
   page.on('pageerror', error => problems.push(error.message));
   page.on('response', response => { if (response.status() >= 400) problems.push(response.status() + ' ' + response.url()); });
+  // The column at the left is drawn by the window: what the page has said about it last, and orders for it (docs/HOST.md of MatCan). The page of an older server has its own.
+  let side = null, orders = 0;
+  page.on('request', request => {
+    if (new URL(request.url()).pathname !== '/app/side') return;
+    const now = JSON.parse(request.postData());
+    side = now.same ? { ...side, n: now.n } : now;
+  });
+  const sideIs = async fits => { for (const begin = Date.now(); !(side && fits(side)); await new Promise(resolve => setTimeout(resolve, 10))) if (Date.now() - begin > 10000) throw new Error(`Not ${fits}: ${JSON.stringify(side).slice(0, 400)}`); return side; };
+  const order = async (what, more = {}) => {
+    const n = ++orders;
+    host.stdin.write('side ' + JSON.stringify({ n, do: what, ...more }).replace(/[^ -~]/g, letter => '\\u' + letter.charCodeAt(0).toString(16).padStart(4, '0')) + '\n');
+    return sideIs(now => now.n === n);
+  };
+  const isWindows = () => page.evaluate(() => !!window.DtDesigner.side);
+  const blocksOf = (now, kind) => (now.panel?.blocks ?? []).filter(block => block.kind === kind);
+  const area = async id => {
+    if (await isWindows()) {
+      if (side?.current !== id || side.panel?.back) await order('area', { id });
+      await sideIs(now => now.current === id && now.panel?.blocks);
+    } else {
+      const name = id === 'uploads' ? /^(Uploads|Bilder)$/ : /^Text$/;
+      // A second press would close it.
+      if (!await page.locator('#dt-panel-title:visible', { hasText: name }).count()) await page.click(`#dt-rail >> text=${name}`);
+    }
+  };
+  /** Adds a heading; its field is open and takes what is typed. */
+  const heading = async () => {
+    await area('text');
+    if (await isWindows()) { await order('press', { key: blocksOf(side, 'tiles')[0].key, item: 'text:heading' }); await page.waitForSelector('.dt-textedit'); }
+    else await page.click('.dt-panel__body button >> nth=0');
+  };
+  /** Takes the picture the program's file window answers with, and puts it into the design. */
+  const picture = async () => {
+    await area('uploads');
+    if (await isWindows()) {
+      await order('press', { key: blocksOf(side, 'button').find(one => one.main).key });
+      await line(/PICK True/);
+      const [tiles] = blocksOf(await sideIs(now => blocksOf(now, 'tiles').some(one => one.look === 'media')), 'tiles');
+      await order('press', { key: tiles.key, item: tiles.items[0].key });
+    } else {
+      await page.click('.dt-panel__body button >> nth=0');
+      await line(/PICK True/);
+      await page.click('.dt-panel__body img[src*="/media/"]');
+    }
+  };
   return {
+    area, heading, picture, side: () => side, order,
     origin, times, page, browser, folder, library, problems, line, ask, state, press, tell: text => host.stdin.write(text + '\n'), output: () => output,
     async end() { await browser.close(); host.stdin.end(); await new Promise(resolve => host.exitCode === null ? host.once('exit', resolve) : resolve()); if (!keep) fs.rmSync(folder, { recursive: true, force: true }); },
   };

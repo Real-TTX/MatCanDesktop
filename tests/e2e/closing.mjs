@@ -16,8 +16,7 @@ for (let round = 1; round <= rounds; round++) {
   const slow = [1, 1, 4, 8][round % 4], isTypingOn = round % 3 === 0, pause = Math.round(Math.random() * [40, 400, 1600][round % 3 === 0 ? 1 : round % 2 * 2]);
   await cpu.send('Emulation.setCPUThrottlingRate', { rate: slow });
   taken = '';
-  if (!await page.locator('.dt-panel__body button:visible', { hasText: 'Überschrift' }).count()) await page.click('#dt-rail >> text=Text');
-  await page.click('.dt-panel__body button >> nth=0');
+  await e.heading();
   await page.evaluate(([mark, on]) => new Promise(resolve => setTimeout(() => {
     let text = mark;
     document.execCommand('insertText', false, mark);

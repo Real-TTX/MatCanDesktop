@@ -56,14 +56,17 @@
     if (exported) { sendJson('/app/export', { design: Number(exported[1]) }); }
   }, true);
 
-  // ------------------------------------------------------------------------------------------------ files in (the browser of macOS opens no file dialog by itself)
+  // ------------------------------------------------------------------------------------------------ files in (the browser of macOS opens no file dialog by itself, that of Windows none for a press in the window)
+
+  /** Files the program holds for the page: [{ id, name, type }]. */
+  function fetched(files) {
+    return Promise.all(files.map(function (f) {
+      return fetch('/app/picked/' + f.id, { credentials: 'same-origin' }).then(function (r) { return r.blob(); }).then(function (blob) { return new File([blob], f.name, { type: f.type }); });
+    }));
+  }
 
   function pick(input) {
-    sendJson('/app/pick', { accept: input.accept || '', multiple: input.multiple }).then(function (r) { return r.ok ? r.json() : []; }).then(function (files) {
-      return Promise.all(files.map(function (f) {
-        return fetch('/app/picked/' + f.id, { credentials: 'same-origin' }).then(function (r) { return r.blob(); }).then(function (blob) { return new File([blob], f.name, { type: f.type }); });
-      }));
-    }).then(function (files) {
+    sendJson('/app/pick', { accept: input.accept || '', multiple: input.multiple }).then(function (r) { return r.ok ? r.json() : []; }).then(fetched).then(function (files) {
       if (!files.length) { return; }
       var box = new DataTransfer();
       files.forEach(function (f) { box.items.add(f); });
@@ -73,10 +76,13 @@
     });
   }
 
+  var click = HTMLInputElement.prototype.click;
+  // the editor clicks fields that are in no document: nothing would hear of it. And a browser only opens its dialog for a press in the page, not for one in the window of the program.
+  HTMLInputElement.prototype.click = function () {
+    if (this.type === 'file') { pick(this); } else { click.call(this); }
+  };
+
   if (isMac) {
-    var click = HTMLInputElement.prototype.click;
-    // the editor clicks fields that are in no document: nothing would hear of it
-    HTMLInputElement.prototype.click = function () { if (this.type === 'file') { pick(this); } else { click.call(this); } };
     document.addEventListener('click', function (ev) {
       var label = ev.target.closest ? ev.target.closest('label') : null;
       var input = ev.target.type === 'file' ? ev.target : label && label.control && label.control.type === 'file' ? label.control : null;
@@ -97,18 +103,17 @@
   var ds = document.getElementById('dt-ds');
   var last = '', isReporting = false, isLeaving = false;
   var described = null, handlers = {};
-  var options = null, lastOptions = '', isTelling = false;
 
   window.DtHost = {
-    version: 1, language: language, locale: locale, native: ['head', 'options'],
+    version: 1, language: language, locale: locale, native: ['head', 'options', 'side'],
     send: function (name, value) {
       if (name === 'head') { described = value; report(); }
-      else if (name === 'options') { options = value; tellOptions(); }
+      else if (name === 'options' || name === 'side') { describe(name, value); }
       else if (name === 'picture') { post('/app/picture?name=' + encodeURIComponent(value.name) + '&scale=' + (value.scale || 1) + '&mask=' + !!value.mask, value.blob, 'image/png'); }
     },
     on: function (name, handler) { handlers[name] = handler; },
     /** For the program: an order it runs as a press of a person (a colour from the screen needs one). */
-    order: function (data) { if (handlers.option) { handlers.option(data); } }
+    order: function (data, name) { if (handlers[name || 'option']) { handlers[name || 'option'](data); } }
   };
 
   function byId(id) { return document.getElementById(id); }
@@ -146,15 +151,22 @@
     post('/app/state', now, 'application/json').then(function () { isReporting = false; report(); }, function () { isReporting = false; last = ''; });
   }
 
-  /** The row of options, in the same way. While somebody drags a slider the last one is enough. */
-  function tellOptions() {
-    if (isTelling || !options) { return; }
-    var now = JSON.stringify(options);
-    options = null;
-    if (now === lastOptions) { return; }
-    lastOptions = now;
-    isTelling = true;
-    post('/app/options', now, 'application/json').then(function () { isTelling = false; tellOptions(); }, function () { isTelling = false; lastOptions = ''; });
+  /** The row of options and the column, in the same way. While somebody drags a slider the last one is enough; "the same as before" changes only the number of the one that waits. */
+  var lines = { options: {}, side: {} };
+  function describe(name, value) {
+    var line = lines[name];
+    line.next = value.same && line.next ? Object.assign(line.next, { n: value.n }) : value;
+    pass(name);
+  }
+  function pass(name) {
+    var line = lines[name], value = line.next;
+    if (line.isBusy || !value) { return; }
+    var now = JSON.stringify(value);
+    line.next = null;
+    if (now === line.last) { return; }
+    line.last = now;
+    line.isBusy = true;
+    post('/app/' + name, now, 'application/json').then(function () { line.isBusy = false; pass(name); }, function () { line.isBusy = false; line.last = ''; if (!value.same && !line.next) { line.next = value; } });
   }
 
   var watch = new MutationObserver(report);
@@ -200,7 +212,8 @@
   line.addEventListener('press', function (ev) { (handlers.press || press)(ev.data); });
   line.addEventListener('watch', function () { document.addEventListener('pointerdown', touched, { capture: true, once: true }); });
   line.addEventListener('rename', function (ev) { (handlers.rename || rename)(ev.data); });
-  ['option', 'picture'].forEach(function (name) { line.addEventListener(name, function (ev) { if (handlers[name]) { handlers[name](ev.data); } }); });
+  line.addEventListener('files', function (ev) { fetched(JSON.parse(ev.data)).then(function (files) { if (handlers.files) { handlers.files(files); } }); });
+  ['option', 'side', 'picture'].forEach(function (name) { line.addEventListener(name, function (ev) { if (handlers[name]) { handlers[name](ev.data); } }); });
   line.addEventListener('theme', function (ev) {
     if (ev.data) { document.documentElement.setAttribute('data-theme', ev.data); } else { document.documentElement.removeAttribute('data-theme'); }
   });

@@ -299,13 +299,13 @@ public sealed class OptionRowTests
     public Task A_form_fills_the_page_and_keeps_its_flyout_when_it_has_other_fields() => Run("de-text", stage =>
     {
         var row = stage.Row;
-        var answer = stage.Kept.Opened["Effekte"];
-        stage.PressControl("Effekte");
+        var answer = stage.Kept.Opened["Textfeld"];
+        stage.PressControl("Textfeld");
         stage.Say(answer);
         var form = row.Form!;
-        var shadow = answer.Form!.Fields!.OfType<MatField>().First(field => field.Kind == "switch");
-        form.Fill(shadow.Key, true);
-        Assert.Equal(("fill", answer.Form.Id, shadow.Key, true), (stage.Last.GetProperty("do").GetString(), stage.Last.GetProperty("form").GetString(), stage.Last.GetProperty("key").GetString(), stage.Last.GetProperty("value").GetBoolean()));
+        var first = answer.Form!.Fields!.OfType<MatField>().First(field => field.Kind == "toggle");
+        form.Fill(first.Key, true);
+        Assert.Equal(("fill", answer.Form.Id, first.Key, true), (stage.Last.GetProperty("do").GetString(), stage.Last.GetProperty("form").GetString(), stage.Last.GetProperty("key").GetString(), stage.Last.GetProperty("value").GetBoolean()));
         var more = new MatField("slider", "Weich", "Weich", 0, 10);
         stage.Say(answer with { Form = answer.Form with { Fields = [.. answer.Form.Fields!, more], Values = new Dictionary<string, JsonElement>(answer.Form.Values!) { ["Weich"] = JsonSerializer.SerializeToElement(4) } } });
         Assert.Same(form, row.Form);

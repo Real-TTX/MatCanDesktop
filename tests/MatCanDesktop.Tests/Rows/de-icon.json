@@ -1,6 +1,6 @@
 {
  "row": {
-  "n": 70,
+  "n": 63,
   "kind": "icon",
   "mode": false,
   "row": [
@@ -110,7 +110,7 @@
  },
  "opened": {
   "Iconfarbe": {
-   "n": 71,
+   "n": 64,
    "kind": "icon",
    "mode": false,
    "row": [
@@ -216,7 +216,7 @@
     }
    ],
    "form": {
-    "id": "p36",
+    "id": "p29",
     "key": "Iconfarbe",
     "title": "Iconfarbe",
     "width": 296,
@@ -285,7 +285,7 @@
    "menu": null
   },
   "Strichstärke": {
-   "n": 73,
+   "n": 66,
    "kind": "icon",
    "mode": false,
    "row": [
@@ -391,7 +391,7 @@
     }
    ],
    "form": {
-    "id": "p37",
+    "id": "p30",
     "key": "Strichstärke",
     "title": "Strichstärke",
     "width": 260,
@@ -417,298 +417,8 @@
    },
    "menu": null
   },
-  "Position": {
-   "n": 75,
-   "kind": "icon",
-   "mode": false,
-   "row": [
-    {
-     "key": "Icon ersetzen",
-     "kind": "button",
-     "label": "Icon ersetzen",
-     "title": "Ein anderes Icon wählen",
-     "icon": "replace",
-     "word": "Ersetzen",
-     "text": "Ersetzen",
-     "opens": false,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Iconfarbe",
-     "kind": "colour",
-     "label": "Iconfarbe",
-     "title": "Iconfarbe",
-     "icon": "paintbrush",
-     "word": "Farbe",
-     "text": "Farbe",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false,
-     "value": "#000000",
-     "glyph": null
-    },
-    {
-     "key": "Strichstärke",
-     "kind": "button",
-     "label": "Strichstärke",
-     "title": "Strichstärke",
-     "icon": "minus",
-     "word": "Strichstärke",
-     "text": "Strichstärke",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    null,
-    {
-     "key": "Position",
-     "kind": "button",
-     "label": "Position",
-     "title": "Position, Ausrichtung und Ebenen",
-     "icon": "move",
-     "word": "Position",
-     "text": "Position",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    }
-   ],
-   "leave": [
-    "Strichstärke",
-    "Position",
-    "Icon ersetzen"
-   ],
-   "rest": [
-    {
-     "key": "Spiegeln",
-     "kind": "button",
-     "label": "Spiegeln",
-     "title": "Spiegeln",
-     "icon": "arrow-left-right",
-     "word": "Spiegeln",
-     "text": "Spiegeln",
-     "opens": true,
-     "chevron": true,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Transparenz",
-     "kind": "button",
-     "label": "Transparenz",
-     "title": "Transparenz",
-     "icon": "blend",
-     "word": "Transparenz",
-     "text": "Transparenz",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    }
-   ],
-   "form": {
-    "id": "p38",
-    "key": "Position",
-    "title": "Position",
-    "width": 320,
-    "fields": [
-     {
-      "kind": "heading",
-      "key": "Anordnen",
-      "label": "Anordnen",
-      "title": "Anordnen"
-     },
-     {
-      "kind": "buttons",
-      "key": "Nach vorne",
-      "label": "",
-      "title": "Nach vorne",
-      "columns": 2,
-      "options": [
-       {
-        "value": "0",
-        "text": "Nach vorne",
-        "icon": "arrow-up",
-        "detail": null
-       },
-       {
-        "value": "1",
-        "text": "Ganz nach vorne",
-        "icon": "bring-to-front",
-        "detail": null
-       },
-       {
-        "value": "2",
-        "text": "Nach hinten",
-        "icon": "arrow-down",
-        "detail": null
-       },
-       {
-        "value": "3",
-        "text": "Ganz nach hinten",
-        "icon": "send-to-back",
-        "detail": null
-       }
-      ]
-     },
-     {
-      "kind": "heading",
-      "key": "Ausrichten",
-      "label": "Ausrichten",
-      "title": "Ausrichten"
-     },
-     {
-      "kind": "buttons",
-      "key": "Ausrichten 2",
-      "label": "",
-      "title": "Ausrichten",
-      "columns": 0,
-      "options": [
-       {
-        "value": "0",
-        "text": "Links ausrichten",
-        "icon": "align-start-vertical",
-        "detail": "Links ausrichten"
-       },
-       {
-        "value": "1",
-        "text": "Horizontal zentrieren",
-        "icon": "align-center-vertical",
-        "detail": "Horizontal zentrieren"
-       },
-       {
-        "value": "2",
-        "text": "Rechts ausrichten",
-        "icon": "align-end-vertical",
-        "detail": "Rechts ausrichten"
-       },
-       {
-        "value": "3",
-        "text": "Oben ausrichten",
-        "icon": "align-start-horizontal",
-        "detail": "Oben ausrichten"
-       },
-       {
-        "value": "4",
-        "text": "Vertikal zentrieren",
-        "icon": "align-center-horizontal",
-        "detail": "Vertikal zentrieren"
-       },
-       {
-        "value": "5",
-        "text": "Unten ausrichten",
-        "icon": "align-end-horizontal",
-        "detail": "Unten ausrichten"
-       }
-      ]
-     },
-     {
-      "kind": "heading",
-      "key": "Größe und Position",
-      "label": "Größe und Position",
-      "title": "Größe und Position"
-     },
-     {
-      "kind": "number",
-      "key": "Breite",
-      "label": "Breite",
-      "title": "Breite",
-      "pair": true,
-      "min": 0,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "mm",
-      "max": 100000
-     },
-     {
-      "kind": "number",
-      "key": "Höhe",
-      "label": "Höhe",
-      "title": "Höhe",
-      "pair": true,
-      "min": 0,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "mm",
-      "max": 100000
-     },
-     {
-      "kind": "number",
-      "key": "X",
-      "label": "X",
-      "title": "X",
-      "pair": true,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "mm",
-      "min": -100000,
-      "max": 100000
-     },
-     {
-      "kind": "number",
-      "key": "Y",
-      "label": "Y",
-      "title": "Y",
-      "pair": true,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "mm",
-      "min": -100000,
-      "max": 100000
-     },
-     {
-      "kind": "number",
-      "key": "Drehung",
-      "label": "Drehung",
-      "title": "Drehung",
-      "pair": true,
-      "step": 1,
-      "digits": 1,
-      "unit": "°",
-      "min": -100000,
-      "max": 100000
-     },
-     {
-      "kind": "toggle",
-      "key": "Proportionen beibehalten",
-      "label": "Proportionen beibehalten",
-      "title": "Proportionen beibehalten"
-     }
-    ],
-    "values": {
-     "Nach vorne": null,
-     "Ausrichten 2": null,
-     "Breite": 42,
-     "Höhe": 42,
-     "X": 84,
-     "Y": 127.5,
-     "Drehung": 0,
-     "Proportionen beibehalten": false
-    },
-    "hidden": [],
-    "off": []
-   },
-   "menu": null
-  },
   "Spiegeln": {
-   "n": 77,
+   "n": 69,
    "kind": "icon",
    "mode": false,
    "row": [
@@ -815,7 +525,7 @@
    ],
    "form": null,
    "menu": {
-    "id": "m39",
+    "id": "m31",
     "key": "Spiegeln",
     "items": [
      {
@@ -842,7 +552,7 @@
    }
   },
   "Transparenz": {
-   "n": 79,
+   "n": 71,
    "kind": "icon",
    "mode": false,
    "row": [
@@ -948,7 +658,7 @@
     }
    ],
    "form": {
-    "id": "p40",
+    "id": "p32",
     "key": "Transparenz",
     "title": "Transparenz",
     "width": 260,

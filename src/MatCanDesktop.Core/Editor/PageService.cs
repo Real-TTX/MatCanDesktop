@@ -122,12 +122,29 @@ public abstract class PageService : IAsyncDisposable
         return true;
     }
 
+    /// <summary>The same for the column at the left.</summary>
+    public bool Order(SideOrder order)
+    {
+        if (!_hasPage) return false;
+        Tell("side", Write(order));
+        return true;
+    }
+
     /// <summary>An order that counts as a press of a person in the page, as a script for the browser: a colour from the screen is only given to one.</summary>
     public static string AsPress(OptionOrder order) => $"window.DtHost.order({JsonSerializer.Serialize(Write(order))})";
 
-    private static string Write(OptionOrder order) => JsonSerializer.Serialize(order, Orders);
+    /// <summary>The same for the column at the left.</summary>
+    public static string AsPress(SideOrder order) => $"window.DtHost.order({JsonSerializer.Serialize(Write(order))}, 'side')";
 
-    /// <summary>The row needs a picture it cannot make: the letters of a font, an effect. <see cref="IEditorHost.Picture"/> follows, or nothing.</summary>
+    private static string Write<T>(T order) => JsonSerializer.Serialize(order, Orders);
+
+    /// <summary>Files were dropped on the column: the page takes them up as if they had been dropped on its own.</summary>
+    public void Drop(IReadOnlyList<PickedFile> files)
+    {
+        if (_hasPage && files.Count > 0) Tell("files", JsonSerializer.Serialize(Keep(files), Json));
+    }
+
+    /// <summary>The row or the column needs a picture it cannot make: the letters of a font, an effect. <see cref="IEditorHost.Picture"/> follows, or nothing.</summary>
     public void AskForPicture(string name) => Tell("picture", name.ReplaceLineEndings(" "));
 
     /// <summary>Something of the window is open over the page: a press in the page closes it (<see cref="IEditorHost.Touch"/>). The window does not see what is pressed in there.</summary>
@@ -291,6 +308,11 @@ public abstract class PageService : IAsyncDisposable
             Host.Describe(await BodyAsync<EditorOptions>(http));
             return Results.NoContent();
         });
+        app.MapPost("/app/side", async (HttpContext http) =>
+        {
+            Host.Describe(await BodyAsync<EditorSide>(http));
+            return Results.NoContent();
+        });
         app.MapPost("/app/picture", async (string name, double scale, bool mask, HttpContext http) =>
         {
             Host.Picture(name, await BytesAsync(http), scale, mask);
@@ -331,17 +353,24 @@ public abstract class PageService : IAsyncDisposable
         app.MapPost("/app/pick", async (HttpContext http) =>
         {
             var body = await BodyAsync<PickBody>(http);
-            _picked.Clear();
-            var answer = new List<object>();
-            foreach (var file in await Host.PickAsync(body.Accept ?? "", body.Multiple))
-            {
-                var id = Guid.NewGuid().ToString("N");
-                _picked[id] = file;
-                answer.Add(new { id, name = file.Name, type = ContentTypes.TryGetContentType(file.Name, out var type) ? type : "" });
-            }
-            return Answer(answer);
+            return Answer(Keep(await Host.PickAsync(body.Accept ?? "", body.Multiple)));
         });
         app.MapGet("/app/picked/{id}", (string id) => _picked.TryRemove(id, out var file) ? Results.Bytes(file.Content) : Results.NotFound());
+    }
+
+    /// <summary>Holds the files until the page has fetched them, each once.</summary>
+    /// <returns>What the page has to know of them.</returns>
+    private List<object> Keep(IReadOnlyList<PickedFile> files)
+    {
+        _picked.Clear();
+        var kept = new List<object>();
+        foreach (var file in files)
+        {
+            var id = Guid.NewGuid().ToString("N");
+            _picked[id] = file;
+            kept.Add(new { id, name = file.Name, type = ContentTypes.TryGetContentType(file.Name, out var type) ? type : "" });
+        }
+        return kept;
     }
 
     private static IResult Own(HttpContext http, string name, string type, Func<string, string>? fill = null)

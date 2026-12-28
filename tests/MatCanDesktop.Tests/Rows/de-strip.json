@@ -1,6 +1,6 @@
 {
  "row": {
-  "n": 60,
+  "n": 54,
   "kind": "strip",
   "mode": false,
   "row": [
@@ -150,7 +150,7 @@
  },
  "opened": {
   "Abstand und Ausrichtung": {
-   "n": 61,
+   "n": 55,
    "kind": "strip",
    "mode": false,
    "row": [
@@ -296,7 +296,7 @@
     }
    ],
    "form": {
-    "id": "p31",
+    "id": "p25",
     "key": "Abstand und Ausrichtung",
     "title": "Abstand und Ausrichtung",
     "width": 280,
@@ -352,7 +352,7 @@
    "menu": null
   },
   "Form": {
-   "n": 63,
+   "n": 57,
    "kind": "strip",
    "mode": false,
    "row": [
@@ -498,7 +498,7 @@
     }
    ],
    "form": {
-    "id": "p32",
+    "id": "p26",
     "key": "Form",
     "title": "Form",
     "width": 300,
@@ -557,7 +557,7 @@
    "menu": null
   },
   "Rand": {
-   "n": 65,
+   "n": 59,
    "kind": "strip",
    "mode": false,
    "row": [
@@ -703,7 +703,7 @@
     }
    ],
    "form": {
-    "id": "p33",
+    "id": "p27",
     "key": "Rand",
     "title": "Rand",
     "width": 300,
@@ -784,338 +784,8 @@
    },
    "menu": null
   },
-  "Position": {
-   "n": 67,
-   "kind": "strip",
-   "mode": false,
-   "row": [
-    {
-     "key": "Plätze der Bildleiste",
-     "kind": "slots",
-     "label": "Plätze der Bildleiste",
-     "title": "Plätze der Bildleiste",
-     "icon": "ellipsis",
-     "word": "",
-     "text": null,
-     "opens": false,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false,
-     "slots": [
-      {
-       "title": "Platz 1: icon-angebot – Bild wählen",
-       "more": "Platz 1: mehr",
-       "icon": null,
-       "picture": "asset:icon-angebot",
-       "off": false
-      },
-      {
-       "title": "Platz 2: deko-baender-rosette-bordeaux – Bild wählen",
-       "more": "Platz 2: mehr",
-       "icon": null,
-       "picture": "asset:deko-baender-rosette-bordeaux",
-       "off": false
-      },
-      {
-       "title": "Platz 3: leer – Bild wählen",
-       "more": "Platz 3: mehr",
-       "icon": "plus",
-       "picture": null,
-       "off": false
-      }
-     ]
-    },
-    {
-     "key": "Platz hinzufügen",
-     "kind": "button",
-     "label": "Platz hinzufügen",
-     "title": "Platz hinzufügen",
-     "icon": "plus",
-     "word": "Neuer Platz",
-     "text": null,
-     "opens": false,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    null,
-    {
-     "key": "Abstand und Ausrichtung",
-     "kind": "button",
-     "label": "Abstand und Ausrichtung",
-     "title": "Abstand und Ausrichtung",
-     "icon": "move-horizontal",
-     "word": "Abstand",
-     "text": "Abstand",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Form",
-     "kind": "button",
-     "label": "Form",
-     "title": "Form des Bildes",
-     "icon": "frame",
-     "word": "Form",
-     "text": "Form",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Rand",
-     "kind": "colour",
-     "label": "Rand",
-     "title": "Rand",
-     "icon": "square-dashed",
-     "word": "Rand",
-     "text": "Rand",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false,
-     "value": null,
-     "glyph": null
-    },
-    {
-     "key": "Position",
-     "kind": "button",
-     "label": "Position",
-     "title": "Position, Ausrichtung und Ebenen",
-     "icon": "move",
-     "word": "Position",
-     "text": "Position",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    }
-   ],
-   "leave": [
-    "Rand",
-    "Form",
-    "Abstand und Ausrichtung",
-    "Position",
-    "Platz hinzufügen"
-   ],
-   "rest": [
-    {
-     "key": "Transparenz",
-     "kind": "button",
-     "label": "Transparenz",
-     "title": "Transparenz",
-     "icon": "blend",
-     "word": "Transparenz",
-     "text": "Transparenz",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    }
-   ],
-   "form": {
-    "id": "p34",
-    "key": "Position",
-    "title": "Position",
-    "width": 320,
-    "fields": [
-     {
-      "kind": "heading",
-      "key": "Anordnen",
-      "label": "Anordnen",
-      "title": "Anordnen"
-     },
-     {
-      "kind": "buttons",
-      "key": "Nach vorne",
-      "label": "",
-      "title": "Nach vorne",
-      "columns": 2,
-      "options": [
-       {
-        "value": "0",
-        "text": "Nach vorne",
-        "icon": "arrow-up",
-        "detail": null
-       },
-       {
-        "value": "1",
-        "text": "Ganz nach vorne",
-        "icon": "bring-to-front",
-        "detail": null
-       },
-       {
-        "value": "2",
-        "text": "Nach hinten",
-        "icon": "arrow-down",
-        "detail": null
-       },
-       {
-        "value": "3",
-        "text": "Ganz nach hinten",
-        "icon": "send-to-back",
-        "detail": null
-       }
-      ]
-     },
-     {
-      "kind": "heading",
-      "key": "Ausrichten",
-      "label": "Ausrichten",
-      "title": "Ausrichten"
-     },
-     {
-      "kind": "buttons",
-      "key": "Ausrichten 2",
-      "label": "",
-      "title": "Ausrichten",
-      "columns": 0,
-      "options": [
-       {
-        "value": "0",
-        "text": "Links ausrichten",
-        "icon": "align-start-vertical",
-        "detail": "Links ausrichten"
-       },
-       {
-        "value": "1",
-        "text": "Horizontal zentrieren",
-        "icon": "align-center-vertical",
-        "detail": "Horizontal zentrieren"
-       },
-       {
-        "value": "2",
-        "text": "Rechts ausrichten",
-        "icon": "align-end-vertical",
-        "detail": "Rechts ausrichten"
-       },
-       {
-        "value": "3",
-        "text": "Oben ausrichten",
-        "icon": "align-start-horizontal",
-        "detail": "Oben ausrichten"
-       },
-       {
-        "value": "4",
-        "text": "Vertikal zentrieren",
-        "icon": "align-center-horizontal",
-        "detail": "Vertikal zentrieren"
-       },
-       {
-        "value": "5",
-        "text": "Unten ausrichten",
-        "icon": "align-end-horizontal",
-        "detail": "Unten ausrichten"
-       }
-      ]
-     },
-     {
-      "kind": "heading",
-      "key": "Größe und Position",
-      "label": "Größe und Position",
-      "title": "Größe und Position"
-     },
-     {
-      "kind": "number",
-      "key": "Breite",
-      "label": "Breite",
-      "title": "Breite",
-      "pair": true,
-      "min": 0,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "mm",
-      "max": 100000
-     },
-     {
-      "kind": "number",
-      "key": "Höhe",
-      "label": "Höhe",
-      "title": "Höhe",
-      "pair": true,
-      "min": 0,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "mm",
-      "max": 100000
-     },
-     {
-      "kind": "number",
-      "key": "X",
-      "label": "X",
-      "title": "X",
-      "pair": true,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "mm",
-      "min": -100000,
-      "max": 100000
-     },
-     {
-      "kind": "number",
-      "key": "Y",
-      "label": "Y",
-      "title": "Y",
-      "pair": true,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "mm",
-      "min": -100000,
-      "max": 100000
-     },
-     {
-      "kind": "number",
-      "key": "Drehung",
-      "label": "Drehung",
-      "title": "Drehung",
-      "pair": true,
-      "step": 1,
-      "digits": 1,
-      "unit": "°",
-      "min": -100000,
-      "max": 100000
-     },
-     {
-      "kind": "toggle",
-      "key": "Proportionen beibehalten",
-      "label": "Proportionen beibehalten",
-      "title": "Proportionen beibehalten"
-     }
-    ],
-    "values": {
-     "Nach vorne": null,
-     "Ausrichten 2": null,
-     "Breite": 126,
-     "Höhe": 31.5,
-     "X": 42,
-     "Y": 132.75,
-     "Drehung": 0,
-     "Proportionen beibehalten": false
-    },
-    "hidden": [],
-    "off": []
-   },
-   "menu": null
-  },
   "Transparenz": {
-   "n": 69,
+   "n": 62,
    "kind": "strip",
    "mode": false,
    "row": [
@@ -1261,7 +931,7 @@
     }
    ],
    "form": {
-    "id": "p35",
+    "id": "p28",
     "key": "Transparenz",
     "title": "Transparenz",
     "width": 260,

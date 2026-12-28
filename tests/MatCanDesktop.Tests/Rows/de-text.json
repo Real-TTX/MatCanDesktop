@@ -1546,8 +1546,8 @@
    },
    "menu": null
   },
-  "Effekte": {
-   "n": 11,
+  "Liste": {
+   "n": 13,
    "kind": "text",
    "mode": false,
    "row": [
@@ -1841,119 +1841,46 @@
      "main": false
     }
    ],
-   "form": {
-    "id": "p6",
-    "key": "Effekte",
-    "title": "Effekte",
-    "width": 320,
-    "fields": [
+   "form": null,
+   "menu": {
+    "id": "m6",
+    "key": "Liste",
+    "items": [
      {
-      "kind": "heading",
-      "key": "Voreinstellungen",
-      "label": "Voreinstellungen",
-      "title": "Voreinstellungen"
+      "label": "Keine Liste",
+      "header": false,
+      "icon": "minus",
+      "checked": true,
+      "disabled": false,
+      "reason": null,
+      "danger": false,
+      "items": null
      },
      {
-      "kind": "tiles",
-      "key": "Voreinstellungen 2",
-      "label": "",
-      "title": "Voreinstellungen",
-      "columns": 3,
-      "options": [
-       {
-        "value": "none",
-        "text": "Keine",
-        "picture": "effect:none|400|Open Sans"
-       },
-       {
-        "value": "shadow",
-        "text": "Schatten",
-        "picture": "effect:shadow|400|Open Sans"
-       },
-       {
-        "value": "lift",
-        "text": "Anheben",
-        "picture": "effect:lift|400|Open Sans"
-       },
-       {
-        "value": "outline",
-        "text": "Kontur",
-        "picture": "effect:outline|400|Open Sans"
-       },
-       {
-        "value": "hollow",
-        "text": "Hohl",
-        "picture": "effect:hollow|400|Open Sans"
-       },
-       {
-        "value": "background",
-        "text": "Hintergrund",
-        "picture": "effect:background|400|Open Sans"
-       },
-       {
-        "value": "curved",
-        "text": "Gebogen",
-        "picture": "effect:curved|400|Open Sans"
-       }
-      ]
+      "label": "Aufzählung",
+      "header": false,
+      "icon": "list",
+      "checked": false,
+      "disabled": false,
+      "reason": null,
+      "danger": false,
+      "items": null
      },
      {
-      "kind": "switch",
-      "key": "Schatten",
-      "label": "Schatten",
-      "title": "Schatten"
-     },
-     {
-      "kind": "switch",
-      "key": "Kontur",
-      "label": "Kontur",
-      "title": "Kontur"
-     },
-     {
-      "kind": "switch",
-      "key": "Hintergrund",
-      "label": "Hintergrund",
-      "title": "Hintergrund"
-     },
-     {
-      "kind": "heading",
-      "key": "Krümmung",
-      "label": "Krümmung",
-      "title": "Krümmung"
-     },
-     {
-      "kind": "slider",
-      "key": "Krümmung 2",
-      "label": "",
-      "title": "Krümmung",
-      "min": -100,
-      "max": 100,
-      "step": 1,
-      "digits": 0,
-      "unit": "",
-      "exact": true
-     },
-     {
-      "kind": "hint",
-      "key": "Ein Text auf einem Bogen steht in einer Zeile. 0 ist gerade, 100 ein ganzer Kreis.",
-      "label": "Ein Text auf einem Bogen steht in einer Zeile. 0 ist gerade, 100 ein ganzer Kreis.",
-      "title": "Ein Text auf einem Bogen steht in einer Zeile. 0 ist gerade, 100 ein ganzer Kreis."
+      "label": "Nummerierung",
+      "header": false,
+      "icon": "list-ordered",
+      "checked": false,
+      "disabled": false,
+      "reason": null,
+      "danger": false,
+      "items": null
      }
-    ],
-    "values": {
-     "Voreinstellungen 2": "none",
-     "Schatten": false,
-     "Kontur": false,
-     "Hintergrund": false,
-     "Krümmung 2": 0
-    },
-    "hidden": [],
-    "off": []
-   },
-   "menu": null
+    ]
+   }
   },
-  "Position": {
-   "n": 13,
+  "Textfeld": {
+   "n": 15,
    "kind": "text",
    "mode": false,
    "row": [
@@ -2249,190 +2176,88 @@
    ],
    "form": {
     "id": "p7",
-    "key": "Position",
-    "title": "Position",
-    "width": 320,
+    "key": "Textfeld",
+    "title": "Textfeld",
+    "width": 300,
     "fields": [
      {
-      "kind": "heading",
-      "key": "Anordnen",
-      "label": "Anordnen",
-      "title": "Anordnen"
-     },
-     {
-      "kind": "buttons",
-      "key": "Nach vorne",
-      "label": "",
-      "title": "Nach vorne",
-      "columns": 2,
+      "kind": "choice",
+      "key": "Senkrechte Ausrichtung",
+      "label": "Senkrecht im Textfeld",
+      "title": "Senkrechte Ausrichtung",
       "options": [
        {
-        "value": "0",
-        "text": "Nach vorne",
-        "icon": "arrow-up",
-        "detail": null
+        "value": "top",
+        "text": "Oben",
+        "icon": "align-start-horizontal"
        },
        {
-        "value": "1",
-        "text": "Ganz nach vorne",
-        "icon": "bring-to-front",
-        "detail": null
+        "value": "middle",
+        "text": "Mitte",
+        "icon": "align-center-horizontal"
        },
        {
-        "value": "2",
-        "text": "Nach hinten",
-        "icon": "arrow-down",
-        "detail": null
-       },
-       {
-        "value": "3",
-        "text": "Ganz nach hinten",
-        "icon": "send-to-back",
-        "detail": null
+        "value": "bottom",
+        "text": "Unten",
+        "icon": "align-end-horizontal"
        }
       ]
-     },
-     {
-      "kind": "heading",
-      "key": "Ausrichten",
-      "label": "Ausrichten",
-      "title": "Ausrichten"
-     },
-     {
-      "kind": "buttons",
-      "key": "Ausrichten 2",
-      "label": "",
-      "title": "Ausrichten",
-      "columns": 0,
-      "options": [
-       {
-        "value": "0",
-        "text": "Links ausrichten",
-        "icon": "align-start-vertical",
-        "detail": "Links ausrichten"
-       },
-       {
-        "value": "1",
-        "text": "Horizontal zentrieren",
-        "icon": "align-center-vertical",
-        "detail": "Horizontal zentrieren"
-       },
-       {
-        "value": "2",
-        "text": "Rechts ausrichten",
-        "icon": "align-end-vertical",
-        "detail": "Rechts ausrichten"
-       },
-       {
-        "value": "3",
-        "text": "Oben ausrichten",
-        "icon": "align-start-horizontal",
-        "detail": "Oben ausrichten"
-       },
-       {
-        "value": "4",
-        "text": "Vertikal zentrieren",
-        "icon": "align-center-horizontal",
-        "detail": "Vertikal zentrieren"
-       },
-       {
-        "value": "5",
-        "text": "Unten ausrichten",
-        "icon": "align-end-horizontal",
-        "detail": "Unten ausrichten"
-       }
-      ]
-     },
-     {
-      "kind": "heading",
-      "key": "Größe und Position",
-      "label": "Größe und Position",
-      "title": "Größe und Position"
-     },
-     {
-      "kind": "number",
-      "key": "Breite",
-      "label": "Breite",
-      "title": "Breite",
-      "pair": true,
-      "min": 0,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "mm",
-      "max": 100000
-     },
-     {
-      "kind": "number",
-      "key": "Höhe",
-      "label": "Höhe",
-      "title": "Höhe",
-      "pair": true,
-      "min": 0,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "mm",
-      "max": 100000
-     },
-     {
-      "kind": "number",
-      "key": "X",
-      "label": "X",
-      "title": "X",
-      "pair": true,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "mm",
-      "min": -100000,
-      "max": 100000
-     },
-     {
-      "kind": "number",
-      "key": "Y",
-      "label": "Y",
-      "title": "Y",
-      "pair": true,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "mm",
-      "min": -100000,
-      "max": 100000
-     },
-     {
-      "kind": "number",
-      "key": "Drehung",
-      "label": "Drehung",
-      "title": "Drehung",
-      "pair": true,
-      "step": 1,
-      "digits": 1,
-      "unit": "°",
-      "min": -100000,
-      "max": 100000
      },
      {
       "kind": "toggle",
-      "key": "Proportionen beibehalten",
-      "label": "Proportionen beibehalten",
-      "title": "Proportionen beibehalten"
+      "key": "Zeilenumbruch",
+      "label": "Zeilenumbruch",
+      "title": "Zeilenumbruch"
+     },
+     {
+      "kind": "list",
+      "key": "Passend machen",
+      "label": "Passend machen",
+      "title": "Passend machen",
+      "options": [
+       {
+        "value": "none",
+        "text": "Nicht verkleinern"
+       },
+       {
+        "value": "shrink",
+        "text": "Verkleinern, bis es passt"
+       }
+      ]
+     },
+     {
+      "kind": "number",
+      "key": "Kleinste Größe",
+      "label": "Kleinste Größe",
+      "title": "Kleinste Größe",
+      "min": 0.5,
+      "max": 1000,
+      "step": 0.5,
+      "digits": 2,
+      "unit": "pt"
+     },
+     {
+      "kind": "hint",
+      "key": "Verkleinern hält lange Namen einer Datenliste im Feld.",
+      "label": "Verkleinern hält lange Namen einer Datenliste im Feld.",
+      "title": "Verkleinern hält lange Namen einer Datenliste im Feld."
      }
     ],
     "values": {
-     "Nach vorne": null,
-     "Ausrichten 2": null,
-     "Breite": 115.5,
-     "Höhe": 13.23,
-     "X": 47.25,
-     "Y": 141.89,
-     "Drehung": 0,
-     "Proportionen beibehalten": false
+     "Senkrechte Ausrichtung": "top",
+     "Zeilenumbruch": true,
+     "Passend machen": "none",
+     "Kleinste Größe": 4
     },
-    "hidden": [],
+    "hidden": [
+     "Kleinste Größe"
+    ],
     "off": []
    },
    "menu": null
   },
-  "Liste": {
-   "n": 15,
+  "Feld einfügen": {
+   "n": 17,
    "kind": "text",
    "mode": false,
    "row": [
@@ -2729,32 +2554,12 @@
    "form": null,
    "menu": {
     "id": "m8",
-    "key": "Liste",
+    "key": "Feld einfügen",
     "items": [
      {
-      "label": "Keine Liste",
+      "label": "Neues Feld …",
       "header": false,
-      "icon": "minus",
-      "checked": true,
-      "disabled": false,
-      "reason": null,
-      "danger": false,
-      "items": null
-     },
-     {
-      "label": "Aufzählung",
-      "header": false,
-      "icon": "list",
-      "checked": false,
-      "disabled": false,
-      "reason": null,
-      "danger": false,
-      "items": null
-     },
-     {
-      "label": "Nummerierung",
-      "header": false,
-      "icon": "list-ordered",
+      "icon": "plus",
       "checked": false,
       "disabled": false,
       "reason": null,
@@ -2764,8 +2569,8 @@
     ]
    }
   },
-  "Textfeld": {
-   "n": 17,
+  "Transparenz": {
+   "n": 19,
    "kind": "text",
    "mode": false,
    "row": [
@@ -3061,696 +2866,6 @@
    ],
    "form": {
     "id": "p9",
-    "key": "Textfeld",
-    "title": "Textfeld",
-    "width": 300,
-    "fields": [
-     {
-      "kind": "choice",
-      "key": "Senkrechte Ausrichtung",
-      "label": "Senkrecht im Textfeld",
-      "title": "Senkrechte Ausrichtung",
-      "options": [
-       {
-        "value": "top",
-        "text": "Oben",
-        "icon": "align-start-horizontal"
-       },
-       {
-        "value": "middle",
-        "text": "Mitte",
-        "icon": "align-center-horizontal"
-       },
-       {
-        "value": "bottom",
-        "text": "Unten",
-        "icon": "align-end-horizontal"
-       }
-      ]
-     },
-     {
-      "kind": "toggle",
-      "key": "Zeilenumbruch",
-      "label": "Zeilenumbruch",
-      "title": "Zeilenumbruch"
-     },
-     {
-      "kind": "list",
-      "key": "Passend machen",
-      "label": "Passend machen",
-      "title": "Passend machen",
-      "options": [
-       {
-        "value": "none",
-        "text": "Nicht verkleinern"
-       },
-       {
-        "value": "shrink",
-        "text": "Verkleinern, bis es passt"
-       }
-      ]
-     },
-     {
-      "kind": "number",
-      "key": "Kleinste Größe",
-      "label": "Kleinste Größe",
-      "title": "Kleinste Größe",
-      "min": 0.5,
-      "max": 1000,
-      "step": 0.5,
-      "digits": 2,
-      "unit": "pt"
-     },
-     {
-      "kind": "hint",
-      "key": "Verkleinern hält lange Namen einer Datenliste im Feld.",
-      "label": "Verkleinern hält lange Namen einer Datenliste im Feld.",
-      "title": "Verkleinern hält lange Namen einer Datenliste im Feld."
-     }
-    ],
-    "values": {
-     "Senkrechte Ausrichtung": "top",
-     "Zeilenumbruch": true,
-     "Passend machen": "none",
-     "Kleinste Größe": 4
-    },
-    "hidden": [
-     "Kleinste Größe"
-    ],
-    "off": []
-   },
-   "menu": null
-  },
-  "Feld einfügen": {
-   "n": 19,
-   "kind": "text",
-   "mode": false,
-   "row": [
-    {
-     "key": "Schrift",
-     "kind": "font",
-     "label": "Schrift",
-     "title": "Schrift wählen",
-     "icon": null,
-     "word": "Schrift",
-     "text": null,
-     "opens": true,
-     "chevron": true,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false,
-     "value": "Open Sans",
-     "picture": "font:Open Sans"
-    },
-    {
-     "key": "Schriftgröße",
-     "kind": "size",
-     "label": "Schriftgröße",
-     "title": "Schriftgröße",
-     "icon": "minus",
-     "word": "Größe",
-     "text": null,
-     "opens": false,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false,
-     "value": 25,
-     "min": 1,
-     "max": 1000,
-     "step": 1,
-     "digits": 1,
-     "unit": "",
-     "options": [
-      6,
-      8,
-      9,
-      10,
-      11,
-      12,
-      14,
-      16,
-      18,
-      20,
-      24,
-      28,
-      32,
-      36,
-      40,
-      48,
-      56,
-      64,
-      72,
-      96,
-      120,
-      144,
-      200
-     ],
-     "mixed": false,
-     "less": "Schrift verkleinern",
-     "more": "Schrift vergrößern"
-    },
-    {
-     "key": "Textfarbe",
-     "kind": "colour",
-     "label": "Textfarbe",
-     "title": "Textfarbe",
-     "icon": null,
-     "word": "Farbe",
-     "text": null,
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false,
-     "value": "#000000",
-     "glyph": "A"
-    },
-    {
-     "key": "Fett",
-     "kind": "button",
-     "label": "Fett",
-     "title": "Fett (Strg+B)",
-     "icon": "bold",
-     "word": "Fett",
-     "text": null,
-     "opens": false,
-     "chevron": false,
-     "on": "false",
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Kursiv",
-     "kind": "button",
-     "label": "Kursiv",
-     "title": "Kursiv (Strg+I)",
-     "icon": "italic",
-     "word": "Kursiv",
-     "text": null,
-     "opens": false,
-     "chevron": false,
-     "on": "false",
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Ausrichtung",
-     "kind": "button",
-     "label": "Ausrichtung",
-     "title": "Linksbündig (klicken zum Wechseln)",
-     "icon": "text-align-start",
-     "word": "Ausrichtung",
-     "text": null,
-     "opens": false,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    null,
-    {
-     "key": "Abstand",
-     "kind": "button",
-     "label": "Abstand",
-     "title": "Zeilenhöhe und Zeichenabstand",
-     "icon": "text-wrap",
-     "word": "Abstand",
-     "text": "Abstand",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Effekte",
-     "kind": "button",
-     "label": "Effekte",
-     "title": "Schatten, Kontur, Hintergrund, Krümmung",
-     "icon": "wand-sparkles",
-     "word": "Effekte",
-     "text": "Effekte",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Position",
-     "kind": "button",
-     "label": "Position",
-     "title": "Position, Ausrichtung und Ebenen",
-     "icon": "move",
-     "word": "Position",
-     "text": "Position",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    }
-   ],
-   "leave": [
-    "Abstand",
-    "Effekte",
-    "Position",
-    "Ausrichtung",
-    "Kursiv",
-    "Fett"
-   ],
-   "rest": [
-    {
-     "key": "Unterstrichen",
-     "kind": "button",
-     "label": "Unterstrichen",
-     "title": "Unterstrichen (Strg+U)",
-     "icon": "underline",
-     "word": "Unterstrichen",
-     "text": null,
-     "opens": false,
-     "chevron": false,
-     "on": "false",
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Durchgestrichen",
-     "kind": "button",
-     "label": "Durchgestrichen",
-     "title": "Durchgestrichen",
-     "icon": "strikethrough",
-     "word": "Durchgestrichen",
-     "text": null,
-     "opens": false,
-     "chevron": false,
-     "on": "false",
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Großbuchstaben",
-     "kind": "button",
-     "label": "Großbuchstaben",
-     "title": "Großbuchstaben (aA)",
-     "icon": "case-upper",
-     "word": "Großbuchstaben",
-     "text": null,
-     "opens": false,
-     "chevron": false,
-     "on": "false",
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Liste",
-     "kind": "button",
-     "label": "Liste",
-     "title": "Liste: Aufzählung oder Nummerierung",
-     "icon": "list",
-     "word": "Liste",
-     "text": null,
-     "opens": true,
-     "chevron": true,
-     "on": "false",
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Textfeld",
-     "kind": "button",
-     "label": "Textfeld",
-     "title": "Senkrechte Ausrichtung, Umbruch, Passend machen",
-     "icon": "text-cursor-input",
-     "word": "Textfeld",
-     "text": "Textfeld",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Feld einfügen",
-     "kind": "button",
-     "label": "Feld einfügen",
-     "title": "Einen Wert aus den Daten in den Text setzen (Zusatz)",
-     "icon": "braces",
-     "word": "Feld einfügen",
-     "text": null,
-     "opens": true,
-     "chevron": true,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Transparenz",
-     "kind": "button",
-     "label": "Transparenz",
-     "title": "Transparenz",
-     "icon": "blend",
-     "word": "Transparenz",
-     "text": "Transparenz",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    }
-   ],
-   "form": null,
-   "menu": {
-    "id": "m10",
-    "key": "Feld einfügen",
-    "items": [
-     {
-      "label": "Neues Feld …",
-      "header": false,
-      "icon": "plus",
-      "checked": false,
-      "disabled": false,
-      "reason": null,
-      "danger": false,
-      "items": null
-     }
-    ]
-   }
-  },
-  "Transparenz": {
-   "n": 21,
-   "kind": "text",
-   "mode": false,
-   "row": [
-    {
-     "key": "Schrift",
-     "kind": "font",
-     "label": "Schrift",
-     "title": "Schrift wählen",
-     "icon": null,
-     "word": "Schrift",
-     "text": null,
-     "opens": true,
-     "chevron": true,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false,
-     "value": "Open Sans",
-     "picture": "font:Open Sans"
-    },
-    {
-     "key": "Schriftgröße",
-     "kind": "size",
-     "label": "Schriftgröße",
-     "title": "Schriftgröße",
-     "icon": "minus",
-     "word": "Größe",
-     "text": null,
-     "opens": false,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false,
-     "value": 25,
-     "min": 1,
-     "max": 1000,
-     "step": 1,
-     "digits": 1,
-     "unit": "",
-     "options": [
-      6,
-      8,
-      9,
-      10,
-      11,
-      12,
-      14,
-      16,
-      18,
-      20,
-      24,
-      28,
-      32,
-      36,
-      40,
-      48,
-      56,
-      64,
-      72,
-      96,
-      120,
-      144,
-      200
-     ],
-     "mixed": false,
-     "less": "Schrift verkleinern",
-     "more": "Schrift vergrößern"
-    },
-    {
-     "key": "Textfarbe",
-     "kind": "colour",
-     "label": "Textfarbe",
-     "title": "Textfarbe",
-     "icon": null,
-     "word": "Farbe",
-     "text": null,
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false,
-     "value": "#000000",
-     "glyph": "A"
-    },
-    {
-     "key": "Fett",
-     "kind": "button",
-     "label": "Fett",
-     "title": "Fett (Strg+B)",
-     "icon": "bold",
-     "word": "Fett",
-     "text": null,
-     "opens": false,
-     "chevron": false,
-     "on": "false",
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Kursiv",
-     "kind": "button",
-     "label": "Kursiv",
-     "title": "Kursiv (Strg+I)",
-     "icon": "italic",
-     "word": "Kursiv",
-     "text": null,
-     "opens": false,
-     "chevron": false,
-     "on": "false",
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Ausrichtung",
-     "kind": "button",
-     "label": "Ausrichtung",
-     "title": "Linksbündig (klicken zum Wechseln)",
-     "icon": "text-align-start",
-     "word": "Ausrichtung",
-     "text": null,
-     "opens": false,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    null,
-    {
-     "key": "Abstand",
-     "kind": "button",
-     "label": "Abstand",
-     "title": "Zeilenhöhe und Zeichenabstand",
-     "icon": "text-wrap",
-     "word": "Abstand",
-     "text": "Abstand",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Effekte",
-     "kind": "button",
-     "label": "Effekte",
-     "title": "Schatten, Kontur, Hintergrund, Krümmung",
-     "icon": "wand-sparkles",
-     "word": "Effekte",
-     "text": "Effekte",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Position",
-     "kind": "button",
-     "label": "Position",
-     "title": "Position, Ausrichtung und Ebenen",
-     "icon": "move",
-     "word": "Position",
-     "text": "Position",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    }
-   ],
-   "leave": [
-    "Abstand",
-    "Effekte",
-    "Position",
-    "Ausrichtung",
-    "Kursiv",
-    "Fett"
-   ],
-   "rest": [
-    {
-     "key": "Unterstrichen",
-     "kind": "button",
-     "label": "Unterstrichen",
-     "title": "Unterstrichen (Strg+U)",
-     "icon": "underline",
-     "word": "Unterstrichen",
-     "text": null,
-     "opens": false,
-     "chevron": false,
-     "on": "false",
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Durchgestrichen",
-     "kind": "button",
-     "label": "Durchgestrichen",
-     "title": "Durchgestrichen",
-     "icon": "strikethrough",
-     "word": "Durchgestrichen",
-     "text": null,
-     "opens": false,
-     "chevron": false,
-     "on": "false",
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Großbuchstaben",
-     "kind": "button",
-     "label": "Großbuchstaben",
-     "title": "Großbuchstaben (aA)",
-     "icon": "case-upper",
-     "word": "Großbuchstaben",
-     "text": null,
-     "opens": false,
-     "chevron": false,
-     "on": "false",
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Liste",
-     "kind": "button",
-     "label": "Liste",
-     "title": "Liste: Aufzählung oder Nummerierung",
-     "icon": "list",
-     "word": "Liste",
-     "text": null,
-     "opens": true,
-     "chevron": true,
-     "on": "false",
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Textfeld",
-     "kind": "button",
-     "label": "Textfeld",
-     "title": "Senkrechte Ausrichtung, Umbruch, Passend machen",
-     "icon": "text-cursor-input",
-     "word": "Textfeld",
-     "text": "Textfeld",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Feld einfügen",
-     "kind": "button",
-     "label": "Feld einfügen",
-     "title": "Einen Wert aus den Daten in den Text setzen (Zusatz)",
-     "icon": "braces",
-     "word": "Feld einfügen",
-     "text": null,
-     "opens": true,
-     "chevron": true,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    },
-    {
-     "key": "Transparenz",
-     "kind": "button",
-     "label": "Transparenz",
-     "title": "Transparenz",
-     "icon": "blend",
-     "word": "Transparenz",
-     "text": "Transparenz",
-     "opens": true,
-     "chevron": false,
-     "on": null,
-     "off": false,
-     "hidden": false,
-     "main": false
-    }
-   ],
-   "form": {
-    "id": "p11",
     "key": "Transparenz",
     "title": "Transparenz",
     "width": 260,
@@ -3784,41 +2899,6 @@
   }
  },
  "pictures": {
-  "effect:none|400|Open Sans": {
-   "png": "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",
-   "scale": 2,
-   "isMask": false
-  },
-  "effect:shadow|400|Open Sans": {
-   "png": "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",
-   "scale": 2,
-   "isMask": false
-  },
-  "effect:lift|400|Open Sans": {
-   "png": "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",
-   "scale": 2,
-   "isMask": false
-  },
-  "effect:outline|400|Open Sans": {
-   "png": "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",
-   "scale": 2,
-   "isMask": false
-  },
-  "effect:hollow|400|Open Sans": {
-   "png": "iVBORw0KGgoAAAANSUhEUgAAAJAAAABSCAYAAAC7Zl0HAAAACXBIWXMAAAlgAAAJYAEdJQwFAAALyUlEQVR4AexbCXRN1xr+TlBiiiEheBLUFEVkEiIEzxwhVOlClZhTJGZC8Xj1imdWj6Xoo8tTPA1SUz1FBpHIJBOeKUUmZJIImXT/W+5tIoTcu5abu7Oz8p9z7z57OPv7v7X3P+xrkJKeFSJFYqApBwygKNZSJAaacsAA8k8ioAUCkkBagCebApJAkgVaISAJpBV8srEkkOSAVghoTCCtRpWNhUFAEkgYVepmIpJAusFdmFElgYRRpW4mIgmkG9yFGVUSSBhV6mYikkC6wV2YUT88gYSBTk6EEJAEIhSkaIyAJJDG0MmGhIAkEKEgRWMEJIE0hk42JAQkgQgFKRojIAmkMXSyISGgRwSi15VS3hCQBCpvGtGz95EE0jOFlbfXlQQqbxrRs/eRBNIzhZW315UEKm8a0bP3kQTSM4WVt9etCATimCckJmP1txswarQbPv1sHJeRn0+A+4y5uBwYjIKCAl5PXsqGQIUgUE5OLg4dPorde/bj6tUwhEdEcgkJDceZs+c5sRITksqGnKzNEagQBHr8+AnO/3YJ06a6IfpaIG7fDFPL8Z8P4MGDhwi/FoWXL19yUOTl/REQnkBEisioGMTG3kTPHt1QrVrVYuiYNzODi8sAXPINwLPs7GLP5Jd3IyA8gbKfP2fk8IcTI0/zFuYlEKlRvTpsra0QEBiEhw/jSzyXBaUjIDyBHjBS+AdcQU8nR9SrW5ejkZubq15tFEWBjbUlTOrXR3BwGPLz83mdslxo5bp7Lw43bvwf6WnpZWmq93WFJhCRITQkHKkpabCzs4KBwavppmdkIOhKiFp59Rl5unSxw28XfPE046m6/E0fiHxkfK9dtxmun45BawtbdLB0QJ9+rhjkMhLWnXuiZRtrDB0+Gtu+28XsK7FXtVeIvgkpAcoyn2Yy49kXQ10HoXHjRuoZxcXdx4VLfsh69oyXkV1E9lFIWARu373Hy+hSVIiMtJKNGPUlyP3fuesHREbGvHHFIrsrKioWGzdvx+dj3ODnHyhsmEBoAhEZroaEo7OtDWrWqAH6o3hPTMwN+PkF4lHyYyri0qy5GawsO8Df/wpoleGFRS4pqanYsm0niBhUPGrkcOzd/R0CA35FVMRltVd360YowkP94HPsICa6fYEEFh6Y5bkIvn6XhfTyhCUQkSAgIAjNmZdl1akD6ZxLRnoGrgSHgGyWqOhYXkaX+vXq4a+9nXCBbWOPn6RSUTGpXKkyyOB2mzCWk+abVUvRo7sDTIyNYWhYTV1XURTUqlkDFhZtsHjhbBw+9G+YmNTH97v34UlKirqeKB+EJdCTlDRu05DxbGJiotYXrUqnTv3KvwddDUFmVhb/TPZRJ8v2iLv/gLn8sSVWCyOj2nAZPIB7aoqiQFEU3q60i6IofFVbsnguglkAMzIyukS/pbXXh2dCEohskNjYWETHXEcXe1t89FEVrgtalUiRnTvbYLaHO455n0R8fAJ/Rhdztlo5O/fDhYv+eP78BRWphQhmb2+H+IREZvu8IkJ8fCK8j/0Cj9mL4ODYDzbMgJ6/cBli2Lj0DtRYURRYdvgEAwf0YdHvKLY95lGxMCIkgUj5Fy8FoE+fnmjVsoVaWbQ1+TFbhGJCPZ26obZRLe66k11ElWiLopgQ2UEJiYlUVEwaNjDGmNGfYd+PP2Gm50LMYpLDQgKLF82Fv+8Z+F08jZZsvK+Xr0ZRYtZgW9on7doiMSEZuXm5xfrU9y9CEoiUTyToylaM2mzrUSnp+vXriGERaVqBzMzNYG1liashYVC57oqi8JhQnTpGIFddRSxV+0qVKmG4qwtWLvfCqhVe2LNrKzq2b4fo6BgcOHAEe/bu57EgyrXdY56eql3lypVRq3YtZDzNYF6bWElbA9UkRbmT0kn5ycmPisV+srOfIygoDOnp6fh62TeYMGE6LrHV6PiJU7h15656+qqY0EW2jWVlZqnLVR+Skh7hqPcJDGFxHis7JzgPGYUp0zyx7G+rsWHTdhw7fhJQVX7tnpsr1vZF0xOOQKR0Uv7rsZ9slueysGiNf65dhUnMvR47dhSWLZnPvxfkF6jjNKqYUFBQKO7c+50w4kL208/ePhjoPAJbtu5Ee7Ylbdm0Bid9DiE06AJ33Yu6890c7Hk70S/CEYiUTsrv4dhNHfshJdarVxdDXAZimOvgEmJnZ62OUlNdigm1b2+BwCvByMvL43L4yDGQgTxwYF+cO+uN7dvWw3lQP7Rp3QpGbMsj172oO0/9VAQRikCkbFJ606ZNYNG2lcb6q18YE6LURmpaGm7evIV/7dzNj4Ms8ZrHYkvmxdx4yoXduXsP16/fBHlgdMbo1u27Go+vTw2FIlAqUzYpvW/fXmjQwERjPZDLTjGhO8w2onQFnVis+lFVvnLRSqPqOCUlFZQTo1xY3/7DMMV9NtxnzgOdckxKSlZVE/ouDIEo7hLDUhQUrLNh3lWVKq9iP6Q9n1/O4OPWVqXK7LleKJpJp5jQABa7oXNCMbE34OjYBaamDag7LhQq2L33R1y+EoRDB/fiRkwwLv7PB17MpSdvjVeqABcDUeb44kUOKGnZq1ePYrEfSpiSq17d0JAH9DqxfNfr0rhJI5w/fwl09EOFB+XOKIdG4YAEFjykba1K5T9JmZ6Rztz3WIz/YgysOnUEueqZWc9AJx/Nmv4FTYokb1V9ingXhkC0Zfj6XsbrsR9KmPqxxOnSpfN5Xuq/h/fhdfl+x2YeVAyPiFJ7Y6RsyqHVZvEbImF+QX6xNIShYXW+TdL2RuMe+M8RTJ3uicNHvOE+fSKaMjuM+iib6F9tIQhEsZ+Ia1EsSJcPOtdDNoxKFZQwzcnLhZVVR7xta2ncpDFsbayKBRXB/lQxocynWSCjOLvw+Ad7hNq1amLK5PF4kfMCbpNnYM3aTWj5cXOehSdP721jUVuRRAgCZT3L5ltHVwc7NGz4p/FMidIgljC1t7MpdUupUd2QZ9ZP+JzG/QcP1fqlmBClPcg4P336HKKZLaR+yD4QYTauX82PckSE+WEli05bsCw8EZpsJxqfVRP6XwgC3f/9Posyh6CXk2Ox2E8SixpfDghGd8euMKxW7a2KpBXLkmXizc2aIiw8stg21qKFOU9vmJgY858F3b0X99Z+6AGFEk6fPY/NW3YgLTWdioQWvScQnRQMCY1Ao0amaN2qpVpZ5JVFR8eyAKGCDh3asXvpUzU1bci2P1t+VojODKk6onPUPZ26w9jYmAcWx46bgp8OHUVScjLfMqkejUWrTcS1aCxcvAKzPBaA8mFxjNj0XGQpHVU9mXk1w6qIYDZQj17OaledziWTa+7EVqVGpqbvnAmtUL2ZB3fu3AXY2PdS99OqrQ2WrViNunWN8O3q5TAyMoLX0lVwcOzPz0NTeIDGsrRyxPARY3kujI5ukNc2bvw0dT9eS1aimXlTVGGJ1Xe+jB5V0HsCkbHqOsQZ+37YgXlzZsBj5jQudN5n/bq/Y/pUtxK/BXuTfhRF4XbQbpZhp348Z03n/dB94QIPLFk8By6DB4J+iOhz7CCL98zB8GEusLe3ZVtcJ/Tv1xuLFnji3BlvbNrwD+zYsRHz587kfczxdMfWzWvh4eEO0dIdek8gIgMFDR26dsb0aRMxa+ZULjO+mgzXoc5s5ahDVd5LqB9KglI/M2dM4f3Qfcqk8WjDcl6KovB4DxnKdN553ZqVOLB/Fw8kUm5s8qQv0ayZGa9jzWJD9EtYep+v3CdjEMuhFY1iv9cLvX8lndU00NnIcmAhEJAEEkKNupuEJJDusBdiZEkgIdSou0lIAukOeyFGlgQSQo26m4QkkO6wLxcja/sSkkDaIljB20sCVXACaDt9SSBtEazg7SWBKjgBtJ2+JJC2CFbw9pJAFZwA2k5fEkhbBCtq+8J5SwIVAiFvmiEgCaQZbrJVIQKSQIVAyJtmCEgCaYabbFWIgCRQIRDyphkCkkCa4SZbFSIgCVQIhLxphkDZCaTZOLKVoAhIAgmq2A81LUmgD4W0oOMY4OXLUCkSA0058AcAAAD//yLDhV0AAAAGSURBVAMAP/ACrTG/TZ4AAAAASUVORK5CYII=",
-   "scale": 2,
-   "isMask": false
-  },
-  "effect:background|400|Open Sans": {
-   "png": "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",
-   "scale": 2,
-   "isMask": false
-  },
-  "effect:curved|400|Open Sans": {
-   "png": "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",
-   "scale": 2,
-   "isMask": false
-  },
   "font:Open Sans": {
    "png": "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",
    "scale": 2,

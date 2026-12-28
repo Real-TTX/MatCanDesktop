@@ -3,7 +3,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import zlib from 'node:zlib';
 import { start, repository } from './host.mjs';
 
 const mac = process.argv.includes('mac');
@@ -19,11 +18,6 @@ const design = name => JSON.parse(fs.readFileSync(path.join(e.library, name + '.
 const files = () => fs.readdirSync(e.library, { recursive: true }).filter(name => name.endsWith('.dtx.json') && !name.startsWith('.matcan')).sort();
 const loaded = () => page.waitForSelector('#dt-ds:not(.is-loading)', { timeout: 20000 });
 const saved = async () => { await page.evaluate(() => window.DtDesigner.save.flush()); await page.waitForSelector('#dt-state[data-state="saved"]', { state: 'attached' }); };
-const png = (() => {
-  const chunk = (type, data) => { const body = Buffer.concat([Buffer.from(type), data]), all = Buffer.alloc(body.length + 8); all.writeUInt32BE(data.length); body.copy(all, 4); all.writeUInt32BE(zlib.crc32(body), body.length + 4); return all; };
-  const head = Buffer.alloc(13); head.writeUInt32BE(40, 0); head.writeUInt32BE(30, 4); head[8] = 8; head[9] = 2;
-  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(Buffer.alloc(30 * 121, 0x55))), chunk('IEND', Buffer.alloc(0))]);
-})();
 
 try {
   await step('nobody without the key', async () => {
@@ -58,8 +52,7 @@ try {
   await step('a new design is no file before the first change', async () => { assert.deepEqual(files(), []); });
 
   await step('a text arrives in the file', async () => {
-    await page.click('#dt-rail >> text=Text');
-    await page.click('.dt-panel__body button >> nth=0');
+    await e.heading();
     await page.keyboard.type('Hallo Öko „Käse“');
     await page.keyboard.press('Escape');
     await saved();
@@ -102,15 +95,8 @@ try {
   });
 
   await step('a picture that was added lies in "Bilder" and is found again', async () => {
-    await page.click('#dt-rail >> text=Bilder');
-    if (mac) { await page.click('.dt-panel__body button >> nth=0'); await e.line(/PICK True/); }
-    else {
-      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('.dt-panel__body button >> nth=0')]);
-      await chooser.setFiles({ name: 'Mein Bild.png', mimeType: 'image/png', buffer: png });
-    }
-    await page.waitForSelector('.dt-panel__body img[src*="/media/mein-bild"]');
+    await e.picture();
     assert.ok(fs.existsSync(path.join(e.library, 'Bilder', 'Mein Bild.png')));
-    await page.click('.dt-panel__body img[src*="/media/mein-bild"]');
     await saved();
     assert.match(JSON.stringify(design('Hof- Karte-1').document), /mein-bild/);
   });
@@ -196,8 +182,7 @@ try {
   });
 
   await step('leaving saves what was typed last', async () => {
-    await page.click('#dt-rail >> text=Text');
-    await page.click('.dt-panel__body button >> nth=0');
+    await e.heading();
     await page.keyboard.type('Zuletzt');
     e.tell('leave');
     await e.line(/ASKED True/);

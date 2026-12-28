@@ -32,6 +32,10 @@ internal static class Mac
         NativeMenu.SetMenu(window, new NativeMenu { new NativeMenuItem(T("Bearbeiten", "Edit")) { Menu = edit } });
     }
 
+    /// <summary>The window has the keys, not the page in it.</summary>
+    public static bool HasKeys(Window window) =>
+        window.TryGetPlatformHandle() is Avalonia.Platform.IMacOSTopLevelPlatformHandle handle && Send(handle.NSWindow, Selector("firstResponder")) == handle.NSView;
+
     /// <summary>The print window of macOS for a PDF, each page as large as it is.</summary>
     public static unsafe void Print(byte[] pdf)
     {
