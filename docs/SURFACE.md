@@ -1,6 +1,6 @@
 # A native surface around the design
 
-Plan of 27 December 2026. **Steps 1 to 5 are built** (branch `feature/native-surface`, not released); the next one begins on the word of the owner.
+Plan of 27 December 2026. **All steps are built** (version 0.2).
 
 The program draws everything around the design itself, as MatPixel Desktop does (its `docs/SURFACE.md` has what we learned there). The design stays the page in the browser of the system: one engine draws it on screen, on paper and at a server. The editor in a browser keeps its own surface.
 
@@ -14,7 +14,7 @@ What belongs to the design and moves with it stays in the page: selection, handl
 | `options` | The row above the design: font, size, colours, border …, and the pages Position, Effekte, Anpassen | native (`OptionRow`), described by `designer.options.js` |
 | `side` | The left column: Vorlagen, Elemente, Text, Bilder, Marke, Ebenen, Daten | native (`SideColumn`), described by `designer.side.js`; KI, Kommentare and Fotos of a server stay a page |
 | `foot` | Pages, zoom, snapping | native (`PageFoot`), described by `designer.foot.js` |
-| `dialogs` | Size, new design, export, choosing a picture, conflict, keys, questions, the context menu, the print view | native (`PageDialog`, `PageDialogs`), described by `designer.dialogs.js`; the bar of a print (`print`) is `PrintBar`, described by `output.native.js` |
+| `dialogs` | Size, new design, export, choosing a picture, sharing, credits, fonts, conflict, keys, questions, the context menu, the print view | native (`PageDialog`, `PageDialogs`), described by `designer.dialogs.js`; the bar of a print (`print`) is `PrintBar`, described by `output.native.js` |
 
 The measures stay: title bar 68 px, options 48 px, areas 84 px and column 340 px at the left, pages 89 px.
 
@@ -76,14 +76,14 @@ They lie in MatCan (`js/dt-text.program.js`), beside the texts they replace: one
 
 ## Steps
 
-After each one the whole program works and could be released. `main` only on the word of the owner.
+After each one the whole program works and could be released.
 
 1. **Words, language, line** (built). The contract in `docs/HOST.md` of MatCan, every text of the editor in German and English, the words above, the head on the new line, the keys with ⌘ from `work/mac-keys`. Still German: the names of templates and motifs, and messages of the validator and of a server.
 2. **The row of options.** First the parts of MatPixel go into MatDesktop; then the row with Position, Effekte, Anpassen, colours and gradients, fonts, cropping (built, see below).
 3. **The column, first half:** dragging, then Elemente, Text, Bilder, Vorlagen, Marke. A picture dropped on the start page begins a design with it (built, see below).
 4. **The column, second half, and the foot:** Ebenen, Daten, pages, zoom (built, see below).
 5. **Dialogs**, the context menu and the print view (built, see below).
-6. **Designs of a server, and the end:** sharing, credits of pictures; both systems side by side, pictures of README and store. The server gets the new MatCan before.
+6. **Designs of a server, and the end:** sharing, credits of pictures, more fonts; both systems side by side, pictures of README and store (built, see below). The server gets the new MatCan before.
 
 **KI, Kommentare and Fotos stay a page** in the place of the column: they exist only at a server, they are conversations and results that change all the time, and the assistant alone has 1,200 lines. Their entries in the areas are native. They can follow later without changing anything else.
 
@@ -131,12 +131,16 @@ After each one the whole program works and could be released. `main` only on the
 - Files are dropped into the browser of the pictures or pasted with Ctrl+V / ⌘V.
 - **The menu at the pointer** is a menu of the window where the page was pressed; a press in the page closes it.
 - **The view of a print** has `PrintBar` in the place of the row: what is printed, how far it is, what is wrong with it, "PDF exportieren" and "Drucken". The sheets stay the page.
-- **Still drawn by the page:** sharing, the font catalogue, pictures and instructions of the KI, the credits of photos: all of them exist only at a server (step 6).
+- **What is read from top to bottom** (`narrow`: sharing, credits, fonts, what the KI is told) is made of the same blocks. `PeopleList` draws who has access, one row each, or small ones for who is chosen; a person has the same key as long as the choice at the end of the row is the same one.
+- **The window copies** a link or a text itself (`SideParts.ToCopy`): the page has not the keys while a window lies above it, and a browser copies only after a press in the page.
+- The last day of a link is a `MatDateField`, the field `date` of a form.
+- These exist only at a server, so `tests/e2e/shared.mjs` looks at them with a real one (`server.mjs`), and what comes from providers is made up there.
 - An older server describes no dialogs: then its page keeps its own, and its bar above a print.
 
 ## Tests
 
 - In MatCan: a page that hides each part, and one without the list that looks the same as before. Every control of the row is in the description; every text has an English one.
+- `tests/e2e/server.mjs`: a real MatCan with an empty database, from allowing the program to sharing. `--record` writes what sharing, credits and fonts say into `tests/MatCanDesktop.Tests/Dialogs`. It goes through with an older server too.
 - `tests/e2e/options.mjs`: the real page with the real service, German and English. With `--record` it writes what the page says into `tests/MatCanDesktop.Tests/Rows`: run it when the row of the editor has changed.
 - `tests/e2e/side.mjs` does the same for the column (`tests/MatCanDesktop.Tests/Sides`), with tiles that are dragged and files that are dropped; `tests/e2e/foot.mjs` for the foot (`tests/MatCanDesktop.Tests/Feet`), `tests/e2e/dialogs.mjs` for dialogs, menu and print (`tests/MatCanDesktop.Tests/Dialogs`).
 - Headless (`OptionRowTests`, `SideColumnTests`, `PageFootTests` and `PageDialogTests`, with those files): every control sends the right order; pictures of every part, light and dark, German and English.

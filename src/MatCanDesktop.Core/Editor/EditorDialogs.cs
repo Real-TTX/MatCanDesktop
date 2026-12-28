@@ -12,12 +12,15 @@ public sealed record EditorDialogs(int N, bool Same, IReadOnlyList<EditorDialog?
 /// <param name="Problem">Why something could not be done.</param>
 /// <param name="Drops">Files can be dropped on it and pasted.</param>
 /// <param name="Buttons">The first one is the one that is meant.</param>
+/// <param name="Narrow">Its blocks are read from top to bottom, not looked through.</param>
 public sealed record EditorDialog(string Id, string? Title, string? Icon, EditorFields? Form, IReadOnlyList<EditorBlock?>? Head, IReadOnlyList<EditorBlock?>? Blocks, string? Status, string? Problem, bool Drops,
-    IReadOnlyList<EditorDialogButton?>? Buttons);
+    IReadOnlyList<EditorDialogButton?>? Buttons, bool Narrow = false);
 
 /// <param name="Look">main, danger or null.</param>
 /// <param name="Aside">At the other end.</param>
-public sealed record EditorDialogButton(string Key, string? Text, string? Icon = null, string? Look = null, bool Off = false, bool Aside = false);
+/// <param name="Copy">The program copies this itself, and the page hears nothing of it.</param>
+/// <param name="Done">What to say when it was copied.</param>
+public sealed record EditorDialogButton(string Key, string? Text, string? Icon = null, string? Look = null, bool Off = false, bool Aside = false, string? Copy = null, string? Done = null);
 
 /// <summary>A menu at a point of the page.</summary>
 public sealed record EditorPointMenu(string Id, double X, double Y, IReadOnlyList<EditorEntry?>? Items);

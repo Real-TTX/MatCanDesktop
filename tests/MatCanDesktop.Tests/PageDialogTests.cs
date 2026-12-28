@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.VisualTree;
 using MatCanDesktop.Controls;
 using MatCanDesktop.Core.Editor;
@@ -226,6 +227,72 @@ public sealed class PageDialogTests
         stage.Top.MouseUp(at, MouseButton.Left);
         stage.Settle();
         Assert.Equal(("press", "provider"), (stage.Told("do"), stage.Told("part")));
+    });
+
+    [Theory, InlineData("de-share-search"), InlineData("de-share-chosen"), InlineData("de-share-asking"), InlineData("de-share-link"), InlineData("de-credits"), InlineData("de-fonts"), InlineData("de-instruction")]
+    public Task What_is_read_from_top_to_bottom_has_all_of_its_blocks(string file) => Run(file, stage =>
+    {
+        var (dialog, said) = (stage.Top, stage.Said);
+        stage.Shot("dialog-" + file);
+        Assert.Equal((true, said.Title), (said.Narrow, dialog.Title));
+        Assert.All(said.Blocks!, block => Assert.True(SideParts.IsWhole(block!), block!.Kind + " " + block.Key));
+        // Everybody has a row, nothing is wider than the window.
+        Assert.Equal(said.Blocks!.Where(block => block!.Kind == "people").Select(block => block!.People!.Count), dialog.GetVisualDescendants().OfType<PeopleList>().Select(list => list.Rows.Count));
+        Assert.All(dialog.GetVisualDescendants().OfType<Control>().Where(node => node.IsEffectivelyVisible && node is Button or TextBox or ComboBox or ToggleButton), node =>
+            Assert.True(node.TranslatePoint(new Point(node.Bounds.Width, 0), dialog) is { } end && end.X <= dialog.ClientSize.Width, AutomationProperties.GetName(node)));
+        // What the page says again draws nothing anew.
+        var rows = dialog.GetVisualDescendants().OfType<PeopleList>().SelectMany(list => list.Rows).ToList();
+        stage.Say(stage.Kept.Dialogs!);
+        Assert.Equal(rows, dialog.GetVisualDescendants().OfType<PeopleList>().SelectMany(list => list.Rows));
+        Assert.Empty(stage.Orders);
+    });
+
+    [Fact]
+    public Task Somebody_is_found_with_the_keys_and_gets_another_permission() => Run("de-share-search", stage =>
+    {
+        var search = Assert.IsType<MatTextField>(stage.Top.FocusManager!.GetFocusedElement());
+        Assert.True(search.IsFocused);
+        stage.Top.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        stage.Settle();
+        Assert.Equal(("press", "search", "enter"), (stage.Told("do"), stage.Told("key"), stage.Told("part")));
+        var found = stage.Top.GetVisualDescendants().OfType<PeopleList>().First();
+        stage.Press(found.Rows[1], stage.Top);
+        Assert.Equal(("press", "found", stage.Said.Blocks!.Single(block => block!.Key == "found")!.People![1]!.Key), (stage.Told("do"), stage.Told("key"), stage.Told("item")));
+    });
+
+    [Fact]
+    public Task A_link_is_copied_by_the_window_and_has_its_last_day() => Run("de-share-link", stage =>
+    {
+        var said = stage.Said.Blocks!;
+        var url = said.Single(block => block!.Key == "url")!;
+        var copy = stage.Top.GetVisualDescendants().OfType<Button>().Single(button => AutomationProperties.GetName(button) == url.Text);
+        stage.Press(copy, stage.Top);
+        Assert.Equal(url.Value.GetString(), stage.Top.Clipboard!.TryGetTextAsync().GetAwaiter().GetResult());
+        Assert.Equal(url.Done, (copy.Content as TextBlock)?.Text);
+        Assert.Empty(stage.Orders);
+        var day = stage.Top.GetVisualDescendants().OfType<MatDateField>().Single();
+        Assert.Equal(new DateOnly(2027, 6, 30), day.Value);
+        day.BringIntoView();
+        stage.Settle();
+        stage.Press(day, stage.Top);
+        stage.Settle();
+        stage.Press(day.Days.First(one => one.Tag is DateOnly { Day: 15 }), TopLevel.GetTopLevel(day.Days[0]) as Window ?? stage.Top);
+        Assert.Equal(("fill", "expires", "day", "2027-06-15"), (stage.Told("do"), stage.Told("key"), stage.Told("item"), stage.Told("value")));
+        var list = stage.Top.GetVisualDescendants().OfType<PeopleList>().SelectMany(people => people.GetVisualDescendants().OfType<MatChoiceBox>()).First();
+        Assert.Equal(0, list.SelectedIndex & ~1);
+        var other = ((ComboBoxItem)list.Items[1 - list.SelectedIndex]!).Tag as string;
+        list.SelectedIndex = 1 - list.SelectedIndex;
+        stage.Settle();
+        Assert.Equal(("fill", "other", other), (stage.Told("do"), stage.Told("key"), stage.Told("value")));
+    });
+
+    [Theory, InlineData("de-copy"), InlineData("de-prompt")]
+    public Task A_short_question_is_a_form(string file) => Run(file, stage =>
+    {
+        stage.Shot("dialog-" + file);
+        Assert.All(stage.Said.Form!.Fields!, field => Assert.True(field!.IsWhole, field.Key));
+        Assert.Equal(stage.Said.Buttons!.Select(button => button!.Key).Order(), stage.Top.Buttons.Keys.Order());
+        Assert.InRange(stage.Top.ClientSize.Width, 400, 700);
     });
 
     [Fact]

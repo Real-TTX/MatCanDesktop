@@ -106,6 +106,8 @@ public static class MatText
         ["copy"] = "Copy",
         ["copy.named"] = "Copy {0}",
         ["copied"] = "Copied",
+        ["month.previous"] = "Previous month",
+        ["month.next"] = "Next month",
 
         // the ribbon, the backstage and the status bar of a document program
         ["ribbon.name"] = "Ribbon",
@@ -253,6 +255,8 @@ public static class MatText
         ["copy"] = "Kopieren",
         ["copy.named"] = "{0} kopieren",
         ["copied"] = "Kopiert",
+        ["month.previous"] = "Voriger Monat",
+        ["month.next"] = "Nächster Monat",
 
         ["ribbon.name"] = "Menüband",
         ["ribbon.tabs"] = "Registerkarten des Menübands",

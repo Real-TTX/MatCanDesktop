@@ -114,7 +114,12 @@ async Task PicturesAsync(MainWindow window, string look)
     App.UseTheme(look);
     var library = window.Core.Library;
     long Template(string slug) => library.Templates.Families.SelectMany(family => family.Variants).First(row => library.Templates.SlugOf(row.Id) == slug).Id;
-    foreach (var slug in new[] { "etikett-rund-sonne", "brunch-pastell", "gartenparty-blumenkranz", "flyer-weinfest-typo-plakat", "danke-blumen", "flyer-konzert-retro", "cocktailparty-tropisch", "flyer-flohmarkt-pastell", "facebook-cover-hofladen" }) library.UseTemplate(Template(slug));
+    var flyer = 0L;
+    foreach (var slug in new[] { "etikett-rund-sonne", "brunch-pastell", "gartenparty-blumenkranz", "flyer-weinfest-typo-plakat", "danke-blumen", "flyer-konzert-retro", "cocktailparty-tropisch", "flyer-flohmarkt-pastell", "facebook-cover-hofladen" })
+    {
+        var made = library.UseTemplate(Template(slug));
+        if (slug == "flyer-konzert-retro") flyer = made;
+    }
     foreach (var (place, name) in new[] { (MainWindow.Place.Start, "start"), (MainWindow.Place.Designs, "designs"), (MainWindow.Place.Templates, "templates") })
     {
         await window.GoAsync(place);
@@ -122,19 +127,22 @@ async Task PicturesAsync(MainWindow window, string look)
         await Task.Delay(2500);
         Picture(window, $"{name}-{look}");
     }
-    await window.UseTemplateAsync(Template("flyer-konzert-retro"), MatCanDesktop.Controls.Target.Here);
+    await window.OpenAsync(flyer);
     await Until(() => window.IsEditing, "the editor is open");
     Widen();
     await Task.Delay(4000);
+    var quiet = Stopwatch.StartNew();
+    window.GetVisualDescendants().OfType<MatCanDesktop.Controls.OptionRow>().Single().Pictures.Came += _ => quiet.Restart();
     browser!.Run("""
         (async () => {
-          [...document.querySelectorAll('#dt-rail button')].find((button) => /^(Elemente|Elements)$/.test(button.innerText.trim()))?.click();
+          DtDesigner.panels.open('elements');
           await new Promise((done) => setTimeout(done, 800));
-          const page = document.getElementById('dt-page').getBoundingClientRect(), x = page.left + page.width * 0.15, y = page.top + page.height * 0.25;
-          for (const kind of ['pointerdown', 'pointerup']) document.elementFromPoint(x, y).dispatchEvent(new PointerEvent(kind, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0, buttons: kind === 'pointerdown' ? 1 : 0 }));
+          DtDesigner.app.select([DtDesigner.app.page().elements.find((one) => /Sunset/.test(one.text ?? '')).id]);
         })()
         """);
-    await Task.Delay(2500);
+    await Task.Delay(1500);
+    // On a desktop nobody sees a page makes its pictures slowly.
+    for (var began = Stopwatch.StartNew(); quiet.Elapsed < TimeSpan.FromSeconds(3) && began.Elapsed < TimeSpan.FromSeconds(40);) await Task.Delay(100);
     Picture(window, $"editor-{look}");
     window.Close();
     await Until(() => !window.IsVisible, "the window closes");
@@ -559,6 +567,19 @@ async Task ServerAsync(MainWindow window, string address)
     await TypeAsync(window, "Überschrift hinzufügen", "Add a heading", "Vom Fenster zum Server");
     await Task.Delay(500);
     Picture(window, "4-server-editor");
+    // Sharing is a window too; the page of an older server draws its own.
+    var asked = window.Asked;
+    browser!.Run("if (window.DtDesigner.dialogs && window.DtFontsMore && window.DtFontsMore.letters) { DtShare.open({ kind: 'design', id: DtDesigner.app.id, name: 'Visitenkarte' }); }");
+    for (var round = 0; round < 40 && asked.Top is null; round++) await Task.Delay(50);
+    if (asked.Top is { } sharing)
+    {
+        await Until(() => sharing.GetVisualDescendants().OfType<MatCanDesktop.Controls.PeopleList>().Any(list => list.Rows.Count == 1), "who has access is in a window");
+        await Task.Delay(400);
+        Picture(sharing, "4-share");
+        sharing.Close();
+        await Until(() => asked.Top is null, "and it closes");
+    }
+    else Console.WriteLine("an older server: the page draws sharing");
     await window.GoAsync(MainWindow.Place.Server);
     Check(!window.IsEditing, "the editor of the server leaves");
     MatCanDesktop.Core.Server.ServerItem? made = null;

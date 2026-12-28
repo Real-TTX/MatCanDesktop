@@ -11,7 +11,7 @@ using MatDesktop;
 namespace MatCanDesktop.Controls;
 
 /// <summary>How the tiles of a grid look (docs/HOST.md in MatCan, "The column"), and how high one is.</summary>
-internal enum TileLook { Paper, Icon, Media, Template, Combo, Row }
+internal enum TileLook { Paper, Icon, Media, Template, Combo, Row, Sample }
 
 /// <summary>Where something that is dragged is now.</summary>
 internal enum DragPhase { Start, Move, End, Cancel }
@@ -63,7 +63,7 @@ internal sealed class SideTile : Control
         Cursor = item.Off || item.Busy ? null : Hand;
         AutomationProperties.SetName(this, item.Title ?? item.Label ?? "");
         AutomationProperties.SetHelpText(this, item.Variants is { Count: > 1 } all ? F("{0} Varianten", "{0} variants", all.Count) : "");
-        ToolTip.SetTip(this, look == TileLook.Row || item.Title == item.Label ? null : item.Title);
+        ToolTip.SetTip(this, look is TileLook.Row or TileLook.Sample || item.Title == item.Label ? null : item.Title);
         InvalidateVisual();
     }
 
@@ -83,6 +83,7 @@ internal sealed class SideTile : Control
         TileLook.Template => Math.Round(width * 3 / 4) + 40 + (item.Variants is { Count: > 1 } ? 20 : 0),
         TileLook.Combo => Math.Max(58, Math.Round((width - 16) / (item.Ratio > 0 ? item.Ratio : 1.5)) + 16),
         TileLook.Row => Math.Max(52, Math.Round(item.Height * 1.4) + 24),
+        TileLook.Sample => 72,
         _ => width + LabelOf(item, look) + (item.Variants is { Count: > 1 } ? Dots : 0),
     };
 
@@ -90,7 +91,7 @@ internal sealed class SideTile : Control
     private Rect Box => Look switch
     {
         TileLook.Template => new Rect(0, 0, Bounds.Width, Math.Round(Bounds.Width * 3 / 4)),
-        TileLook.Combo or TileLook.Row => new Rect(Bounds.Size),
+        TileLook.Combo or TileLook.Row or TileLook.Sample => new Rect(Bounds.Size),
         _ => new Rect(0, 0, Bounds.Width, Bounds.Width),
     };
 
@@ -118,14 +119,19 @@ internal sealed class SideTile : Control
         {
             TileLook.Paper or TileLook.Combo => _item.Dark ? DarkPaper : isOver ? PaperOver : Paper,
             TileLook.Icon => Colour(isOver ? "Mat.Surface3" : "Mat.Surface2"),
-            TileLook.Row => Colour(isOver ? "Mat.Surface2" : "Mat.Surface"),
+            TileLook.Row or TileLook.Sample => Colour(isOver ? "Mat.Surface2" : "Mat.Surface"),
             _ => _item.Dark ? DarkPaper : Colour("Mat.Surface2"),
         };
-        var line = Look == TileLook.Icon && !isOver && !_isRinged ? null : new Pen(Colour(_isRinged || isOver && Look != TileLook.Row ? "Mat.Accent" : isOver ? "Mat.BorderStrong" : "Mat.Border"), _isRinged ? 2 : 1);
+        var line = Look == TileLook.Icon && !isOver && !_isRinged ? null : new Pen(Colour(_isRinged || isOver && Look is not (TileLook.Row or TileLook.Sample) ? "Mat.Accent" : isOver ? "Mat.BorderStrong" : "Mat.Border"), _isRinged ? 2 : 1);
         context.DrawRectangle(ground, line, box.Deflate(_isRinged ? 1 : 0.5), 8, 8);
         if (Look == TileLook.Row)
         {
             RenderRow(context, box);
+            return;
+        }
+        if (Look == TileLook.Sample)
+        {
+            RenderSample(context, box);
             return;
         }
         var room = box.Deflate(Look switch { TileLook.Icon => box.Width * 0.2, TileLook.Paper => box.Width * 0.08, _ => 8 });
@@ -199,6 +205,27 @@ internal sealed class SideTile : Control
         if (_item.Picture is { } name && _pictures.Draw(context, name, room, Colour("Mat.Text"), isAtLeft: true)) return;
         var label = Letters(_item.Label ?? "", Number("Mat.FontSizeSm", 13), "Mat.Text", room.Width);
         context.DrawText(label, new Point(room.X, (box.Height - label.Height) / 2));
+    }
+
+    /// <summary>A name, a line in its own letters below it, and what a press does.</summary>
+    private void RenderSample(DrawingContext context, Rect box)
+    {
+        var size = Number("Mat.FontSizeSm", 13);
+        var colour = _item.Off ? "Mat.TextMuted" : "Mat.AccentText";
+        var does = Letters(_item.Detail ?? "", size, colour, 200);
+        var x = box.Right - 16 - does.Width;
+        context.DrawText(does, new Point(x, (box.Height - does.Height) / 2));
+        if (_item.Icon is { } icon && MatIcon.Find(icon) is { } outline)
+        {
+            x -= 24;
+            using (context.PushTransform(Matrix.CreateScale(16.0 / 24, 16.0 / 24) * Matrix.CreateTranslation(x, (box.Height - 16) / 2)))
+                context.DrawGeometry(null, new Pen(Colour(colour), 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), outline);
+        }
+        var room = new Rect(16, 0, Math.Max(0, x - 32), box.Height);
+        Write(context, _item.Label, Number("Mat.FontSizeXs", 12), "Mat.TextMuted", new Rect(room.X, 9, room.Width, 16));
+        using (context.PushClip(room))
+            if (_item.Picture is not { } name || !_pictures.Draw(context, name, new Rect(room.X, 28, room.Width, 36), Colour("Mat.Text"), isAtLeft: true)) Write(context, _item.Label, 18, "Mat.TextFaint", new Rect(room.X, 28, room.Width, 36));
+        if (_item.Busy) RenderBusy(context, box);
     }
 
     private FormattedText Letters(string text, double size, string colour, double width, bool isStrong = false) =>

@@ -41,7 +41,7 @@ Ein Design lässt sich mit seinen Bildern und Schriften als eine Datei exportier
 | `src/MatCanDesktop.Core` | Ablage in Dateien (`Storage`), der lokale Dienst für den Editor (`Editor`), Updates; keine Oberfläche |
 | `src/MatCanDesktop` | Fenster (Avalonia; `MatDesktop/` ist eine Kopie und wird hier nicht geändert) und der Browser darin: WebView2 oder WKWebView |
 
-Der Editor ist die Seite des Servers. Statt des Servers antwortet ihm ein Dienst auf `127.0.0.1`, den nur dieses Fenster erreicht: Ein Schlüssel je Start öffnet ihn, fremde Seiten und andere Herkünfte weist er ab. `desktop.js` ergänzt, was der eingebettete Browser nicht kann: Speichern, Drucken, Dateien wählen, den Weg zurück ins Programm. Bei Designs eines Servers steht der Dienst zwischen Fenster und Server: Er setzt die Sitzung dieses Computers ein, die der Browser nie sieht.
+Kopfzeile, Optionsleiste, linke Spalte, Seitenleiste und Dialoge zeichnet das Fenster selbst, das Design in der Mitte die Seite des Servers (`docs/SURFACE.md`). Statt des Servers antwortet ihm ein Dienst auf `127.0.0.1`, den nur dieses Fenster erreicht: Ein Schlüssel je Start öffnet ihn, fremde Seiten und andere Herkünfte weist er ab. `desktop.js` ergänzt, was der eingebettete Browser nicht kann: Speichern, Drucken, Dateien wählen, den Weg zurück ins Programm. Bei Designs eines Servers steht der Dienst zwischen Fenster und Server: Er setzt die Sitzung dieses Computers ein, die der Browser nie sieht.
 
 ## Bauen und ausprobieren
 
@@ -64,7 +64,7 @@ Mit `MATCAN_DATA_DIR=<Ordner>` bleibt alles in einem eigenen Ordner, auch die De
 | `node tests/e2e/foot.mjs` (`--record`) | der Fuß gegen den lokalen Dienst: Seiten, Menüs, Zoom; `--record` schreibt die Beschreibungen für `PageFootTests` neu |
 | `node tests/e2e/dialogs.mjs` (`--record`) | Dialoge, Bildauswahl, Kontextmenü und Druckansicht gegen den lokalen Dienst; `--record` schreibt die Beschreibungen für `PageDialogTests` neu |
 | `node tests/e2e/closing.mjs [Runden]` | schließt das Fenster mitten im Tippen, immer wieder; nichts darf fehlen |
-| `node tests/e2e/server.mjs <Adresse>` | der Weg mit einem echten MatCan, dessen Datenbank leer ist |
+| `node tests/e2e/server.mjs <Adresse>` (`--record`) | der Weg mit einem echten MatCan, dessen Datenbank leer ist, auch Teilen, Bildnachweise und Schriften; `--record` schreibt deren Beschreibungen für `PageDialogTests` neu |
 
 Nach einem neuen Stand des Submoduls: `node tests/e2e/previews.mjs` zeichnet die Vorschauen der Vorlagen neu; ein Test meldet, wenn es fällig ist.
 

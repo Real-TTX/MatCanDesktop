@@ -15,7 +15,8 @@ using System.Text.Json;
 namespace MatCanDesktop.Controls;
 
 /// <summary>Draws the blocks of an area for <see cref="SideColumn"/>, one below the other. What it does not know it leaves out: the page may be newer than the program.</summary>
-internal sealed class SideParts(MatPictures pictures)
+/// <param name="isInDialog">With room, and with the keys in everything.</param>
+internal sealed class SideParts(MatPictures pictures, bool isInDialog = false)
 {
     /// <param name="Mark">As long as it is the same, the block is only filled.</param>
     /// <param name="Fill">Puts in what can change.</param>
@@ -49,10 +50,15 @@ internal sealed class SideParts(MatPictures pictures)
     public event Action<EditorBlock, SideTile, string>? TileLinked;
     public event Action<EditorBlock, SideTile, DragPhase, PixelPoint>? TileDragged;
 
+    /// <summary>One of the people, or a button or a link of the row.</summary>
+    public event Action<EditorBlock, string, string?>? PersonPressed;
+    /// <summary>Something else was chosen at the end of the row.</summary>
+    public event Action<EditorBlock, string, string>? PersonFilled;
+
     /// <summary>Files are over the column.</summary>
     public bool IsOver { set { foreach (var drop in _drops) drop(value); } }
 
-    public static TileLook LookOf(string? look) => look switch { "icon" => TileLook.Icon, "media" => TileLook.Media, "template" => TileLook.Template, "combo" => TileLook.Combo, "row" => TileLook.Row, _ => TileLook.Paper };
+    public static TileLook LookOf(string? look) => look switch { "icon" => TileLook.Icon, "media" => TileLook.Media, "template" => TileLook.Template, "combo" => TileLook.Combo, "row" => TileLook.Row, "sample" => TileLook.Sample, _ => TileLook.Paper };
 
     /// <summary>What can be drawn; two lists that stand beside each other are one.</summary>
     public static IEnumerable<EditorBlock> Rows(IReadOnlyList<EditorBlock?> blocks)
@@ -79,13 +85,16 @@ internal sealed class SideParts(MatPictures pictures)
         "buttons" => block.Buttons is { Count: > 0 } buttons && !buttons.Contains(null),
         "form" => block.Form?.Fields is { Count: > 0 },
         "step" => block is { Back: not null, On: not null },
+        "people" => block.People is { Count: > 0 } people && !people.Contains(null) && people.All(person => person!.Key is not null),
+        "copy" => block.Value.ValueKind == JsonValueKind.String,
+        "text" => !string.IsNullOrEmpty(block.Text),
         "card" or "picture" or "alert" => true,
         "search" or "heading" or "back" or "button" or "icon" or "drop" => true,
         _ => false
     };
 
     /// <summary>The same mark: the same control, filled anew.</summary>
-    public static string MarkOf(EditorBlock block) => block.Kind is "layers" or "form" or "card" ? block.Kind + "\n" + block.Key : string.Join('\n', block.Kind, block.Key, block.Title, block.Kind == "step" ? "" : block.Text, block.Icon, block.Action, block.Main, block.Quiet, block.Small, block.Centred,
+    public static string MarkOf(EditorBlock block) => block.Kind is "layers" or "form" or "card" ? block.Kind + "\n" + block.Key : block.Kind == "people" ? "people\n" + block.Key + "\n" + block.Look : string.Join('\n', block.Kind, block.Key, block.Title, block.Kind == "step" ? "" : block.Text, block.Icon, block.Action, block.Main, block.Quiet, block.Small, block.Centred,
         block.Buttons is null ? "" : string.Join('|', block.Buttons.Select(button => button?.Key + "=" + button?.Text)), block.Lines is null ? "" : string.Join('|', block.Lines.Select(line => line?.Text + "=" + line?.Action)), block.Kind == "list" ? block.Label : "",
         block.Kind is "chips" ? string.Join('|', block.Options!.Select(option => option?.Value + "=" + option?.Text)) : "", block.Kind == "hint" ? string.Join('|', block.Parts!.Select(part => part?.Text + "=" + part?.Link)) : "",
         block.Kind == "colours" ? string.Join('|', block.Colours!.Select(colour => colour?.Key)) : "");
@@ -103,6 +112,8 @@ internal sealed class SideParts(MatPictures pictures)
         ("hint", "hint") => 8,
         ("form", "buttons") => 14,
         ("card", "card") => 8,
+        ("people", "search") or ("search", "people") => 8,
+        ("people", "people") or ("heading", "people") => 4,
         _ => 12
     }, 0, 0);
 
@@ -163,6 +174,9 @@ internal sealed class SideParts(MatPictures pictures)
             "hint" => Hint(mark, block, Now),
             "icon" => new Part(mark, new MatIcon { Icon = block.Icon is { } icon && OptionParts.HasIcon(icon) ? icon : "image", Size = 40, HorizontalAlignment = HorizontalAlignment.Center }.Use(MatIcon.ForegroundProperty, "Mat.AccentText"), _ => { }),
             "drop" => Drop(mark, block),
+            "people" => People(mark, block, Now),
+            "copy" => Copy(mark, block),
+            "text" => Read(mark, block),
             "colours" => Colours(mark, block, Now),
             _ => Tiles(mark, Now)
         };
@@ -189,16 +203,28 @@ internal sealed class SideParts(MatPictures pictures)
         text.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
             if (e.Key == Key.Escape && !string.IsNullOrEmpty(text.Text)) text.Text = "";
+            else if (now().First && e.Key == Key.Enter) Pressed?.Invoke(now(), "enter");
+            else if (now().First && e.Key == Key.Down) KeyboardNavigationHandler.GetNext(text, NavigationDirection.Next)?.Focus(NavigationMethod.Directional);
+            // In a dialog an empty search leaves the key to the window.
+            else if (e.Key == Key.Escape && isInDialog) return;
             else if (e.Key == Key.Escape) TopLevel.GetTopLevel(text)?.FocusManager?.ClearFocus();
             else return;
             e.Handled = true;
         }, RoutingStrategies.Tunnel);
-        return new Part(mark, text, one => text.Show(MatFormView.TextOf(one.Value) ?? ""));
+        var said = "";
+        return new Part(mark, text, one =>
+        {
+            var value = MatFormView.TextOf(one.Value) ?? "";
+            // While somebody types the field is theirs, but what the page has heard and then changed itself is gone: one was found and taken.
+            if (value != said && text.Text == said) text.Text = value;
+            else text.Show(value);
+            said = value;
+        });
     }
 
     private MatChoiceBox List(EditorBlock block, Func<EditorBlock> now, out Action<EditorBlock> show)
     {
-        var list = new MatChoiceBox(block.Title ?? "") { Height = 34, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var list = new MatChoiceBox(block.Title ?? "") { Height = 34, HorizontalAlignment = HorizontalAlignment.Stretch, Focusable = isInDialog };
         list.Chosen += value => Filled?.Invoke(now(), value, false);
         list.DropDownClosed += (_, _) => KeysChanged?.Invoke();
         var filled = "";
@@ -242,6 +268,7 @@ internal sealed class SideParts(MatPictures pictures)
         {
             var chip = MatOptions.Chip(option.Text);
             chip.Height = 30;
+            chip.Focusable = isInDialog;
             chip.CornerRadius = new CornerRadius(15);
             chip.Click += (_, _) =>
             {
@@ -325,21 +352,54 @@ internal sealed class SideParts(MatPictures pictures)
 
     private Part Hint(string mark, EditorBlock block, Func<EditorBlock> now)
     {
-        var words = new TextBlock { TextWrapping = TextWrapping.Wrap, TextAlignment = block.Centred ? TextAlignment.Center : TextAlignment.Left }.Themed("MatText.Muted").Use(TextBlock.FontSizeProperty, "Mat.FontSizeSm");
-        foreach (var part in block.Parts!.OfType<EditorPart>())
-        {
-            if (part.Link is not { } link)
-            {
-                words.Inlines!.Add(new Run(part.Text));
-                continue;
-            }
-            var press = Ui.Link(part.Text ?? "", () => Pressed?.Invoke(now(), link)).Use(TemplatedControl.FontSizeProperty, "Mat.FontSizeSm");
-            (press.MinHeight, press.Padding) = (0, default);
-            // On the line of the words around it.
-            press.AttachedToVisualTree += (_, _) => TextBlock.SetBaselineOffset(press, new FormattedText("x", MatLanguage.Culture, FlowDirection.LeftToRight, new Typeface(press.FontFamily, weight: press.FontWeight), press.FontSize, null).Baseline);
-            words.Inlines!.Add(new InlineUIContainer(press) { BaselineAlignment = BaselineAlignment.Baseline });
-        }
+        var words = PeopleList.Line(block.Parts!, link => Pressed?.Invoke(now(), link));
+        words.TextAlignment = block.Centred ? TextAlignment.Center : TextAlignment.Left;
         return new Part(mark, words, _ => { });
+    }
+
+    private Part People(string mark, EditorBlock block, Func<EditorBlock> now)
+    {
+        var list = new PeopleList(block.Look).Named(block.Title ?? "");
+        list.Pressed += (key, part) => PersonPressed?.Invoke(now(), key, part);
+        list.Chosen += (key, value) => PersonFilled?.Invoke(now(), key, value);
+        return new Part(mark, list, one => list.Show([.. one.People!.OfType<EditorPerson>()]));
+    }
+
+    /// <summary>Words to take along. The window copies them: the page has not the keys while one lies above it.</summary>
+    private static Part Copy(string mark, EditorBlock block)
+    {
+        var text = new TextBox { IsReadOnly = true, VerticalContentAlignment = VerticalAlignment.Center }.Named(block.Title ?? "");
+        text.GotFocus += (_, _) => Ui.Post(text.SelectAll);
+        var button = new Button { Content = new MatIconLabel(block.Icon is { } icon && OptionParts.HasIcon(icon) ? icon : "copy", block.Text ?? "") }.Named(block.Text ?? "");
+        ToCopy(button, () => (text.Text ?? "", block.Done));
+        Grid.SetColumn(button, 1);
+        return new Part(mark, new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8, Children = { text, button } }, one => text.Text = MatFormView.TextOf(one.Value));
+    }
+
+    /// <summary>A button that copies: for a moment it says that it has.</summary>
+    public static void ToCopy(Button button, Func<(string Text, string? Done)> what) => button.Click += async (_, _) =>
+    {
+        if (TopLevel.GetTopLevel(button)?.Clipboard is not { } clipboard) return;
+        var (words, done) = what();
+        await clipboard.SetTextAsync(words);
+        if (done is not { Length: > 0 } || button.Content is TextBlock) return;
+        var (before, name) = (button.Content, AutomationProperties.GetName(button));
+        AutomationProperties.SetLiveSetting(button, AutomationLiveSetting.Polite);
+        var now = new TextBlock { Text = done };
+        button.MinWidth = button.Bounds.Width;
+        button.Content = now;
+        button.Named(done);
+        await Task.Delay(2000);
+        if (button.Content != now) return;
+        button.Content = before;
+        button.Named(name ?? "");
+    };
+
+    /// <summary>A long text as it was written.</summary>
+    private static Part Read(string mark, EditorBlock block)
+    {
+        var text = new SelectableTextBlock { Text = block.Text, TextWrapping = TextWrapping.Wrap }.Use(TextBlock.FontFamilyProperty, "Mat.Mono").Use(TextBlock.FontSizeProperty, "Mat.FontSizeXs").Use(TextBlock.ForegroundProperty, "Mat.Text");
+        return new Part(mark, new Border { Child = text, Padding = new Thickness(14, 12), CornerRadius = new CornerRadius(8) }.Use(Border.BackgroundProperty, "Mat.Surface2"), _ => { });
     }
 
     private Part Drop(string mark, EditorBlock block)
@@ -446,7 +506,7 @@ internal sealed class SideParts(MatPictures pictures)
     private Part Form(string mark, EditorBlock block, Func<EditorBlock> now)
     {
         static MatForm Of(EditorBlock one) => new(one.Key, "options", "", "", false, [.. one.Form!.Fields!.OfType<MatField>()], []);
-        var view = new MatFormView(Of(block), isInDialog: false, pictures);
+        var view = new MatFormView(Of(block), isInDialog, pictures);
         var fields = JsonSerializer.Serialize(view.Form.Fields);
         view.Filled += (key, value, isMoving) => FieldFilled?.Invoke(now(), key, value, isMoving);
         view.KeysChanged += () => KeysChanged?.Invoke();

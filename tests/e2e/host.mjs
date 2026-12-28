@@ -148,7 +148,7 @@ export async function start({ mac = false, keep = null, language = 'de' } = {}) 
     return { press: () => answer('press', { key: 'print' }, 'print') };
   };
   return {
-    dialog, printed, asked: () => asked, printView: () => print,
+    dialog, printed, answer, asked: () => asked, printView: () => print,
     area, heading, picture, side: () => side, order,
     origin, times, page, browser, folder, library, problems, line, ask, state, press, tell: text => host.stdin.write(text + '\n'), output: () => output,
     async end() { await browser.close(); host.stdin.end(); await new Promise(resolve => host.exitCode === null ? host.once('exit', resolve) : resolve()); if (!keep) fs.rmSync(folder, { recursive: true, force: true }); },

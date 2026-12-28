@@ -17,7 +17,7 @@ using System.Text.Json;
 namespace MatCanDesktop.Dialogs;
 
 /// <summary>
-/// What the editor asks (docs/HOST.md in MatCan, "Dialogs, questions and menus"), as a window: a form, or the browser of the pictures. It stays until the editor has taken the answer or says that there is
+/// What the editor asks (docs/HOST.md in MatCan, "Dialogs, questions and menus"), as a window: a form, or blocks as in the column (the browser of the pictures, sharing). It stays until the editor has taken the answer or says that there is
 /// nothing to answer any more.
 /// </summary>
 internal sealed class PageDialog : MatWindow
@@ -32,6 +32,7 @@ internal sealed class PageDialog : MatWindow
     private readonly TextBlock _nothing = Ui.Text("", "MatText.Muted");
     private readonly StackPanel _right = new() { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right }, _left = new() { Orientation = Orientation.Horizontal, Spacing = 8 };
     private readonly Dictionary<string, Button> _buttons = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _copies = new(StringComparer.Ordinal);
     private readonly Border _over = new() { IsVisible = false, IsHitTestVisible = false, BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(12), Margin = new Thickness(12) };
 
     // The browser of the pictures.
@@ -49,8 +50,10 @@ internal sealed class PageDialog : MatWindow
         (Id, _orders, _pictures) = (dialog.Id, orders, pictures);
         var isWide = dialog.Form is null;
         (Title, Width, CanResize, ShowInTaskbar, WindowStartupLocation) = (dialog.Title, WidthOf(dialog), isWide, false, WindowStartupLocation.CenterOwner);
-        if (isWide) (Height, MinWidth, MinHeight) = (680, 560, 420);
-        else SizeToContent = SizeToContent.Height;
+        if (isWide) (Height, MinWidth, MinHeight) = (dialog.Narrow ? Math.Clamp(most + 90, 560, 720) : 680, dialog.Narrow ? 480 : 560, 420);
+        // What only has something to read is no higher than that, and can be made larger.
+        if (!isWide || IsForReading(dialog)) SizeToContent = SizeToContent.Height;
+        if (isWide && IsForReading(dialog)) (Height, MinHeight, MaxHeight) = (double.NaN, 260, Math.Clamp(most + 90, 560, 720));
         _problem.Hide();
         AutomationProperties.SetLiveSetting(_status, AutomationLiveSetting.Polite);
         _status.VerticalAlignment = VerticalAlignment.Center;
@@ -61,9 +64,12 @@ internal sealed class PageDialog : MatWindow
         Control body;
         if (isWide)
         {
-            _parts = new SideParts(pictures);
+            _parts = new SideParts(pictures, isInDialog: true);
             _parts.Pressed += (block, part) => Ask("press", block.Key, part: part);
             _parts.Filled += (block, value, isMoving) => _orders.Send("fill", n => new DialogOrder(n, "fill", Id, block.Key, Value: value), isMoving);
+            _parts.FieldFilled += (block, field, value, isMoving) => _orders.Send("fill", n => new DialogOrder(n, "fill", Id, block.Key, field, Value: value, Moving: isMoving), isMoving);
+            _parts.PersonPressed += (block, key, part) => Ask("press", block.Key, key, part);
+            _parts.PersonFilled += (block, key, value) => _orders.Send("fill", n => new DialogOrder(n, "fill", Id, block.Key, key, Value: value));
             _parts.More += block => Ask("more", block.Key);
             _parts.TilePressed += (block, tile, _) => Ask("press", block.Key, tile.Item.Key);
             _parts.TileLinked += (block, tile, link) => Ask("press", block.Key, tile.Item.Key, link);
@@ -95,8 +101,9 @@ internal sealed class PageDialog : MatWindow
         Show(dialog);
         Opened += (_, _) =>
         {
+            if (isWide && SizeToContent != SizeToContent.Manual) (SizeToContent, MaxHeight) = (SizeToContent.Manual, double.PositiveInfinity);
             if (View?.First is { } first) first.Focus(NavigationMethod.Tab);
-            else if (_headParts.Select(part => part.Node).OfType<TextBox>().FirstOrDefault() is { } search) search.Focus();
+            else SearchField?.Focus();
         };
         Closing += (_, e) =>
         {
@@ -117,6 +124,10 @@ internal sealed class PageDialog : MatWindow
         });
         AddHandler(KeyDownEvent, OnPasteKey, RoutingStrategies.Tunnel);
     }
+
+    private static bool IsForReading(EditorDialog dialog) => dialog is { Narrow: true, Form: null, Blocks.Count: > 0 } && !(dialog.Head ?? []).Concat(dialog.Blocks).Any(block => block?.Kind == "search");
+
+    private TextBox? SearchField => _headParts.Concat(_blockParts).Select(part => part.Node).OfType<TextBox>().FirstOrDefault();
 
     public string Id { get; }
     /// <summary>The form; null in the browser of the pictures.</summary>
@@ -149,12 +160,14 @@ internal sealed class PageDialog : MatWindow
         {
             parts.Arrange(_headPanel, _headParts, dialog.Head ?? []);
             parts.Arrange(_blockPanel, _blockParts, dialog.Blocks ?? []);
+            // What had the keys has gone: somebody was found and taken.
+            if (IsVisible && FocusManager?.GetFocusedElement() is null) SearchField?.Focus();
             // Something else is shown: begin at the top.
-            var place = string.Join('|', (dialog.Head ?? []).Concat(dialog.Blocks ?? []).OfType<EditorBlock>().Where(block => block.Kind is "chips" or "search" or "list").Select(block => MatFormView.TextOf(block.Value)));
+            var place = string.Join('|', (dialog.Head ?? []).Concat(dialog.Blocks ?? []).OfType<EditorBlock>().Where(block => block.Kind is "chips" or "search" || block.Kind == "list" && !dialog.Narrow).Select(block => MatFormView.TextOf(block.Value)));
             if (place != _place) _scroll.Offset = default;
             _place = place;
         }
-        var isEmpty = _parts is not null && _blockParts.TrueForAll(part => part.Block.Kind != "tiles");
+        var isEmpty = _parts is not null && _blockParts.TrueForAll(part => !dialog.Narrow && part.Block.Kind != "tiles");
         _status.Text = _nothing.Text = dialog.Status;
         _nothing.IsVisible = isEmpty && !string.IsNullOrEmpty(dialog.Status);
         // Read aloud it stays, seen it stands once.
@@ -178,7 +191,8 @@ internal sealed class PageDialog : MatWindow
                 // Enter and Escape both leave everything as it is when the question is about losing something.
                 var button = new Button { IsCancel = isNo, IsDefault = isDanger ? isNo : item.Look == "main" };
                 if (item.Look is "main" or "danger") button.Theme = Ui.Theme(item.Look == "main" ? "MatButton.Primary" : "MatButton.Danger");
-                button.Click += (_, _) => Press(item.Key);
+                if (item.Copy is null) button.Click += (_, _) => Press(item.Key);
+                else SideParts.ToCopy(button, () => (_copies.GetValueOrDefault(item.Key) ?? "", item.Done));
                 _buttons[item.Key] = button;
                 // Of the buttons at the right the one that does it is the last.
                 if (item.Aside) _left.Children.Add(button);
@@ -188,6 +202,7 @@ internal sealed class PageDialog : MatWindow
         foreach (var item in wanted)
         {
             var button = _buttons[item.Key];
+            if (item.Copy is not null) _copies[item.Key] = item.Copy;
             button.Content = item.Text;
             button.Named(item.Text ?? "");
             button.IsEnabled = !item.Off;
@@ -199,7 +214,7 @@ internal sealed class PageDialog : MatWindow
     /// <summary>A picture as large as there is room: the sheet of a template.</summary>
     private (Control, Action<JsonElement?>) Picture(MatField field, MatFormView view)
     {
-        var picture = new MatPicture(_pictures, 280) { HorizontalAlignment = HorizontalAlignment.Center };
+        var picture = new MatPicture(_pictures, field.Max > 0 ? field.Max : 280) { HorizontalAlignment = HorizontalAlignment.Center };
         var frame = new Border { Padding = new Thickness(14), CornerRadius = new CornerRadius(10), Child = picture }.Use(Border.BackgroundProperty, "Mat.Surface2").Named(field.Title ?? "");
         return (frame, now => picture.Show(MatFormView.TextOf(now)));
     }
@@ -208,7 +223,8 @@ internal sealed class PageDialog : MatWindow
     private static double WidthOf(EditorDialog dialog)
     {
         var fields = dialog.Form?.Fields?.OfType<MatField>().ToList();
-        if (fields is null) return 900;
+        if (fields is null) return dialog.Narrow ? 640 : 900;
+        if (fields.Exists(field => field is { Kind: "picture", Max: > 400 })) return 860;
         if (fields.Exists(field => field.Kind == "keys")) return 860;
         if (fields.TrueForAll(field => field.Kind is "hint" or "note")) return 460;
         return dialog.Buttons is { Count: > 2 } ? 620 : 560;

@@ -69,6 +69,8 @@ internal sealed class SideColumn : Panel
             _orders.Send("move", n => new SideOrder(n, "move", Key: block.Key, Item: id, To: to, Where: where));
             _isAsked = true;
         };
+        _parts.PersonPressed += (block, key, part) => Ask("press", key: block.Key, item: key, part: part);
+        _parts.PersonFilled += (block, key, value) => _orders.Send("fill", n => new SideOrder(n, "fill", Key: block.Key, Item: key, Value: value));
         _parts.TilePressed += (block, tile, isByKeys) => PressTile(block, tile.Item.Key, null, isByKeys);
         _parts.TileTurned += (block, tile, at) => { if (tile.Item.Variants?.ElementAtOrDefault(at) is { } variant) Ask("turn", key: block.Key, item: tile.Item.Key, part: variant.Key); };
         _parts.TileOpening += ShowVariants;

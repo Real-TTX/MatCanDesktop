@@ -1,12 +1,13 @@
 // The editor with the designs of a server, end to end: a real MatCan, connected as a person does it, and the window of the program in between.
-// node server.mjs <address of a MatCan with an empty database>, or one this script has set up before.
+// node server.mjs <address of a MatCan with an empty database>, or one this script has set up before. [--record]: see shared.mjs.
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 import { start } from './host.mjs';
+import { provide, shared } from './shared.mjs';
 
-const server = (process.argv[2] ?? 'http://localhost:3043').replace(/\/$/, '');
+const server = (process.argv.slice(2).find(one => !one.startsWith('-')) ?? 'http://localhost:3043').replace(/\/$/, '');
 const account = { email: 'admin@example.com', password: 'Start12345' };
 const shots = process.env.SHOTS;
 const e = await start();
@@ -65,6 +66,7 @@ try {
   const address = (await e.line(/ENTER (\S+)/))[1];
   const proxy = new URL(address).origin;
   assert.notEqual(proxy, e.origin);
+  await provide(page);
   await page.goto(address);
   await step('the editor of the server opens', async () => {
     await loaded();
@@ -98,7 +100,10 @@ try {
     await saved();
   });
 
-  await step('a shared link leads to the server, not to the program', async () => {
+  // The page of an older server draws them itself.
+  const isWindow = await page.evaluate(() => !!window.DtDesigner.dialogs && !!window.DtFontsMore?.letters);
+  const more = isWindow ? await shared({ e, person, server, design, step, isRecording: process.argv.includes('--record') }) : null;
+  if (!isWindow) await step('a shared link leads to the server, not to the program', async () => {
     await e.press('share');
     await page.waitForSelector('dialog[open]');
     await shot(page, 'server-5-share');
@@ -189,6 +194,12 @@ try {
     await e.line(/LEAVE Left/, 20000);
   });
 
+  await more?.copied(async id => {
+    e.tell('server-open ' + id);
+    await page.goto((await e.line(/ENTER (\S+)/))[1]);
+    await loaded();
+  });
+
   await step('a design that is gone is said by the program', async () => {
     e.tell('server-open 999999');
     await page.goto((await e.line(/ENTER (\S+)/))[1]);
@@ -216,7 +227,7 @@ try {
     await shot(page, 'server-8-disconnected');
   });
 } finally {
-  const unexpected = e.problems.filter(problem => !/401|404|ERR_|Failed to load/.test(problem));
+  const unexpected = e.problems.filter(problem => !/401|404|ERR_|Failed to load|^400 .*\/link$/.test(problem));
   if (unexpected.length) { failed++; console.log('FAIL  the page complained:\n  ' + unexpected.slice(0, 8).join('\n  ')); }
   if (failed) console.log(e.output().slice(-1500));
   await e.end();
