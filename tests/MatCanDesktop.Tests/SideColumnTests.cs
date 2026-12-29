@@ -112,7 +112,7 @@ public sealed class SideColumnTests
     private static async Task Run(string file, Action<Stage> check)
     {
         await using var app = new TestApp();
-        using var session = HeadlessUnitTestSession.StartNew(typeof(WindowTests));
+        using var session = new TestSession();
         Exception? wrong = null;
         await session.Dispatch(() =>
         {

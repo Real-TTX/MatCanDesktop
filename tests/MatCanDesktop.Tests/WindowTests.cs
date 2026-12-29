@@ -24,7 +24,7 @@ public sealed class WindowTests
     public async Task From_a_format_to_the_editor_and_back(string language)
     {
         await using var app = new TestApp();
-        using var session = HeadlessUnitTestSession.StartNew(typeof(WindowTests));
+        using var session = new TestSession();
         // With a result, or nobody waits for the end of it.
         Exception? wrong = null;
         await session.Dispatch(async () =>
@@ -265,7 +265,7 @@ public sealed class WindowTests
     {
         await using var app = new TestApp();
         await using var server = new FakeServer { IsAllowed = null };
-        using var session = HeadlessUnitTestSession.StartNew(typeof(WindowTests));
+        using var session = new TestSession();
         Exception? wrong = null;
         await session.Dispatch(async () =>
         {
@@ -436,7 +436,7 @@ public sealed class WindowTests
     public async Task A_picture_dropped_on_the_start_page_begins_a_design(string language)
     {
         await using var app = new TestApp();
-        using var session = HeadlessUnitTestSession.StartNew(typeof(WindowTests));
+        using var session = new TestSession();
         Exception? wrong = null;
         await session.Dispatch(async () =>
         {
@@ -510,7 +510,7 @@ public sealed class WindowTests
     {
         if (!OperatingSystem.IsWindows()) return;
         await using var app = new TestApp();
-        using var session = HeadlessUnitTestSession.StartNew(typeof(WindowTests));
+        using var session = new TestSession();
         Exception? wrong = null;
         await session.Dispatch(async () =>
         {
@@ -553,7 +553,7 @@ public sealed class WindowTests
     public async Task The_setup_asks_for_as_little_as_it_can()
     {
         if (!OperatingSystem.IsWindows()) return;
-        using var session = HeadlessUnitTestSession.StartNew(typeof(WindowTests));
+        using var session = new TestSession();
         Assert.True(await session.Dispatch(async () =>
         {
             App.UseLanguage("de");

@@ -19,7 +19,7 @@ public sealed class UpdaterTests
         var attempt = Path.Combine(Directory.CreateDirectory(paths.DataFolder).FullName, "update-attempt");
         var feed = new UpdateTests.Feed();
         feed.Put(7, "sieben"); // no program, so the setup cannot start: an installation that failed
-        using var session = HeadlessUnitTestSession.StartNew(typeof(WindowTests));
+        using var session = new TestSession();
         Exception? wrong = null;
         await session.Dispatch(async () =>
         {

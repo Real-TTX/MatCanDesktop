@@ -120,6 +120,7 @@ jobs:
       - name: Test
         run: dotnet test tests/MatCanDesktop.Tests -c Release --blame-hang-timeout 3m --logger "console;verbosity=normal"
       - name: The real window with the browser of the system
+        if: ${{ !cancelled() }}
         run: |
           dotnet build tests/RealWindow -c Release
           mkdir -p shots/window
