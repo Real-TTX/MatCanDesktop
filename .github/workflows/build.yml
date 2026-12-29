@@ -113,7 +113,10 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: What the window needs
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb openbox xdotool dbus-x11 x11-utils imagemagick desktop-file-utils libsecret-1-0 libwebkit2gtk-4.1-0 > /dev/null
+        timeout-minutes: 15
+        run: |
+          . scripts/ci-retry.sh   # install_packages
+          install_packages xvfb openbox xdotool dbus-x11 x11-utils imagemagick desktop-file-utils libsecret-1-0 libwebkit2gtk-4.1-0
       - name: Build
         run: |
           dotnet build src/MatCanDesktop -c Release
@@ -159,8 +162,10 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build tests/EditorHost
       - run: |
+          . ../../scripts/ci-retry.sh   # attempts
           npm ci
-          npx playwright install --with-deps chromium-headless-shell
+          attempts sudo timeout -k 10 240 "$(which node)" node_modules/playwright-core/cli.js install-deps chromium-headless-shell
+          npx playwright install chromium-headless-shell
           node editor.mjs
           node editor.mjs mac
           node english.mjs
@@ -190,12 +195,16 @@ jobs:
       # The packages before their list: nobody reads of a package that is not there yet.
       - name: Publish
         if: needs.version.outputs.channel == 'release'
+        timeout-minutes: 45
         run: |
+          . scripts/ci-retry.sh   # create_release, retry
           cd packages
-          gh release view release-channel > /dev/null 2>&1 || gh release create release-channel --target "$GITHUB_SHA" --title MatCan --notes "Immer die neueste Version. Windows: MatCanSetup.exe. Mac: MatCan-macOS-arm64.dmg (Apple Silicon) oder -x64.dmg (Intel). Installierte Versionen aktualisieren sich von hier aus selbst."
-          gh release upload release-channel MatCanSetup.exe MatCan-macOS-*.dmg MatCan-macOS-*.zip MatCan-linux-x64.tar.gz --clobber
-          gh release upload release-channel matcan-update.json --clobber
-          gh release edit release-channel --title "MatCan $VERSION (neueste Version)"
+          create_release release-channel --target "$GITHUB_SHA" --title MatCan --notes "Immer die neueste Version. Windows: MatCanSetup.exe. Mac: MatCan-macOS-arm64.dmg (Apple Silicon) oder -x64.dmg (Intel). Installierte Versionen aktualisieren sich von hier aus selbst."
+          retry 120 gh release upload release-channel MatCanSetup.exe MatCan-macOS-*.dmg MatCan-macOS-*.zip MatCan-linux-x64.tar.gz --clobber
+          retry 120 gh release upload release-channel matcan-update.json --clobber
+          retry 60 gh release edit release-channel --title "MatCan $VERSION (neueste Version)"
           mv MatCanSetup.exe "MatCanSetup-$VERSION.exe"; for arch in arm64 x64; do mv MatCan-macOS-$arch.dmg "MatCan-$VERSION-macOS-$arch.dmg"; done
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "MatCan $VERSION" --generate-notes "MatCanSetup-$VERSION.exe" MatCan-$VERSION-macOS-*.dmg
-          gh release upload "v$VERSION" *-linux-x64.tar.gz
+          # a draft until all files are there, so that nobody sees a release half done
+          create_release "v$VERSION" --draft --target "$GITHUB_SHA" --title "MatCan $VERSION" --generate-notes
+          retry 120 gh release upload "v$VERSION" "MatCanSetup-$VERSION.exe" MatCan-$VERSION-macOS-*.dmg *-linux-x64.tar.gz --clobber
+          retry 60 gh release edit "v$VERSION" --draft=false
