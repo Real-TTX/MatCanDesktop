@@ -198,3 +198,4 @@ jobs:
           gh release edit release-channel --title "MatCan $VERSION (neueste Version)"
           mv MatCanSetup.exe "MatCanSetup-$VERSION.exe"; for arch in arm64 x64; do mv MatCan-macOS-$arch.dmg "MatCan-$VERSION-macOS-$arch.dmg"; done
           gh release create "v$VERSION" --target "$GITHUB_SHA" --title "MatCan $VERSION" --generate-notes "MatCanSetup-$VERSION.exe" MatCan-$VERSION-macOS-*.dmg
+          gh release upload "v$VERSION" *-linux-x64.tar.gz
