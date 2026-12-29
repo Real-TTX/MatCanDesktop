@@ -1,6 +1,6 @@
 # MatCan (Desktop)
 
-MatCan für Windows und macOS: Etiketten, Karten, Plakate, Social-Media-Bilder und mehr gestalten, mit demselben Editor und denselben Vorlagen wie [MatCan](https://github.com/Real-TTX/MatCan) im Browser. Ohne Server und ohne Internet; die Designs sind Dateien in einem Ordner deiner Wahl, auch auf einem NAS. Wer ein eigenes MatCan hat, verbindet es und bearbeitet auch dessen Designs.
+MatCan für Windows, macOS und Linux: Etiketten, Karten, Plakate, Social-Media-Bilder und mehr gestalten, mit demselben Editor und denselben Vorlagen wie [MatCan](https://github.com/Real-TTX/MatCan) im Browser. Ohne Server und ohne Internet; die Designs sind Dateien in einem Ordner deiner Wahl, auch auf einem NAS. Wer ein eigenes MatCan hat, verbindet es und bearbeitet auch dessen Designs.
 
 | | |
 | --- | --- |
@@ -16,6 +16,8 @@ MatCan für Windows und macOS: Etiketten, Karten, Plakate, Social-Media-Bilder u
 [Neueste Version](https://github.com/Real-TTX/MatCanDesktop/releases/tag/release-channel): unter Windows `MatCanSetup.exe`, auf dem Mac `MatCan-macOS-arm64.dmg` (Apple Silicon) oder `MatCan-macOS-x64.dmg` (Intel). Die Mac-App ist noch nicht bei Apple beglaubigt; beim ersten Mal unter Systemeinstellungen › Datenschutz & Sicherheit „Dennoch öffnen“ wählen.
 
 Ohne Server nicht dabei: Seriendruck, Etikettenbögen, KI und Fotosuche.
+
+- **Linux** (x64): `MatCan-linux-x64.tar.gz` entpacken und `./install.sh` starten – ohne Root-Rechte; `./install.sh --remove` entfernt es wieder.
 
 ## Mit einem MatCan-Server
 
