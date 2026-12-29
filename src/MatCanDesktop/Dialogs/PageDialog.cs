@@ -220,7 +220,9 @@ internal sealed class PageDialog : MatWindow
     }
 
     /// <summary>A question needs less room than a form, the shortcuts stand in two columns, the pictures in five.</summary>
-    private static double WidthOf(EditorDialog dialog)
+    private static double WidthOf(EditorDialog dialog) => OperatingSystem.IsLinux() ? Math.Round(WidthFor(dialog) * 1.12) : WidthFor(dialog); // its fonts are wider
+
+    private static double WidthFor(EditorDialog dialog)
     {
         var fields = dialog.Form?.Fields?.OfType<MatField>().ToList();
         if (fields is null) return dialog.Narrow ? 640 : 900;

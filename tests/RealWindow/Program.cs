@@ -20,7 +20,7 @@ Environment.SetEnvironmentVariable(AppPaths.DataVariable, Path.Combine(folder, "
 IBrowser? browser = null;
 var make = Browsers.Make;
 Browsers.Make = () => browser = make();
-using var limit = new Timer(_ => { Console.WriteLine("WRONG: it takes longer than 150 seconds"); Environment.Exit(3); }, null, TimeSpan.FromSeconds(150), Timeout.InfiniteTimeSpan);
+using var limit = new Timer(_ => { Console.WriteLine("WRONG: it takes longer than expected"); Environment.Exit(3); }, null, TimeSpan.FromSeconds(OperatingSystem.IsLinux() ? 360 : 150), Timeout.InfiniteTimeSpan);
 
 if (OperatingSystem.IsWindows())
 {
@@ -206,7 +206,7 @@ async Task SideAsync(MainWindow window, Func<string> design)
 {
     int Shapes() => design().Split("\"shape\"").Length - 1;
     var column = ColumnOf(window);
-    var editor = window.GetVisualDescendants().OfType<Control>().Single(control => control is IBrowser);
+    var editor = browser!.Control;
     // A text is still open in the page: a press beside it ends that.
     await PressAreaAsync(window, "elements");
     await Task.Delay(500);
@@ -683,6 +683,7 @@ void Picture(TopLevel window, string name)
     }
     picture.Save(Path.Combine(folder, name + ".png"));
 #else
+    if (OperatingSystem.IsLinux()) LinuxHand.Take(window, Path.Combine(folder, name + ".png"));
     if (!OperatingSystem.IsMacOS()) return;
     var number = (uint)Send(window.TryGetPlatformHandle()!.Handle, Selector("windowNumber"));
     var image = Native.CGWindowListCreateImage(new Rectangle(double.PositiveInfinity, double.PositiveInfinity, 0, 0), 8, number, 1);

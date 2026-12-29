@@ -54,6 +54,13 @@ internal static class Mouse
 #else
     private static async Task SendAsync(TopLevel at, Point place, int what)
     {
+        if (OperatingSystem.IsLinux())
+        {
+            if (what is 1 or 2) await LinuxHand.MoveAsync(at, place);
+            else await LinuxHand.PressAsync(isDown: what == 0);
+            await Task.Delay(25);
+            return;
+        }
         var window = at.TryGetPlatformHandle()!.Handle;
         // From the bottom; the title bar of the system is part of the page of this window.
         var e = MouseEvent(Class("NSEvent"), Selector("mouseEventWithType:location:modifierFlags:timestamp:windowNumber:context:eventNumber:clickCount:pressure:"), what switch { 0 => 1u, 1 => 6u, 2 => 5u, _ => 2u },
@@ -67,11 +74,12 @@ internal static class Mouse
 
     public static bool HasKeys(TopLevel at)
     {
+        if (OperatingSystem.IsLinux()) return LinuxHand.HasKeys(at);
         var handle = (Avalonia.Platform.IMacOSTopLevelPlatformHandle)at.TryGetPlatformHandle()!;
         return Send(handle.NSWindow, Selector("firstResponder")) == handle.NSView;
     }
 
-    public static Task TypeAsync(TopLevel at, string text) => throw new NotSupportedException();
+    public static Task TypeAsync(TopLevel at, string text) => OperatingSystem.IsLinux() ? LinuxHand.TypeAsync(text) : throw new NotSupportedException();
 
     private const string Library = "/usr/lib/libobjc.A.dylib";
     [DllImport(Library, EntryPoint = "objc_msgSend")] private static extern IntPtr MouseEvent(IntPtr type, IntPtr selector, nuint kind, double x, double y, nuint flags, double time, IntPtr window, IntPtr context, nint number, nint clicks, float pressure);
