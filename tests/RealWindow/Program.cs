@@ -42,6 +42,7 @@ void Start() => MatCanDesktop.Program.BuildAvaloniaApp().AfterSetup(_ => Dispatc
     catch (Exception exception)
     {
         Console.WriteLine("WRONG: " + exception);
+        if (OperatingSystem.IsLinux() && ((IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!).Windows.OfType<MainWindow>().FirstOrDefault() is { } window) LinuxHand.Tell(window, Path.Combine(folder, "9-wrong.png"));
         Environment.Exit(1);
     }
 }, DispatcherPriority.Background)).StartWithClassicDesktopLifetime([], ShutdownMode.OnExplicitShutdown);
