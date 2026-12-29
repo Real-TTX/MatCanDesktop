@@ -5,6 +5,10 @@ Guidance for working in this repository. What the program is, its map, building,
 ## Rules
 
 - **Two copies are never edited here:** `external/MatCan` (the submodule: the editor is that of the server) and `src/MatCanDesktop/MatDesktop`. What the embedded browser needs beside the editor is in `src/MatCanDesktop.Core/Editor/desktop.js`.
+- **Linux** (x86-64): `scripts/package-linux.sh` builds `MatCan-linux-x64.tar.gz` with its `install.sh` (no root, `~/.local/opt/MatCan`; the app's own values in `scripts/linux-app.conf`),
+  `scripts/smoke-linux.sh` installs and starts it on an empty desktop in the CI job `linux`. The browser there is `Browser/LinuxBrowser` (WebKitGTK 4.1). The three scripts and `LinuxApp.cs`,
+  `LinuxWebView.cs` are COPIES from MatLauncher (`tools/linux`; package, places and limits: its docs/LINUX.md): never edit them here, change them there and run `node tools/linux/copy.mjs
+  ../MatCanDesktop`.
 - **What page and program say to each other is `docs/HOST.md` in MatCan** (`window.DtHost` in `desktop.js`, `js/designer.native.js` there): a change begins there, both sides only ever add. The page of an older server knows nothing of it: `desktop.js` then looks at its hidden head, and `EditorBar.WordsOf` has the words. Keep that way.
 - **The row above the design is `OptionRow`, but the editor says what is in it** (`js/designer.options.js` in MatCan): a new control is made there, not here. After a change of it `node tests/e2e/options.mjs --record` writes the rows anew that `OptionRowTests` draws.
   The generic parts (`MatFormView`, `MatOrders`, `MatPictures`, `MatFreshMenu` …) are in MatDesktop, for MatPixel too: a mistake in them is mended in MatDesign.
