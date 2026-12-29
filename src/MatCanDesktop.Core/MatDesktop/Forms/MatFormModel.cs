@@ -1,4 +1,4 @@
-// MatDesktop 0.9.1 – a copy from MatDesign, do not edit here
+// MatDesktop 0.9.5 – a copy from MatDesign, do not edit here
 // Plain C#, only System: the core of a program can read these from what a page or a server sends.
 using System.Globalization;
 using System.Text.Json;

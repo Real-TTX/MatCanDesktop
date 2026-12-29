@@ -1,4 +1,4 @@
-// MatDesktop 0.9.1 – a copy from MatDesign, do not edit here
+// MatDesktop 0.9.5 – a copy from MatDesign, do not edit here
 // Plain C#, only System: a WinForms tray can build its ContextMenuStrip from Build() too.
 namespace MatDesktop;
 
