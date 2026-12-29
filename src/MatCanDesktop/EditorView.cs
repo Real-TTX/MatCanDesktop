@@ -34,7 +34,10 @@ internal sealed class EditorView(string dataFolder) : Panel
             catch (BrowserMissingException)
             {
                 if (browser is not null) Children.Remove(browser.Control);
-                Children.Add(new MatEmptyState("globe", T("Ein Baustein von Windows fehlt", "A part of Windows is missing"), T("Der Editor braucht „Microsoft Edge WebView2“. Installiere es und öffne das Design noch einmal.", "The editor needs “Microsoft Edge WebView2”. Install it and open the design again."),
+                if (OperatingSystem.IsLinux())
+                    Children.Add(new MatEmptyState("globe", T("Ein Baustein von Linux fehlt", "A part of Linux is missing"), T("Installiere WebKitGTK 4.1 (Debian und Ubuntu: libwebkit2gtk-4.1-0) und öffne das Design noch einmal.", "Install WebKitGTK 4.1 (Debian and Ubuntu: libwebkit2gtk-4.1-0) and open the design again."), null));
+                else
+                    Children.Add(new MatEmptyState("globe", T("Ein Baustein von Windows fehlt", "A part of Windows is missing"), T("Der Editor braucht „Microsoft Edge WebView2“. Installiere es und öffne das Design noch einmal.", "The editor needs “Microsoft Edge WebView2”. Install it and open the design again."),
                     Ui.Button("download", T("WebView2 holen", "Get WebView2"), () => Ui.OpenExternal("https://go.microsoft.com/fwlink/p/?LinkId=2124703"), isPrimary: true)));
                 return;
             }

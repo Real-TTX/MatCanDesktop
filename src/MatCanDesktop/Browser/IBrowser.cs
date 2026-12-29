@@ -5,7 +5,7 @@ namespace MatCanDesktop.Browser;
 /// <param name="IsDeveloper">Shows the tools for developers.</param>
 internal sealed record BrowserOptions(string DataFolder, bool IsDeveloper);
 
-/// <summary>The browser of the system in a control: WebView2 (Windows), WKWebView (macOS). It shows the editor.</summary>
+/// <summary>The browser of the system in a control: WebView2 (Windows), WKWebView (macOS), WebKitGTK (Linux). It shows the editor.</summary>
 internal interface IBrowser
 {
     Control Control { get; }
@@ -38,6 +38,6 @@ internal static class Browsers
 #if WINDOWS
         new WebView2Browser();
 #else
-        OperatingSystem.IsMacOS() ? new WebKitBrowser() : throw new BrowserMissingException("MatCan runs on Windows and macOS.");
+        OperatingSystem.IsMacOS() ? new WebKitBrowser() : OperatingSystem.IsLinux() ? new LinuxBrowser() : throw new BrowserMissingException("MatCan runs on Windows, macOS and Linux.");
 #endif
 }

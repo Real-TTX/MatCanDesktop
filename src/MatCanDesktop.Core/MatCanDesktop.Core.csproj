@@ -19,6 +19,7 @@
     <Using Include="MatCanDesktop.Core.Infrastructure.CoreLanguage" Static="true" />
     <Using Include="Microsoft.Extensions.Logging" />
     <InternalsVisibleTo Include="MatCanDesktop.Tests" />
+    <InternalsVisibleTo Include="MatCanDesktop" />
     <InternalsVisibleTo Include="RealWindow" />
   </ItemGroup>
 
