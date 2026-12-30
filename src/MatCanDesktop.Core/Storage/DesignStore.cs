@@ -36,6 +36,7 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
     private static readonly TimeSpan VersionWindow = TimeSpan.FromMinutes(10);
     private static readonly JsonWriterOptions Writing = new() { Indented = true, Encoder = JavaScriptEncoder.Create(UnicodeRanges.All) };
     private readonly Lock _gate = new();
+    private readonly DesignHistory _history = new(folder, time);
     private readonly Dictionary<long, DesignContent> _blank = [];
 
     /// <summary>A design was added, changed, renamed or removed.</summary>
@@ -44,13 +45,18 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
     /// <summary>All designs of the folder and its folders, the last changed first.</summary>
     public IReadOnlyList<DesignEntry> List()
     {
-        if (!folder.IsThere) return [];
-        var own = new[] { folder.Hidden, folder.Pictures, folder.Fonts }.Select(path => path + Path.DirectorySeparatorChar).ToArray();
-        var found = new DirectoryInfo(folder.Root).EnumerateFiles("*" + LibraryFolder.Ending, new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.System })
-            .Where(file => !own.Any(path => file.FullName.StartsWith(path, StringComparison.OrdinalIgnoreCase)))
-            .OrderByDescending(file => file.LastWriteTimeUtc).ToList();
+        var found = Files();
         var ids = IdsOf([.. found.Select(file => file.FullName)]);
         return [.. found.Select((file, at) => Entry(ids[at], file))];
+    }
+
+    private List<FileInfo> Files()
+    {
+        if (!folder.IsThere) return [];
+        var own = new[] { folder.Hidden, folder.Pictures, folder.Fonts }.Select(path => path + Path.DirectorySeparatorChar).ToArray();
+        return [.. new DirectoryInfo(folder.Root).EnumerateFiles("*" + LibraryFolder.Ending, new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.System })
+            .Where(file => !own.Any(path => file.FullName.StartsWith(path, StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(file => file.LastWriteTimeUtc)];
     }
 
     public DesignEntry? Find(long id) => FileOf(id) is { } file && new FileInfo(file) is { Exists: true } info ? Entry(id, info) : null;
@@ -171,7 +177,7 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
         return Add(source.Name + " (Kopie)", documentJson ?? source.DocumentJson, entry?.Thumbnail, entry?.Folder);
     }
 
-    /// <summary>Into the trash of the folder, where it stays for a month.</summary>
+    /// <summary>Into the trash of the folder, where it stays for a month with all it had.</summary>
     /// <returns>For <see cref="Restore"/>.</returns>
     public string Delete(long id)
     {
@@ -181,10 +187,10 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
             using var held = folder.Lock();
             if (FileOf(id) is not { } file || !File.Exists(file)) throw new NotFoundException();
             // Designs deleted together go within the same millisecond: each has a folder of its own.
-            var day = LibraryFolder.Free(folder.Trash, time.GetLocalNow().ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture), "");
+            var day = LibraryFolder.Free(folder.Trash, time.GetLocalNow().ToString(LibraryFolder.Moment + "-fff", CultureInfo.InvariantCulture), "");
             place = Path.Combine(day, folder.KeyOf(file) + LibraryFolder.Ending);
             Directory.CreateDirectory(Path.GetDirectoryName(place)!);
-            File.Move(file, place);
+            _history.Move(file, place);
             // The day it went in decides when it leaves, not the day of the last change.
             Directory.SetLastWriteTimeUtc(day, time.GetUtcNow().UtcDateTime);
             // Another design may get the same name: it must not find the drafts of this one.
@@ -204,11 +210,11 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
         lock (_gate)
         {
             using var held = folder.Lock();
-            var day = TrashDayOf(trashed);
+            var day = folder.DayOf(trashed)!;
             var deleted = Directory.GetLastWriteTimeUtc(day);
-            var target = Path.Combine(folder.Root, Path.GetRelativePath(day, trashed));
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Move(trashed, LibraryFolder.Free(Path.GetDirectoryName(target)!, NameOf(target), LibraryFolder.Ending));
+            var home = folder.HomeOf(trashed);
+            Directory.CreateDirectory(Path.GetDirectoryName(home)!);
+            _history.Move(trashed, LibraryFolder.Free(Path.GetDirectoryName(home)!, NameOf(home), LibraryFolder.Ending));
             RemoveEmpty(Path.GetDirectoryName(trashed)!, day, deleted);
         }
         Changed?.Invoke();
@@ -218,30 +224,64 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
     /// The folders a design has come back from, as far as they are empty. Older programs put designs deleted at the same moment into one:
     /// the others in it stay, and leave a month after they were deleted.
     /// </summary>
-    private static void RemoveEmpty(string place, string day, DateTime deleted)
+    private void RemoveEmpty(string place, string day, DateTime deleted)
     {
         try
         {
-            while (!Directory.EnumerateFileSystemEntries(place).Any())
-            {
-                // Never with what is in it: a folder that is not empty after all refuses to go.
-                Directory.Delete(place);
-                if (place == day) return;
-                place = Path.GetDirectoryName(place)!;
-            }
+            folder.RemoveEmpty(place);
             // Taking one out has moved the date that says when the others were deleted.
-            Directory.SetLastWriteTimeUtc(day, deleted);
+            if (Directory.Exists(day)) Directory.SetLastWriteTimeUtc(day, deleted);
         }
         // The design is back all the same, and EmptyTrash takes what stays.
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
     }
 
-    /// <summary>What has been in the trash for a month leaves for good.</summary>
+    /// <summary>What has been in the trash for a month leaves for good, with all it had. What lies at the names of designs that are neither here nor there is not touched: somebody may have moved them by hand.</summary>
     public void EmptyTrash()
     {
-        if (!Directory.Exists(folder.Trash)) return;
-        foreach (var day in Directory.EnumerateDirectories(folder.Trash))
-            if (Directory.GetLastWriteTimeUtc(day) < time.GetUtcNow().UtcDateTime.AddDays(-KeptTrashDays)) Directory.Delete(day, recursive: true);
+        var limit = time.GetUtcNow().UtcDateTime.AddDays(-KeptTrashDays);
+        var found = GiveBack();
+        foreach (var day in LibraryFolder.FoldersIn(folder.Trash).Where(day => Directory.GetLastWriteTimeUtc(day) < limit))
+        {
+            // What older programs have left of these designs goes with them, unless another one has the name by now. If something is held open, all wait for the next start.
+            var isDone = true;
+            foreach (var home in Directory.GetFiles(day, "*" + LibraryFolder.Ending, SearchOption.AllDirectories).Select(folder.HomeOf).Where(home => !File.Exists(home)))
+                Alone(() => isDone &= _history.HandOver(home));
+            if (isDone) Directory.Delete(day, recursive: true);
+        }
+        foreach (var day in LibraryFolder.FoldersIn(folder.TrashedHistory).Except(found))
+            if (DesignHistory.IsOlder(day, limit) && !Directory.Exists(Path.Combine(folder.Trash, Path.GetFileName(day)))) _history.Delete(day);
+        if (found.Count > 0) Changed?.Invoke();
+    }
+
+    /// <summary>An older program brings only the file of a design back, and so does somebody who takes it out of the trash by hand. The rest follows now.</summary>
+    /// <returns>The folders beside the trash where it was.</returns>
+    private HashSet<string> GiveBack()
+    {
+        HashSet<string> found = [];
+        var lost = _history.Lost();
+        if (lost.Count == 0) return found;
+        // It may be in the trash again, with what it has got since still at its name.
+        var trashed = Trashed().Select(design => design.File).ToList();
+        foreach (var home in trashed.Select(folder.HomeOf).Distinct()) Alone(() => _history.HandOver(home));
+        string[] designs = [.. Files().Select(file => file.FullName), .. trashed];
+        foreach (var place in lost)
+        {
+            if (_history.OwnerOf(place, designs) is not { } design) continue;
+            Alone(() => _history.GiveBack(place, design));
+            found.Add(place.Within);
+        }
+        return found;
+    }
+
+    /// <summary>For what is no single step of a person: nobody else writes meanwhile, neither here nor on another computer.</summary>
+    private void Alone(Action work)
+    {
+        lock (_gate)
+        {
+            using var held = folder.Lock();
+            work();
+        }
     }
 
     // ---------------------------------------------------------------------------------------- previews and earlier versions
@@ -262,9 +302,11 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
     public void GoBackTo(long id, DesignVersion version)
     {
         var current = Read(id) ?? throw new NotFoundException();
-        Save(id, current.Revision, ReadFile(id, version.File).DocumentJson, isAutosave: false);
+        // Both are read before anything is saved: the oldest version makes room for that of today.
+        var (document, picture) = (ReadFile(id, version.File).DocumentJson, version.Thumbnail is { } thumbnail ? File.ReadAllBytes(thumbnail) : null);
+        Save(id, current.Revision, document, isAutosave: false);
         // Nobody draws it anew before the editor opens it.
-        if (version.Thumbnail is not null) SaveThumbnail(id, File.ReadAllBytes(version.Thumbnail));
+        if (picture is not null) SaveThumbnail(id, picture);
     }
 
     private void KeepVersion(string file, bool isAutosave)
@@ -285,21 +327,20 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
             File.Delete(PictureOf(old));
         }
 
-        string NameAt(DateTimeOffset moment) => Path.Combine(place, moment.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + LibraryFolder.Ending);
+        string NameAt(DateTimeOffset moment) => Path.Combine(place, moment.ToString(LibraryFolder.Moment, CultureInfo.InvariantCulture) + LibraryFolder.Ending);
     }
 
     /// <summary>How an earlier version looked: beside it.</summary>
-    private static string PictureOf(string version) => version[..^LibraryFolder.Ending.Length] + ".png";
+    internal static string PictureOf(string version) => version[..^LibraryFolder.Ending.Length] + ".png";
 
-    private static DateTimeOffset DateOf(string version) => DateTime.TryParseExact(Path.GetFileName(version)[..^LibraryFolder.Ending.Length], "yyyyMMdd-HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var date)
+    private static DateTimeOffset DateOf(string version) => DateTime.TryParseExact(Path.GetFileName(version)[..^LibraryFolder.Ending.Length], LibraryFolder.Moment, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var date)
         ? new DateTimeOffset(date) : File.GetLastWriteTime(version);
 
     // ---------------------------------------------------------------------------------------- the files
 
     public static string NameOf(string file) => Path.GetFileName(file)[..^LibraryFolder.Ending.Length];
-    private string ThumbnailOf(string file) => Path.Combine(folder.Thumbnails, folder.KeyOf(file) + ".png");
-    private string VersionFolderOf(string file) => Path.Combine(folder.Versions, folder.KeyOf(file));
-    private string TrashDayOf(string trashed) => Path.Combine(folder.Trash, Path.GetRelativePath(folder.Trash, trashed).Split(Path.DirectorySeparatorChar)[0]);
+    private string ThumbnailOf(string file) => _history.Of(file).Preview;
+    private string VersionFolderOf(string file) => _history.Of(file).Versions;
 
     /// <summary>The first file of a design that was only begun.</summary>
     private string MakeFile(DesignContent blank, string documentJson)
@@ -315,19 +356,14 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
     {
         var place = Path.Combine(folder.Root, into.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(place);
-        return LibraryFolder.Free(place, LibraryFolder.FileName(name, "Design"), LibraryFolder.Ending);
+        var file = LibraryFolder.Free(place, LibraryFolder.FileName(name, "Design"), LibraryFolder.Ending);
+        _history.MakeRoom(file);
+        return file;
     }
 
     private void Move(string from, string to)
     {
-        File.Move(from, to);
-        // The preview and the earlier versions go with it; without them the design is still whole.
-        try
-        {
-            if (File.Exists(ThumbnailOf(from))) File.Move(ThumbnailOf(from), ThumbnailOf(to), overwrite: true);
-            if (Directory.Exists(VersionFolderOf(from)) && !Directory.Exists(VersionFolderOf(to))) Directory.Move(VersionFolderOf(from), VersionFolderOf(to));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+        _history.Move(from, to);
         numbers.Update(all =>
         {
             var files = new Dictionary<string, long>(all.Files);
@@ -361,9 +397,12 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
         var read = DesignPackageFormat.Read(bytes);
         if (!read.Ok || read.Package is null) throw new BizException(read.Error ?? T("Das Design ist beschädigt.", "The design is damaged."));
         using var parsed = JsonDocument.Parse(bytes.AsMemory(bytes is [0xEF, 0xBB, 0xBF, ..] ? 3 : 0));
-        var revision = parsed.RootElement.TryGetProperty("revision", out var value) && value.TryGetInt32(out var number) ? number : 1;
-        return new DesignContent(id, NameOf(file), revision, read.Package.DocumentJson);
+        return new DesignContent(id, NameOf(file), RevisionOf(parsed.RootElement), read.Package.DocumentJson);
     }
+
+    /// <summary>Every save counts on. A design without a number was put into the folder by somebody and is at the beginning.</summary>
+    internal static int RevisionOf(JsonElement design) =>
+        design.ValueKind == JsonValueKind.Object && design.TryGetProperty("revision", out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : FirstRevision;
 
     private string? FileOf(long id) => numbers.Read().Files.FirstOrDefault(pair => pair.Value == id).Key;
 

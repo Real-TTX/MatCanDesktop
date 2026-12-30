@@ -30,10 +30,12 @@ Dokumente/MatCan/
   Einladung.dtx.json            ein Design; Unterordner sind erlaubt
   Bilder/  Schriften/           was du hochgeladen hast
   Marke.json                    Farben, Schriften, Logos
-  .matcan/                      Vorschauen, Verlauf (30 Stände), Papierkorb (30 Tage)
+  .matcan/                      Vorschauen, Verlauf (30 Stände), Papierkorb (30 Tage, samt Verlauf)
 ```
 
 Ein Design lässt sich mit seinen Bildern und Schriften als eine Datei exportieren, in jedem MatCan importieren und umgekehrt. Ändern zwei Computer dasselbe Design auf einem NAS, sagt der Editor es und überschreibt nichts.
+
+Benennst oder verschiebst du ein Design im Dateimanager, bleiben Vorschau und Verlauf am alten Namen zurück. Bekommt den später ein anderes Design, kommen sie nach `.matcan/verwaist`; dort wird nichts gelöscht.
 
 ## Aufbau
 

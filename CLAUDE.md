@@ -24,6 +24,10 @@ Guidance for working in this repository. What the program is, its map, building,
   it waits for the events `copy`, `cut` and `paste`, which only the menu "Edit" (`Mac.AddEditMenu`) brings about. WebKit sends a key on when no view above it takes its command (`noop:`), and Avalonia's view takes every
   command. So that one goes around it to the window; without the view between, ⌘C, ⌘X, ⌘V, ⌘A in a field, ⌘Q and every other key of the menu bar do nothing in the editor. All other commands end in it, as they did in Avalonia's.
 - **One press is one step:** a key the page handles itself (`preventDefault`: ⌘Z, ⌘A and ⌘D at an element) never reaches the menu. After a change of keys, menu or browser run `tests/RealWindow` on a Mac: it presses them for real, also behind a locked screen, and counts.
+- **Programs of different versions share one folder** on a NAS. Older ones take every `*.dtx.json` in `.matcan/papierkorb` for a deleted design, and when they bring one back they delete the rest of its folder:
+  nothing but deleted designs goes in there. Their previews and earlier versions are beside it, in `papierkorb-verlauf` (`DesignHistory`).
+- **Previews and earlier versions lie under the name of their design, and a name goes from one design to the next.** Whose a version is, its `revision` says: every save counts on, so going back in time it falls,
+  and where it does not, another design begins. Nothing may ever set it back. Only what is proven that way is ever deleted; what belongs to nobody goes to `.matcan/verwaist` when its name is given away.
 - Texts: `T("Deutsch", "English")` side by side. Code and comments in English.
 - The repository is public: no private host names, no links to private things.
 - **Git:** commit under the owner's name only, no co-author trailers and no "generated with" lines. A push to `main` is a release; work goes to `work/…` or `dev`.

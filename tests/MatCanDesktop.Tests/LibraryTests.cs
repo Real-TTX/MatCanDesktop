@@ -23,12 +23,91 @@ public sealed class LibraryTests : IAsyncLifetime
     private int Paint(long id, string colour, bool isAutosave = false)
     {
         var design = Designs.Read(id)!;
-        var document = System.Text.Json.Nodes.JsonNode.Parse(design.DocumentJson)!;
+        return Designs.Save(id, design.Revision, InColour(design.DocumentJson, colour), isAutosave).Revision;
+    }
+
+    private static string InColour(string documentJson, string colour)
+    {
+        var document = System.Text.Json.Nodes.JsonNode.Parse(documentJson)!;
         document["pages"]![0]!["background"] = new System.Text.Json.Nodes.JsonObject { ["color"] = colour };
-        return Designs.Save(id, design.Revision, document.ToJsonString(), isAutosave).Revision;
+        return document.ToJsonString();
     }
 
     private string Colour(long id) => JsonDocument.Parse(Designs.Read(id)!.DocumentJson).RootElement.GetProperty("pages")[0].GetProperty("background").ToString();
+
+    // ---------------------------------------------------------------------------------------- designs with a history
+
+    private string Document => Library.Templates.DocumentOf(TemplateStore.FirstId)!;
+    private long Named(string name) => Designs.List().Single(design => design.Name == name).Id;
+
+    /// <summary>A design that has had these colours, one a minute. Its previews are no pictures here, they say the colour.</summary>
+    private long Make(string name, params string[] colours)
+    {
+        var id = Designs.Add(name, InColour(Document, colours[0]));
+        foreach (var colour in colours)
+        {
+            if (colour != colours[0]) Paint(id, colour);
+            Designs.SaveThumbnail(id, Encoding.UTF8.GetBytes(colour));
+            _app.Time.Ahead += TimeSpan.FromMinutes(1);
+        }
+        return id;
+    }
+
+    /// <summary>What a person sees of it: the colour of its preview, then those of its earlier versions, the newest first.</summary>
+    private List<string> Shown(long id)
+    {
+        var versions = Designs.VersionsOf(id).Where(version => version.Thumbnail is not null).ToList();
+        Assert.All(versions, version => Assert.Contains(File.ReadAllText(version.Thumbnail!), File.ReadAllText(version.File)));
+        return [.. versions.Select(version => version.Thumbnail).Prepend(Designs.Find(id)!.Thumbnail).OfType<string>().Select(File.ReadAllText)];
+    }
+
+    /// <summary>What ".matcan" holds: "verlauf/Plakat/20261230-101500.png". A folder is in the list when it was left empty.</summary>
+    private List<string> Hidden()
+    {
+        var hidden = Library.Folder.Hidden;
+        return [.. Directory.GetFileSystemEntries(hidden, "*", SearchOption.AllDirectories).Where(entry => File.Exists(entry) || (Path.GetDirectoryName(entry) != hidden && Directory.GetFileSystemEntries(entry).Length == 0))
+            .Select(entry => Path.GetRelativePath(hidden, entry).Replace('\\', '/')).Where(entry => entry != "lock").Order(StringComparer.Ordinal)];
+    }
+
+    /// <summary>An older program deletes a design: only the file goes into the trash.</summary>
+    private string DeletedBefore(long id)
+    {
+        var file = Designs.Find(id)!.File;
+        var day = Directory.CreateDirectory(Path.Combine(Library.Folder.Trash, _app.Time.GetLocalNow().ToString("yyyyMMdd-HHmmss-fff", System.Globalization.CultureInfo.InvariantCulture))).FullName;
+        var trashed = Path.Combine(day, Path.GetFileName(file));
+        File.Move(file, trashed);
+        Directory.SetLastWriteTimeUtc(day, _app.Time.GetUtcNow().UtcDateTime);
+        _app.Time.Ahead += TimeSpan.FromMinutes(1);
+        return trashed;
+    }
+
+    private string DeletedBefore(string name, params string[] colours) => DeletedBefore(MadeBefore(name, colours));
+
+    /// <summary>An older program makes a design: what it gets lies with that of the others who had the name before.</summary>
+    private long MadeBefore(string name, params string[] colours)
+    {
+        var (folder, made) = (Library.Folder, Designs.Find(Make("Zwischenstand", colours))!);
+        File.Move(made.File, Path.Combine(folder.Root, name + LibraryFolder.Ending));
+        File.Move(made.Thumbnail!, Path.Combine(folder.Thumbnails, name + ".png"), overwrite: true);
+        var (from, to) = (Path.Combine(folder.Versions, made.Name), Directory.CreateDirectory(Path.Combine(folder.Versions, name)).FullName);
+        foreach (var version in Directory.Exists(from) ? Directory.GetFiles(from) : []) File.Move(version, Path.Combine(to, Path.GetFileName(version)));
+        if (Directory.Exists(from)) Directory.Delete(from);
+        return Named(name);
+    }
+
+    /// <summary>An older program brings a design back: under the first free name, and it deletes the whole folder the design was in.</summary>
+    private void RestoredBefore(string trashed, string? name = null)
+    {
+        File.Move(trashed, LibraryFolder.Free(Library.Folder.Root, name ?? DesignStore.NameOf(trashed), LibraryFolder.Ending));
+        Directory.Delete(Path.GetDirectoryName(trashed)!, recursive: true);
+    }
+
+    /// <summary>Somebody renames a design in the Explorer: what it had stays at the old name.</summary>
+    private void RenamedByHand(long id, string name)
+    {
+        var file = Designs.Find(id)!.File;
+        File.Move(file, Path.Combine(Path.GetDirectoryName(file)!, name + LibraryFolder.Ending));
+    }
 
     [Fact]
     public void A_new_design_becomes_a_file_with_its_first_change()
@@ -181,6 +260,337 @@ public sealed class LibraryTests : IAsyncLifetime
         Assert.Empty(Designs.Trashed());
 
         void Restore(string name) => Designs.Restore(Designs.Trashed().Single(design => design.Name == name).File);
+    }
+
+    /// <summary>The next "Plakat" is another design: it has nothing of the one in the trash, and that one comes back whole.</summary>
+    [Fact]
+    public void A_deleted_design_takes_its_history_along_and_brings_it_back_under_another_name()
+    {
+        var trashed = Designs.Delete(Make("Plakat", "#110000", "#220000", "#330000", "#440000"));
+        // Older programs take every design file in the trash for a deleted design, and bringing one back they delete what else is in its folder.
+        Assert.Equal([trashed], Directory.GetFiles(Library.Folder.Trash, "*", SearchOption.AllDirectories));
+
+        var next = Library.Create("business-card", null, null, null, "Plakat");
+        Paint(next, "#550000");
+        Assert.Equal("Plakat", Designs.NameOf(next));
+        Assert.Empty(Designs.VersionsOf(next));
+        Assert.Null(Designs.Find(next)!.Thumbnail);
+        Paint(next, "#660000");
+
+        Designs.Restore(trashed);
+        Assert.Equal(["#440000", "#330000", "#220000", "#110000"], Shown(Named("Plakat (2)")));
+        Assert.Single(Designs.VersionsOf(next));
+        Assert.All(Hidden(), file => Assert.Matches("^(verlauf|vorschau)/", file));
+    }
+
+    [Fact]
+    public void A_renamed_design_keeps_its_own_history_and_gets_no_other()
+    {
+        Designs.Delete(Make("Plakat", "#110000", "#220000"));
+        var trashed = DeletedBefore("Flyer", "#330000", "#440000");
+        var id = Make("Karte", "#550000", "#660000");
+        foreach (var name in new[] { "Plakat", "Flyer" })
+        {
+            Assert.Equal(name, Designs.Rename(id, name));
+            Assert.Equal(["#660000", "#550000"], Shown(id));
+        }
+        Designs.Restore(trashed);
+        Assert.Equal(["#440000", "#330000"], Shown(Named("Flyer (2)")));
+        // On most disks that is the place it has already: what lies there is no other's.
+        Assert.Equal("flyer", Designs.Rename(id, "flyer"));
+        Assert.Equal(["#660000", "#550000"], Shown(id));
+    }
+
+    [Fact]
+    public void After_a_month_nothing_is_left_of_a_deleted_design()
+    {
+        var stays = Make("Flyer", "#110000", "#220000");
+        var kept = Hidden();
+        Designs.Delete(Make("Plakat", "#330000", "#440000"));
+        DeletedBefore("Karte", "#550000", "#660000");
+        // An older program empties the trash too, and knows nothing of what lies beside it.
+        Directory.Delete(Path.GetDirectoryName(Designs.Delete(Make("Brief", "#770000", "#880000")))!, recursive: true);
+
+        var month = _app.Time.Ahead + TimeSpan.FromDays(DesignStore.KeptTrashDays);
+        _app.Time.Ahead = month - TimeSpan.FromHours(1);
+        Designs.EmptyTrash();
+        // Of each a preview, a version with its picture and a copy to know it by, and the two designs that are still in the trash.
+        Assert.Equal(kept.Count + 3 * 4 + 2, Hidden().Count);
+        _app.Time.Ahead = month + TimeSpan.FromHours(1);
+        Designs.EmptyTrash();
+        Assert.Equal(kept, Hidden());
+        Assert.Equal(["#220000", "#110000"], Shown(stays));
+
+        // As long as a design is in the trash, all it had stays: the date of its folder counts there, and that may be another one than the day in the name.
+        var trashed = Designs.Delete(stays);
+        Directory.SetLastWriteTimeUtc(Path.GetDirectoryName(trashed)!, _app.Time.GetUtcNow().UtcDateTime.AddDays(10));
+        _app.Time.Ahead += TimeSpan.FromDays(DesignStore.KeptTrashDays + 5);
+        Designs.EmptyTrash();
+        Designs.Restore(trashed);
+        Assert.Equal(["#220000", "#110000"], Shown(Named("Flyer")));
+    }
+
+    /// <summary>Older programs left the history at the name, and people have such designs in their trash. New ones all begin with the same name, so several may have had it: each finds its own again.</summary>
+    [Fact]
+    public void Designs_an_older_program_has_deleted_find_their_history_again()
+    {
+        Designs.Restore(DeletedBefore("Flyer", "#110000", "#220000"));
+        Assert.Equal(["#220000", "#110000"], Shown(Named("Flyer")));
+
+        string[] trashed = [DeletedBefore("Karte", "#110000", "#220000"), DeletedBefore("Karte", "#330000", "#440000", "#550000"), DeletedBefore("Karte", "#660000", "#770000")];
+        // There is only the preview of the last one: the older program has written it over the others.
+        Designs.Restore(trashed[1]);
+        Assert.Equal(["#440000", "#330000"], Shown(Named("Karte")));
+        Designs.Restore(trashed[0]);
+        Assert.Equal(["#110000"], Shown(Named("Karte (2)")));
+        Designs.Restore(trashed[2]);
+        Assert.Equal(["#770000", "#660000"], Shown(Named("Karte (3)")));
+
+        // A save that has failed has left the same version twice.
+        var id = MadeBefore("Brief", "#110000", "#220000", "#330000");
+        var version = Designs.VersionsOf(id)[0];
+        foreach (var file in new[] { version.File, version.Thumbnail! }) File.Copy(file, file.Replace(Path.GetFileName(file)[..15], version.Date.AddSeconds(1).ToString("yyyyMMdd-HHmmss")));
+        Designs.Restore(DeletedBefore(id));
+        Assert.Equal(["#330000", "#220000", "#220000", "#110000"], Shown(Named("Brief")));
+
+        // The name is given to a new one before the old one comes back.
+        trashed = [DeletedBefore("Plakat", "#110000", "#220000")];
+        Assert.Empty(Shown(Designs.Add("Plakat", Document)));
+        Designs.Restore(trashed[0]);
+        Assert.Equal(["#220000", "#110000"], Shown(Named("Plakat (2)")));
+    }
+
+    /// <summary>A design that was renamed brings versions along that are older than the deletion of the one who had the name before. Then an older program deletes it, too.</summary>
+    [Fact]
+    public void Two_who_had_the_same_name_one_after_the_other_do_not_mix()
+    {
+        var second = Make("Karte", "#110000", "#220000");
+        var trashed = Designs.Delete(Make("Plakat", "#330000", "#660000", "#770000"));
+        Designs.Rename(second, "Plakat");
+        string[] both = [trashed, DeletedBefore(second)];
+        foreach (var file in both) Designs.Restore(file);
+        Assert.Equal(["#770000", "#660000", "#330000"], Shown(Named("Plakat")));
+        Assert.Equal(["#220000", "#110000"], Shown(Named("Plakat (2)")));
+
+        // The one before had never been changed, and an older program has deleted that, too.
+        second = Make("Brief", "#440000", "#550000");
+        both = [DeletedBefore(Designs.Add("Flyer", Document)), ""];
+        Designs.Rename(second, "Flyer");
+        both[1] = DeletedBefore(second);
+        foreach (var file in both) Designs.Restore(file);
+        Assert.Empty(Shown(Named("Flyer")));
+        Assert.Equal(["#550000", "#440000"], Shown(Named("Flyer (2)")));
+        Assert.All(Hidden(), file => Assert.Matches("^(verlauf|vorschau)/", file));
+    }
+
+    /// <summary>An older program has given the name of a deleted design to the next one, and the versions of both lie at one place. Every save counts on, so they can be told apart. There is only one preview: that of the second.</summary>
+    [Fact]
+    public void Two_an_older_program_has_mixed_are_told_apart()
+    {
+        var (first, second) = (DeletedBefore("Karte", "#110000", "#220000", "#330000"), MadeBefore("Karte", "#440000", "#550000"));
+        Assert.Equal(["#550000", "#440000", "#220000", "#110000"], Shown(second));
+        var trashed = Designs.Delete(second);
+        Designs.Restore(first);
+        Assert.Equal(["#220000", "#110000"], Shown(Named("Karte")));
+        Designs.Restore(trashed);
+        Assert.Equal(["#550000", "#440000"], Shown(Named("Karte (2)")));
+
+        // The second one has not been changed yet.
+        (first, second) = (DeletedBefore("Plakat", "#110000", "#220000", "#330000"), MadeBefore("Plakat", "#440000"));
+        Designs.Rename(second, "Poster");
+        Assert.Equal(["#440000"], Shown(second));
+        Designs.Restore(first);
+        Assert.Equal(["#220000", "#110000"], Shown(Named("Plakat")));
+
+        (first, second) = (DeletedBefore("Flyer", "#110000", "#220000", "#330000"), MadeBefore("Flyer", "#440000", "#550000"));
+        Designs.Restore(first);
+        Assert.Equal(["#550000", "#440000"], Shown(second));
+        Assert.Equal(["#220000", "#110000"], Shown(Named("Flyer (2)")));
+        Assert.All(Hidden(), file => Assert.Matches("^(verlauf|vorschau)/", file));
+
+        // Somebody has renamed the second one in the Explorer, and its preview still lies at the name.
+        (first, second) = (DeletedBefore("Notiz", "#110000", "#220000"), MadeBefore("Notiz", "#440000", "#550000"));
+        RenamedByHand(second, "Zettel");
+        Designs.Restore(first);
+        Assert.Equal(["#110000"], Shown(Named("Notiz")));
+    }
+
+    /// <summary>When the month is over only what is surely of the deleted design leaves with it.</summary>
+    [Fact]
+    public void Nothing_of_another_design_leaves_with_a_deleted_one()
+    {
+        // Another one has the name, and an older program has mixed them.
+        DeletedBefore("Flyer", "#110000", "#220000");
+        var id = MadeBefore("Flyer", "#330000", "#440000");
+        // Somebody has renamed the first one in the Explorer. The second one is deleted by an older program or by this one.
+        RenamedByHand(Make("Plakat", "#a10000", "#a20000"), "Plakat alt");
+        DeletedBefore("Plakat", "#550000", "#660000");
+        RenamedByHand(Make("Karte", "#b10000", "#b20000"), "Karte alt");
+        Designs.Delete(MadeBefore("Karte", "#770000", "#880000"));
+        // Another one has the name by now, and without the copy nobody can say whose this is.
+        Designs.Delete(Make("Brief", "#c10000", "#c20000"));
+        Designs.Add("Brief", Document);
+        File.Delete(Directory.GetFiles(Library.Folder.TrashedHistory, "Brief.dtx.json", SearchOption.AllDirectories).Single());
+
+        _app.Time.Ahead += TimeSpan.FromDays(DesignStore.KeptTrashDays + 1);
+        Designs.EmptyTrash();
+        Assert.Empty(Designs.Trashed());
+        Assert.Equal(["#440000", "#330000", "#110000"], Shown(id));
+        Assert.Equal(["#110000", "#330000", "#440000", "#a10000", "#b10000", "#c10000", "#c20000"], Directory.GetFiles(Library.Folder.Hidden, "*.png", SearchOption.AllDirectories).Select(File.ReadAllText).Order());
+    }
+
+    /// <summary>Somebody tidies up in the Explorer, and the history stays behind. Its design lives on, so nothing of it is ever deleted.</summary>
+    [Fact]
+    public void What_is_of_no_deleted_design_is_put_aside_for_good()
+    {
+        var into = Directory.CreateDirectory(Path.Combine(Library.Folder.Root, "Sommer")).FullName;
+        File.Move(Designs.Find(Make("Plakat", "#110000", "#220000"))!.File, Path.Combine(into, "Plakat.dtx.json"));
+        var left = Hidden();
+        _app.Time.Ahead += TimeSpan.FromDays(400);
+        Designs.EmptyTrash();
+        Assert.Equal(left, Hidden());
+        Assert.Empty(Shown(Designs.Add("Plakat", Document)));
+        _app.Time.Ahead += TimeSpan.FromDays(400);
+        Designs.EmptyTrash();
+        Assert.Equal(left, Hidden().Select(file => file.Split('/', 3) is ["verwaist", _, var rest] ? rest : file));
+    }
+
+    /// <summary>Two computers at one NAS, and one has no update yet: it brings back what the other one has deleted, but not the history.</summary>
+    [Fact]
+    public void A_design_an_older_program_brings_back_gets_its_history_with_the_next_start()
+    {
+        string[] trashed = [Designs.Delete(Make("Plakat", "#110000", "#220000")), Designs.Delete(Make("Karte", "#330000", "#440000")), Designs.Delete(Make("Notiz", "#880000"))];
+        // This one is older than the deletion too, and has the name by now.
+        var other = Make("Flyer", "#550000", "#660000");
+        File.SetLastWriteTimeUtc(Designs.Find(other)!.File, DateTime.UtcNow.AddDays(-1));
+        Designs.Rename(other, "Plakat");
+        // The preview of one that has had the name in between still lies there.
+        var between = DeletedBefore("Notiz", "#990000");
+        foreach (var file in trashed) RestoredBefore(file);
+        // It has been changed there before this program starts again.
+        Paint(Named("Karte"), "#770000");
+        Designs.SaveThumbnail(Named("Karte"), Encoding.UTF8.GetBytes("#770000"));
+
+        Designs.EmptyTrash();
+        Assert.Equal(["#220000", "#110000"], Shown(Named("Plakat (2)")));
+        Assert.Equal(["#660000", "#550000"], Shown(other));
+        Assert.Equal(["#770000", "#330000"], Shown(Named("Karte")));
+        Assert.Equal(2, Designs.VersionsOf(Named("Karte")).Count);
+        Assert.Equal(["#880000"], Shown(Named("Notiz")));
+        Designs.Restore(between);
+        Assert.All(Hidden(), file => Assert.Matches("^(verlauf|vorschau)/", file));
+    }
+
+    /// <summary>Whoever has brought it back, and whatever has become of it since: it is known again by what it was when it was deleted.</summary>
+    [Fact]
+    public void A_design_that_came_back_another_way_is_known_again()
+    {
+        // By hand: its folder in the trash stays.
+        File.Move(Designs.Delete(Make("Plakat", "#110000", "#220000")), Path.Combine(Library.Folder.Root, "Von Hand.dtx.json"));
+        // An older program has renamed it since.
+        RestoredBefore(Designs.Delete(Make("Karte", "#330000", "#440000")), "Umbenannt");
+        // Or it has deleted it again, one as it was, the other one changed.
+        string[] trashed = [Designs.Delete(Make("Brief", "#550000", "#660000")), Designs.Delete(Make("Notiz", "#770000", "#880000"))];
+        foreach (var file in trashed) RestoredBefore(file);
+        Paint(Named("Notiz"), "#990000");
+        _app.Time.Ahead += TimeSpan.FromDays(20);
+        trashed = [DeletedBefore(Named("Brief")), DeletedBefore(Named("Notiz"))];
+
+        // The month is over since the first deletion, but not since the second.
+        _app.Time.Ahead += TimeSpan.FromDays(11);
+        Designs.EmptyTrash();
+        Assert.Equal(["#220000", "#110000"], Shown(Named("Von Hand")));
+        Assert.Equal(["#440000", "#330000"], Shown(Named("Umbenannt")));
+        foreach (var file in trashed) Designs.Restore(file);
+        Assert.Equal(["#660000", "#550000"], Shown(Named("Brief")));
+        Assert.Equal("#770000", Shown(Named("Notiz"))[^1]);
+        Assert.Equal(2, Designs.VersionsOf(Named("Notiz")).Count);
+        Assert.All(Hidden(), file => Assert.Matches("^(verlauf|vorschau)/", file));
+    }
+
+    /// <summary>"Sommer" beside "Sommer/Plakat": the history of the one lies in the folder of the other.</summary>
+    [Fact]
+    public void A_design_leaves_the_history_of_those_in_a_folder_of_its_name_alone()
+    {
+        var inside = Designs.Add("Plakat", Document, into: "Sommer");
+        Paint(inside, "#110000");
+        var id = Make("Sommer", "#220000", "#330000");
+        Designs.Rename(id, "Winter");
+        Assert.Single(Designs.VersionsOf(inside));
+        Designs.Rename(id, "Sommer");
+        var trashed = Designs.Delete(id);
+        Assert.Single(Designs.VersionsOf(inside));
+        Designs.Restore(Designs.Delete(inside));
+        Assert.Single(Designs.VersionsOf(Named("Plakat")));
+        Designs.Restore(trashed);
+        Assert.Equal(["#330000", "#220000"], Shown(Named("Sommer")));
+        Assert.Single(Designs.VersionsOf(Named("Plakat")));
+    }
+
+    /// <summary>A virus scanner or a sync program has a version open, and on Windows nothing of its folder can be moved then. The design goes its way all the same, and finds its history later.</summary>
+    [Fact]
+    public void A_history_that_is_held_open_stops_no_design()
+    {
+        var id = Make("Plakat", "#110000", "#220000");
+        string trashed;
+        using (Hold(id)) trashed = Designs.Delete(id);
+        Designs.Restore(trashed);
+        id = Named("Plakat");
+        Assert.Equal(["#220000", "#110000"], Shown(id));
+
+        // Another one gets the name while it is held.
+        long next;
+        using (Hold(id))
+        {
+            trashed = Designs.Delete(id);
+            Assert.Equal("Plakat", Designs.NameOf(next = Designs.Add("Plakat", Document)));
+        }
+        Designs.Restore(trashed);
+        Assert.Empty(Shown(next));
+        Assert.Equal(["#220000", "#110000"], Shown(Named("Plakat (2)")));
+
+        // An older program has left it at the name.
+        id = MadeBefore("Karte", "#330000", "#440000", "#550000");
+        using (Hold(id)) Designs.Restore(DeletedBefore(id));
+        id = Named("Karte");
+        Assert.Equal(["#550000", "#440000", "#330000"], Shown(id));
+
+        // It lies beside the trash and follows with the next start: the first of its versions goes, the second one stays till the start after, also when the month is over.
+        RestoredBefore(Designs.Delete(id));
+        Paint(id = Named("Karte"), "#660000");
+        _app.Time.Ahead += TimeSpan.FromDays(DesignStore.KeptTrashDays + 1);
+        using (File.Open(Directory.GetFiles(Library.Folder.TrashedHistory, "2*.dtx.json", SearchOption.AllDirectories).Max()!, FileMode.Open, FileAccess.Read, FileShare.Read)) Designs.EmptyTrash();
+        Designs.EmptyTrash();
+        Assert.Equal(["#440000", "#330000"], Shown(id)[^2..]);
+        Assert.Equal(3, Designs.VersionsOf(id).Count);
+        Assert.All(Hidden(), file => Assert.Matches("^(verlauf|vorschau)/", file));
+
+        // The month is over for one an older program has deleted. It leaves with the start after, and nothing of it stays.
+        var others = Hidden();
+        id = MadeBefore("Brief", "#770000", "#880000");
+        using (Hold(id))
+        {
+            DeletedBefore(id);
+            _app.Time.Ahead += TimeSpan.FromDays(DesignStore.KeptTrashDays + 1);
+            Designs.EmptyTrash();
+        }
+        Designs.EmptyTrash();
+        Assert.Equal(others, Hidden());
+
+        FileStream Hold(long design) => File.Open(Designs.VersionsOf(design)[0].File, FileMode.Open, FileAccess.Read, FileShare.Read);
+    }
+
+    /// <summary>The oldest one makes room for that of today at the very moment it comes back.</summary>
+    [Fact]
+    public void The_oldest_version_comes_back_with_its_picture()
+    {
+        var id = Make("Plakat", [.. Enumerable.Range(0, DesignStore.KeptVersions + 1).Select(number => $"#0000{number:x2}")]);
+        var versions = Designs.VersionsOf(id);
+        Assert.Equal(DesignStore.KeptVersions, versions.Count);
+        Designs.GoBackTo(id, versions[^1]);
+        Assert.Contains("#000000", Colour(id));
+        Assert.Equal(["#000000", $"#0000{DesignStore.KeptVersions:x2}"], Shown(id).Take(2));
+        Assert.Equal(DesignStore.KeptVersions, Designs.VersionsOf(id).Count);
     }
 
     /// <summary>The designs of the folder: "Sommer/Plakat".</summary>
