@@ -88,6 +88,26 @@ public sealed class LibraryTests : IAsyncLifetime
         Assert.Equal(DesignStore.KeptVersions * 2, Directory.GetFiles(Library.Folder.Versions, "*", SearchOption.AllDirectories).Length);
     }
 
+    /// <summary>The editor does it by itself: "Größe ändern" saves what is not saved yet, and at once the new size.</summary>
+    [Fact]
+    public void Two_saves_within_a_second_keep_two_earlier_versions()
+    {
+        var id = Library.UseTemplate(TemplateStore.FirstId);
+        var before = Colour(id);
+        _app.Time.Stop();
+        Paint(id, "#111111");
+        Designs.SaveThumbnail(id, [1, 1, 1]);
+        Library.Resize(id, 200, 100, "mm", scale: true);
+        var versions = Designs.VersionsOf(id);
+        Assert.Equal(2, versions.Count);
+        Assert.True(versions[0].Date > versions[1].Date);
+        Assert.Contains("#111111", File.ReadAllText(versions[0].File));
+        Assert.Equal([1, 1, 1], File.ReadAllBytes(versions[0].Thumbnail!));
+        Designs.GoBackTo(id, versions[1]);
+        Assert.Equal(before, Colour(id));
+        Assert.Equal(3, Designs.VersionsOf(id).Count);
+    }
+
     [Fact]
     public void A_deleted_design_waits_a_month_in_the_trash()
     {
@@ -110,6 +130,61 @@ public sealed class LibraryTests : IAsyncLifetime
         Assert.Empty(Designs.Trashed());
         Assert.Single(Designs.List());
     }
+
+    /// <summary>Several chosen, "Löschen", "Rückgängig": for a computer that is one moment.</summary>
+    [Fact]
+    public void Designs_deleted_at_the_same_moment_all_come_back()
+    {
+        var document = Library.Templates.DocumentOf(TemplateStore.FirstId)!;
+        long[] chosen = [Designs.Add("Karte", document), Designs.Add("Plakat", document, into: "Sommer")];
+        Designs.Add("Flyer", document);
+        _app.Time.Stop();
+        var trashed = chosen.Select(Designs.Delete).ToList();
+        Assert.Equal(["Karte", "Plakat"], Designs.Trashed().Select(design => design.Name).Order());
+        Assert.Equal(["Flyer"], Keys());
+        trashed.ForEach(Designs.Restore);
+        Assert.Equal(["Flyer", "Karte", "Sommer/Plakat"], Keys());
+        Assert.Empty(Directory.GetFileSystemEntries(Library.Folder.Trash));
+
+        // Two of the same name are two as well.
+        trashed = [Designs.Delete(Designs.List().Single(design => design.Name == "Karte").Id), Designs.Delete(Designs.Add("Karte", document))];
+        trashed.ForEach(Designs.Restore);
+        Assert.Equal(["Flyer", "Karte", "Karte (2)", "Sommer/Plakat"], Keys());
+    }
+
+    /// <summary>Older programs put what was deleted at the same moment into one folder; people have such folders in their trash.</summary>
+    [Fact]
+    public void A_design_that_comes_back_leaves_the_others_of_its_folder_in_the_trash()
+    {
+        var day = Path.Combine(Library.Folder.Trash, "20261224-180000-123");
+        foreach (var (name, into) in new[] { ("Karte", ""), ("Flyer", ""), ("Plakat", "Sommer") })
+        {
+            var file = Designs.Find(Designs.Add(name, Library.Templates.DocumentOf(TemplateStore.FirstId)!, into: into))!.File;
+            Directory.CreateDirectory(Path.Combine(day, into));
+            File.Move(file, Path.Combine(day, into, Path.GetFileName(file)));
+        }
+        Directory.SetLastWriteTimeUtc(day, DateTime.UtcNow.AddDays(-10));
+        var deleted = Designs.Trashed()[0].Deleted;
+
+        Restore("Plakat");
+        Assert.Equal(["Sommer/Plakat"], Keys());
+        Assert.Equal([("Flyer", deleted), ("Karte", deleted)], Designs.Trashed().Select(design => (design.Name, design.Deleted)).Order());
+        Restore("Karte");
+        Assert.Equal(["Karte", "Sommer/Plakat"], Keys());
+
+        // The last one leaves a month after it was deleted, whenever the others came back.
+        _app.Time.Ahead = TimeSpan.FromDays(DesignStore.KeptTrashDays - 11);
+        Designs.EmptyTrash();
+        Assert.Equal("Flyer", Assert.Single(Designs.Trashed()).Name);
+        _app.Time.Ahead = TimeSpan.FromDays(DesignStore.KeptTrashDays - 9);
+        Designs.EmptyTrash();
+        Assert.Empty(Designs.Trashed());
+
+        void Restore(string name) => Designs.Restore(Designs.Trashed().Single(design => design.Name == name).File);
+    }
+
+    /// <summary>The designs of the folder: "Sommer/Plakat".</summary>
+    private IEnumerable<string> Keys() => Designs.List().Select(design => Library.Folder.KeyOf(design.File)).Order(StringComparer.Ordinal);
 
     [Fact]
     public void Names_become_files_on_every_computer_and_the_history_moves_along()

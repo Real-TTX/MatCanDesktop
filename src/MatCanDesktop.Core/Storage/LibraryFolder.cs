@@ -49,13 +49,13 @@ public sealed class LibraryFolder(string root)
         return isReserved ? clean + "_" : clean;
     }
 
-    /// <summary>"Plakat", or "Plakat (2)" when there is one.</summary>
+    /// <summary>"Plakat", or "Plakat (2)" when there is a file or a folder of that name.</summary>
     public static string Free(string folder, string name, string ending, string? except = null)
     {
         for (var number = 1; ; number++)
         {
             var file = Path.Combine(folder, number == 1 ? name + ending : $"{name} ({number}){ending}");
-            if (!File.Exists(file) || string.Equals(file, except, StringComparison.OrdinalIgnoreCase)) return file;
+            if (!Path.Exists(file) || string.Equals(file, except, StringComparison.OrdinalIgnoreCase)) return file;
         }
     }
 

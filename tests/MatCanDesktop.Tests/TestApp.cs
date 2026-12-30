@@ -31,6 +31,10 @@ public sealed class TestApp : IAsyncDisposable
 
 public sealed class Clock : TimeProvider
 {
+    private DateTimeOffset? _stopped;
+
     public TimeSpan Ahead { get; set; }
-    public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow + Ahead;
+    /// <summary>What happens from now on happens at the same moment; only <see cref="Ahead"/> still moves it.</summary>
+    public void Stop() => _stopped = DateTimeOffset.UtcNow;
+    public override DateTimeOffset GetUtcNow() => (_stopped ?? DateTimeOffset.UtcNow) + Ahead;
 }

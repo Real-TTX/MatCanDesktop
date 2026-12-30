@@ -180,11 +180,13 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
         {
             using var held = folder.Lock();
             if (FileOf(id) is not { } file || !File.Exists(file)) throw new NotFoundException();
-            place = Path.Combine(folder.Trash, time.GetLocalNow().ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture), folder.KeyOf(file) + LibraryFolder.Ending);
+            // Designs deleted together go within the same millisecond: each has a folder of its own.
+            var day = LibraryFolder.Free(folder.Trash, time.GetLocalNow().ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture), "");
+            place = Path.Combine(day, folder.KeyOf(file) + LibraryFolder.Ending);
             Directory.CreateDirectory(Path.GetDirectoryName(place)!);
             File.Move(file, place);
             // The day it went in decides when it leaves, not the day of the last change.
-            Directory.SetLastWriteTimeUtc(TrashDayOf(place), time.GetUtcNow().UtcDateTime);
+            Directory.SetLastWriteTimeUtc(day, time.GetUtcNow().UtcDateTime);
             // Another design may get the same name: it must not find the drafts of this one.
             numbers.Update(all => all with { Files = all.Files.Where(pair => pair.Key != file).ToDictionary() });
         }
@@ -203,12 +205,35 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
         {
             using var held = folder.Lock();
             var day = TrashDayOf(trashed);
+            var deleted = Directory.GetLastWriteTimeUtc(day);
             var target = Path.Combine(folder.Root, Path.GetRelativePath(day, trashed));
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.Move(trashed, LibraryFolder.Free(Path.GetDirectoryName(target)!, NameOf(target), LibraryFolder.Ending));
-            Directory.Delete(day, recursive: true);
+            RemoveEmpty(Path.GetDirectoryName(trashed)!, day, deleted);
         }
         Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// The folders a design has come back from, as far as they are empty. Older programs put designs deleted at the same moment into one:
+    /// the others in it stay, and leave a month after they were deleted.
+    /// </summary>
+    private static void RemoveEmpty(string place, string day, DateTime deleted)
+    {
+        try
+        {
+            while (!Directory.EnumerateFileSystemEntries(place).Any())
+            {
+                // Never with what is in it: a folder that is not empty after all refuses to go.
+                Directory.Delete(place);
+                if (place == day) return;
+                place = Path.GetDirectoryName(place)!;
+            }
+            // Taking one out has moved the date that says when the others were deleted.
+            Directory.SetLastWriteTimeUtc(day, deleted);
+        }
+        // The design is back all the same, and EmptyTrash takes what stays.
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
     }
 
     /// <summary>What has been in the trash for a month leaves for good.</summary>
@@ -249,14 +274,18 @@ public sealed class DesignStore(LibraryFolder folder, JsonFile<DesignNumbers> nu
         var kept = Directory.Exists(place) ? Directory.EnumerateFiles(place, "*" + LibraryFolder.Ending).OrderDescending(StringComparer.Ordinal).ToList() : [];
         if (isAutosave && kept.Count > 0 && now - DateOf(kept[0]) < VersionWindow) return;
         Directory.CreateDirectory(place);
-        var version = Path.Combine(place, now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + LibraryFolder.Ending);
-        File.Copy(file, version, overwrite: true);
+        // Two may come within a second (a new size saves twice): the next free one keeps both, in their order, and older programs read the name as well.
+        while (File.Exists(NameAt(now))) now = now.AddSeconds(1);
+        var version = NameAt(now);
+        File.Copy(file, version);
         if (ThumbnailOf(file) is var picture && File.Exists(picture)) File.Copy(picture, PictureOf(version), overwrite: true);
         foreach (var old in kept.Skip(KeptVersions - 1))
         {
             File.Delete(old);
             File.Delete(PictureOf(old));
         }
+
+        string NameAt(DateTimeOffset moment) => Path.Combine(place, moment.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + LibraryFolder.Ending);
     }
 
     /// <summary>How an earlier version looked: beside it.</summary>
