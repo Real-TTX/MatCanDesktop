@@ -45,6 +45,7 @@ internal sealed class PlaceWatch(MatCanApp core)
         {
             ServerReach.There => new("server", server.Name, "Mat.Success", F("Verbunden als {0}", "Connected as {0}", server.Account)),
             ServerReach.Away => new("server", server.Name, "Mat.Warning", F("{0} ist gerade nicht erreichbar.", "{0} cannot be reached right now.", server.Name)),
+            ServerReach.Locked => new("server", server.Name, "Mat.Warning", T("Der Schlüsselbund ist gesperrt.", "The keyring is locked.")),
             ServerReach.Lost => new("server", server.Name, "Mat.Danger", T("Die Verbindung wurde getrennt.", "The connection has ended.")),
             _ => new("server", server.Name, "Mat.Accent", T("Verbindung wird geprüft …", "Checking the connection …"))
         };

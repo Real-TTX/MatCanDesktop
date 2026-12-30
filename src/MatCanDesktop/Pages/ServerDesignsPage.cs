@@ -20,7 +20,7 @@ internal abstract class ServerPageBase(MainWindow window, string title, string? 
         catch (ServerAwayException exception)
         {
             Frame.ShowTools(false);
-            Frame.Body = new MatEmptyState("server", T("Der Server antwortet nicht", "The server does not answer"), exception.Message, Ui.Button("refresh", T("Noch einmal versuchen", "Try again"), Refresh, isPrimary: true));
+            Frame.Body = new MatEmptyState(exception.IsKeyringLocked ? "key" : "server", exception.IsKeyringLocked ? T("Der Schlüsselbund ist gesperrt", "The keyring is locked") : T("Der Server antwortet nicht", "The server does not answer"), exception.Message, Ui.Button("refresh", T("Noch einmal versuchen", "Try again"), Refresh, isPrimary: true));
         }
         catch (ServerLostException)
         {

@@ -8,7 +8,11 @@ using MatCan.Logic;
 namespace MatCanDesktop.Core.Server;
 
 /// <summary>No answer: the network, the certificate, a server that is off.</summary>
-public sealed class ServerAwayException(string message, Exception? inner = null) : Exception(message, inner);
+public sealed class ServerAwayException(string message, Exception? inner = null) : Exception(message, inner)
+{
+    /// <summary>Linux: the server was not even asked, because the key of this computer lies in a closed keyring.</summary>
+    public bool IsKeyringLocked { get; init; }
+}
 
 /// <summary>The server does not know this computer any more: somebody disconnected it there, or changed the password.</summary>
 public sealed class ServerLostException(string message) : Exception(message);
@@ -48,13 +52,17 @@ public sealed class ServerClient : IDisposable
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly TimeSpan CallTime = TimeSpan.FromSeconds(30), FileTime = TimeSpan.FromMinutes(5);
     private readonly HttpClient _http;
-    private readonly Lazy<string?> _key;
+    private readonly Func<string?> _read;
+    private readonly Func<bool>? _isLocked;
+    private readonly SemaphoreSlim _reading = new(1, 1);
+    private string? _key;
 
     /// <param name="key">Read when it is needed first: on a Mac that asks the keychain.</param>
-    public ServerClient(Uri address, Func<string?> key)
+    /// <param name="isLocked">Linux: whether a key that does not come only lies in a closed keyring. Then every call tries again.</param>
+    public ServerClient(Uri address, Func<string?> key, Func<bool>? isLocked = null)
     {
         Address = address;
-        _key = new Lazy<string?>(key);
+        (_read, _isLocked) = (key, isLocked);
         _http = new HttpClient(NewHandler()) { Timeout = Timeout.InfiniteTimeSpan };
     }
 
@@ -157,14 +165,30 @@ public sealed class ServerClient : IDisposable
         }
         catch (Exception exception) when (exception is ServerAwayException or ServerLostException)
         {
-            Reached?.Invoke(exception is ServerLostException ? ServerReach.Lost : ServerReach.Away);
+            Reached?.Invoke(exception is ServerLostException ? ServerReach.Lost : exception is ServerAwayException { IsKeyringLocked: true } ? ServerReach.Locked : ServerReach.Away);
             throw;
         }
     }
 
+    /// <summary>Beside the window: on Linux the desktop may ask for the password of its keyring meanwhile.</summary>
+    private async Task<string> KeyAsync(CancellationToken cancellation)
+    {
+        if (_key is { } known) return known;
+        await _reading.WaitAsync(cancellation);
+        try
+        {
+            if (_key is null && await Task.Run(_read, cancellation).WaitAsync(cancellation) is { Length: > 0 } key) _key = key;
+            if (_key is { } found) return found;
+            throw _isLocked?.Invoke() == true
+                ? new ServerAwayException(T("Starte MatCan neu und gib das Kennwort des Schlüsselbunds ein.", "Restart MatCan and enter the password of the keyring.")) { IsKeyringLocked = true }
+                : (Exception)Lost();
+        }
+        finally { _reading.Release(); }
+    }
+
     private async Task<HttpResponseMessage> AskAsync(HttpMethod method, string path, Func<HttpContent>? content, TimeSpan time, CancellationToken cancellation)
     {
-        if (_key.Value is not { Length: > 0 } key) throw Lost();
+        var key = await KeyAsync(cancellation);
         using var request = new HttpRequestMessage(method, new Uri(Address, Root + path)) { Content = content?.Invoke() };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
         using var ending = CancellationTokenSource.CreateLinkedTokenSource(cancellation);

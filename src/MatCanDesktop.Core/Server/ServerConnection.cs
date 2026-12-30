@@ -3,7 +3,7 @@ using MatCanDesktop.Core.Editor;
 namespace MatCanDesktop.Core.Server;
 
 /// <summary>How the server answered last.</summary>
-public enum ServerReach { Unknown, There, Away, Lost }
+public enum ServerReach { Unknown, There, Away, Lost, Locked }
 
 /// <summary>The one server this MatCan is connected to: its designs, their pictures and the editor for them.</summary>
 public sealed class ServerConnection : IAsyncDisposable
@@ -17,10 +17,10 @@ public sealed class ServerConnection : IAsyncDisposable
     private ServerEditor? _editor;
     private string? _theme;
 
-    internal ServerConnection(Uri address, string account, Func<string?> key, string pictures, Func<int> port, Action<int> keepPort, TimeProvider time, Action<Exception> log)
+    internal ServerConnection(Uri address, string account, Func<string?> key, Func<bool>? isKeyLocked, string pictures, Func<int> port, Action<int> keepPort, TimeProvider time, Action<Exception> log)
     {
         (Address, Account, _pictures, _port, _keepPort, _time, _log) = (address, account, pictures, port, keepPort, time, log);
-        Client = new ServerClient(address, key)
+        Client = new ServerClient(address, key, isKeyLocked)
         {
             Reached = reach =>
             {

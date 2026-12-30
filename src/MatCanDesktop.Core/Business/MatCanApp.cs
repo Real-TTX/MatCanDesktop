@@ -26,7 +26,7 @@ public sealed class MatCanApp : IAsyncDisposable
         Settings = new JsonFile<AppSettings>(paths.SettingsFile);
         Library = Open(Settings.Read().Folder is { Length: > 0 } chosen ? chosen : LibraryFolder.Suggested(paths));
         _token = new TokenStore(paths);
-        if (Settings.Read().Server is { } known && Uri.TryCreate(known.Address, UriKind.Absolute, out var address)) Server = Join(address, known.Account, _token.Read);
+        if (Settings.Read().Server is { } known && Uri.TryCreate(known.Address, UriKind.Absolute, out var address)) Server = Join(address, known.Account, _token.Read, () => _token.IsLocked);
     }
 
     public AppPaths Paths { get; }
@@ -89,7 +89,7 @@ public sealed class MatCanApp : IAsyncDisposable
 
     private string PictureFolder => Path.Combine(Paths.DataFolder, "server");
 
-    private ServerConnection Join(Uri address, string account, Func<string?> key) => new(address, account, key, PictureFolder, () => Settings.Read().Server?.EditorPort ?? 0,
+    private ServerConnection Join(Uri address, string account, Func<string?> key, Func<bool>? isKeyLocked = null) => new(address, account, key, isKeyLocked, PictureFolder, () => Settings.Read().Server?.EditorPort ?? 0,
         port => Settings.Update(settings => settings.Server is { } server ? settings with { Server = server with { EditorPort = port } } : settings), Time, exception => LogFor<ServerEditor>().LogError(exception, "The editor asked the server for something that did not work")) { Theme = OrSystem(Theme) };
 
     /// <summary>
@@ -155,7 +155,7 @@ public sealed class MatCanApp : IAsyncDisposable
         ServerChanged?.Invoke();
         await SignOutAsync(server.Client);
         await server.DisposeAsync();
-        _token.Delete();
+        await Task.Run(_token.Delete);
         ForgetPictures();
     }
 
