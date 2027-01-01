@@ -19,6 +19,17 @@ public sealed class LibraryTests : IAsyncLifetime
     public Task InitializeAsync() => Task.CompletedTask;
     public async Task DisposeAsync() => await _app.DisposeAsync();
 
+    [Fact]
+    public async Task Somebody_reading_the_settings_does_not_keep_them_from_being_written()
+    {
+        _app.Core.Settings.Update(settings => settings with { Theme = "dark" });
+        var reader = new FileStream(_app.Core.Paths.SettingsFile, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var closing = Task.Run(async () => { await Task.Delay(120); reader.Dispose(); });
+        _app.Core.Settings.Update(settings => settings with { Theme = "light" });
+        await closing;
+        Assert.Contains("light", File.ReadAllText(_app.Core.Paths.SettingsFile));
+    }
+
     /// <summary>The same design with another colour behind it.</summary>
     private int Paint(long id, string colour, bool isAutosave = false)
     {
